@@ -1,0 +1,587 @@
+{
+ "version": 1,
+ "min": 600,
+ "max": 1800,
+ "rows": [
+  [
+   "078kF",
+   "r7/5ppp/8/1pk5/2b5/5P2/P2R2PP/K1R5 w - - 2 32",
+   "a1b2 a8a2 b2b1 a2d2",
+   697,
+   100,
+   3145,
+   "crushing endgame short skewer",
+   ""
+  ],
+  [
+   "KPAlR",
+   "6k1/pQp4p/6p1/2p1br1q/2P5/2Nr3P/PP4P1/3R1R1K w - - 0 24",
+   "d1d3 f5f1",
+   657,
+   100,
+   2813,
+   "hangingPiece mate mateIn1 middlegame oneMove pillsburysMate",
+   ""
+  ],
+  [
+   "XXRB9",
+   "2kr1bnr/1ppq2pp/2n1bp2/1P1pp3/3P4/2N1P1B1/1PP2PPP/R2QK1NR b KQ - 0 10",
+   "c6b4 a1a8",
+   684,
+   100,
+   3065,
+   "backRankMate mate mateIn1 oneMove opening",
+   "Queens_Pawn_Game Queens_Pawn_Game_Levitsky_Attack"
+  ],
+  [
+   "0ZoP2",
+   "rn4k1/pQ5p/6p1/4q3/1P6/3p4/P4PPP/R5K1 w - - 0 20",
+   "b7a8 e5a1",
+   761,
+   96,
+   2531,
+   "backRankMate endgame hangingPiece mate mateIn1 oneMove",
+   ""
+  ],
+  [
+   "1yb7P",
+   "7k/pp3p1p/4bp2/P1Q5/4PP2/5KP1/3q2BP/2Rr4 b - - 10 34",
+   "d1c1 c5f8",
+   795,
+   99,
+   2052,
+   "endgame mate mateIn1 oneMove",
+   ""
+  ],
+  [
+   "5b2vZ",
+   "r3k2r/pp1qpp1p/6p1/3P4/1b1QP3/8/P4PPP/2R2KNR b kq - 0 15",
+   "a7a5 d4h8",
+   702,
+   100,
+   2064,
+   "backRankMate hangingPiece mate mateIn1 middlegame oneMove",
+   "Grunfeld_Defense Grunfeld_Defense_Exchange_Variation"
+  ],
+  [
+   "6VcUH",
+   "r1b2rk1/pp1qbpp1/3p3p/2pP4/4PP2/2N1Q1PP/PPP5/2KR1B1R w - - 1 18",
+   "f4f5 e7g5 e3g5 h6g5",
+   787,
+   97,
+   2064,
+   "crushing middlegame pin short",
+   "Scotch_Game Scotch_Game_Other_variations"
+  ],
+  [
+   "AaHfi",
+   "6k1/2r5/1r1Np3/4P3/2PP2P1/5N2/4n1PK/R7 w - - 5 35",
+   "a1a2 c7h7 f3h4 h7h4",
+   758,
+   97,
+   2809,
+   "anastasiaMate endgame mate mateIn2 short",
+   ""
+  ],
+  [
+   "02Pxu",
+   "6k1/R7/6K1/7P/8/6p1/8/7r b - - 3 58",
+   "g3g2 a7a8",
+   839,
+   96,
+   3838,
+   "endgame mate mateIn1 oneMove rookEndgame",
+   ""
+  ],
+  [
+   "0FVXK",
+   "r4k1r/ppq2p2/3pbQ2/2p1n3/4P3/3P4/PPP1B1PP/R4RK1 b - - 0 18",
+   "c7e7 f6h8",
+   823,
+   96,
+   2276,
+   "hangingPiece mate mateIn1 middlegame oneMove",
+   "Sicilian_Defense Sicilian_Defense_Other_variations"
+  ],
+  [
+   "0SCs6",
+   "8/pp1k1ppp/1npN4/8/1QP5/1P6/4qPPP/3R2K1 w - - 9 29",
+   "d6f5 e2d1 b4e1 d1e1",
+   889,
+   97,
+   3412,
+   "endgame hangingPiece mate mateIn2 short",
+   ""
+  ],
+  [
+   "0T4nK",
+   "8/8/1p1p1pk1/1P1P2Pp/5K1P/5P2/8/8 b - - 0 40",
+   "f6g5 h4g5 h5h4 f4g4 h4h3 g4h3",
+   887,
+   99,
+   2858,
+   "crushing endgame long pawnEndgame zugzwang",
+   ""
+  ],
+  [
+   "0WS2q",
+   "4r1k1/7p/p2p1bp1/1p1P1bN1/1Pp2P1Q/P3q1PP/6BK/2R5 b - - 2 40",
+   "e3c1 h4h7 g8f8 h7f7",
+   881,
+   97,
+   2128,
+   "kingsideAttack mate mateIn2 middlegame short",
+   ""
+  ],
+  [
+   "00CtS",
+   "Q5k1/5q2/p2p4/b1p1pr2/P7/6P1/4KP1R/8 b - - 3 38",
+   "g8g7 a8h8 g7g6 h8h6",
+   993,
+   96,
+   3162,
+   "endgame mate mateIn2 short swallowstailMate",
+   ""
+  ],
+  [
+   "00fZM",
+   "5rk1/1q3r1p/3p2RQ/3p4/3B4/2P2P2/P5PP/6K1 b - - 0 30",
+   "h7g6 h6h8",
+   984,
+   96,
+   2563,
+   "endgame mate mateIn1 oneMove",
+   ""
+  ],
+  [
+   "02utb",
+   "8/3b2r1/k6p/p4p2/4pr2/P5R1/1R3P1N/7K b - - 3 39",
+   "g7g3 f2g3 f4f3 h2f3",
+   973,
+   95,
+   4090,
+   "advantage endgame short trappedPiece",
+   ""
+  ],
+  [
+   "0399s",
+   "r1bq1b1r/ppp1nQpp/2nkpp2/3p1P2/3P4/2NBP3/PPP3PP/R1B1K1NR b KQ - 2 8",
+   "e7f5 c3b5",
+   951,
+   98,
+   3435,
+   "mate mateIn1 oneMove opening",
+   "Mikenas_Defense Mikenas_Defense_Other_variations"
+  ],
+  [
+   "04PCA",
+   "8/2R4p/6pk/5p2/1rBP1KPP/4PP2/8/2r5 b - - 0 41",
+   "b4c4 g4g5 h6h5 c7h7",
+   973,
+   96,
+   3078,
+   "deflection endgame mate mateIn2 rookEndgame short",
+   ""
+  ],
+  [
+   "003jb",
+   "r3kb1r/p4ppp/b1p1p3/3q4/3Q4/4BN2/PPP2PPP/R3K2R b KQkq - 0 11",
+   "c6c5 d4a4 a6b5 a4b5",
+   1067,
+   95,
+   2739,
+   "crushing fork master middlegame short",
+   "French_Defense French_Defense_Classical_Variation"
+  ],
+  [
+   "008tL",
+   "8/7k/pR5p/3p4/5r2/2P1p2P/P5P1/6K1 w - - 0 40",
+   "b6a6 e3e2 a6e6 f4f1",
+   1041,
+   95,
+   3236,
+   "advancedPawn crushing endgame master rookEndgame short",
+   ""
+  ],
+  [
+   "00Tya",
+   "r4rk1/6pp/1p1Bp3/p7/P1PP4/4nqP1/2QR3P/4R1K1 w - - 1 25",
+   "c2a2 f3f1 e1f1 f8f1",
+   1095,
+   96,
+   2376,
+   "kingsideAttack mate mateIn2 middlegame sacrifice short",
+   ""
+  ],
+  [
+   "01IFU",
+   "r1b2rk1/pp3pp1/3b3p/3Bn3/P2N1q2/2P4P/1P3PP1/RN1Q1RK1 w - - 1 17",
+   "d4e2 e5f3 g2f3 f4h2",
+   1030,
+   95,
+   2466,
+   "kingsideAttack mate mateIn2 opening sacrifice short",
+   "Philidor_Defense Philidor_Defense_Other_variations"
+  ],
+  [
+   "01pl8",
+   "3r4/pR1N2p1/2p2p1k/4p2p/2B1Pn1N/1P6/P1P2PPP/3R2K1 w - - 4 31",
+   "d7f6 d8d1 c4f1 f4e2 g1h1 d1f1",
+   1069,
+   96,
+   3463,
+   "backRankMate deflection hangingPiece long mate mateIn3 middlegame pin",
+   ""
+  ],
+  [
+   "001xl",
+   "8/4R1k1/p5pp/3B4/5q2/8/5P1P/6K1 b - - 5 40",
+   "g7f6 e7f7 f6e5 f7f4",
+   1163,
+   94,
+   12042,
+   "advantage endgame master masterVsMaster short skewer superGM",
+   ""
+  ],
+  [
+   "00AB1",
+   "8/7Q/3p1kp1/1p6/2b5/2P4P/5PPK/4q3 b - - 8 36",
+   "e1c3 h7h8 f6e6 h8c3",
+   1129,
+   96,
+   11467,
+   "crushing endgame short skewer",
+   ""
+  ],
+  [
+   "00Aas",
+   "3r1rk1/1p2q1pp/5p2/8/1P1n4/6Q1/PPbB1PPP/R2B1RK1 w - - 9 20",
+   "d1c2 d4e2 g1h1 e2g3 f2g3 d8d2",
+   1128,
+   96,
+   8579,
+   "crushing fork long middlegame",
+   ""
+  ],
+  [
+   "00Af3",
+   "8/8/2B2p1p/P4Pp1/3p1kP1/1b1Pb2P/8/4K3 b - - 0 50",
+   "f4g3 a5a6 b3c4 a6a7",
+   1132,
+   95,
+   5712,
+   "advancedPawn bishopEndgame crushing endgame short",
+   ""
+  ],
+  [
+   "00Bul",
+   "rnbqk2r/pp3ppp/5n2/3pN3/2B5/2P5/P1PPQPPP/R1B1K2R b KQkq - 1 8",
+   "d5c4 e5c6 c8e6 c6d8",
+   1191,
+   97,
+   2696,
+   "advantage discoveredAttack discoveredCheck opening short",
+   "Kings_Pawn_Game Kings_Pawn_Game_Gunderam_Gambit"
+  ],
+  [
+   "001Fg",
+   "2R2r1k/pQ4pp/5rp1/3B4/q2n4/7P/P4PP1/5RK1 w - - 3 30",
+   "c8c7 d4e2 g1h2 a4f4 h2h1 e2g3 f2g3 f4f1",
+   1279,
+   96,
+   3476,
+   "advantage middlegame veryLong",
+   ""
+  ],
+  [
+   "004LZ",
+   "8/7R/5p2/p7/7P/2p5/3k2r1/1K2N3 w - - 3 48",
+   "e1g2 c3c2 b1a2 c2c1q h7d7 d2e2",
+   1215,
+   93,
+   2063,
+   "advancedPawn crushing defensiveMove deflection endgame long promotion",
+   ""
+  ],
+  [
+   "005Bm",
+   "4rk2/p1q5/1p3Q1b/8/1p5N/2P1p3/P3P3/2K5 b - - 0 43",
+   "c7f7 h4g6 f8g8 f6h8",
+   1284,
+   96,
+   7160,
+   "endgame mate mateIn2 pin short",
+   ""
+  ],
+  [
+   "00AdI",
+   "3r4/4kp1p/1PQ1p1p1/p3b3/1p2P2P/1P6/6PK/8 w - - 1 36",
+   "h2h3 d8d3 g2g3 d3g3 h3h2 g3c3",
+   1289,
+   97,
+   8712,
+   "crushing discoveredAttack discoveredCheck endgame long master",
+   ""
+  ],
+  [
+   "00AhO",
+   "r1b2rk1/2q2p1p/1p2pbp1/pP6/2P1Q3/P2B1N2/5PPP/3R1RK1 w - - 0 20",
+   "e4a8 c8b7 a8a7 f8a8 a7a8 b7a8",
+   1270,
+   92,
+   2560,
+   "advantage clearance long master middlegame trappedPiece",
+   ""
+  ],
+  [
+   "000lC",
+   "3r3r/pQNk1ppp/1qnb1n2/1B6/8/8/PPP3PP/3R1R1K w - - 5 19",
+   "d1d6 d7d6 b7b6 a7b6",
+   1304,
+   94,
+   4777,
+   "advantage hangingPiece middlegame short",
+   ""
+  ],
+  [
+   "003S3",
+   "r4k1r/pNqnppb1/6pn/2p3Np/7P/2P2Q2/PP3PP1/R1B1K2R b KQ - 2 15",
+   "a8b8 g5e6 f8g8 e6c7",
+   1319,
+   95,
+   15522,
+   "advantage middlegame pin short",
+   "Modern_Defense Modern_Defense_Other_variations"
+  ],
+  [
+   "0040n",
+   "r7/p2k1pp1/p1p1pn2/3p4/3P4/P3PQp1/1PP2P1q/2K4R w - - 0 20",
+   "h1h2 g3h2 f3h3 f6g4",
+   1331,
+   98,
+   3186,
+   "advancedPawn advantage endgame short",
+   ""
+  ],
+  [
+   "004mT",
+   "5Q2/8/1b1kp1p1/5p2/3p4/5qPK/7P/8 b - - 1 51",
+   "d6c6 f8a8 c6d6 a8f3",
+   1354,
+   98,
+   9809,
+   "advantage endgame short skewer",
+   ""
+  ],
+  [
+   "009FP",
+   "r1b1k1nr/ppp2pbp/3ppqp1/8/2BnP3/N2P2QP/PPP2PP1/R1B1K2R b KQkq - 4 9",
+   "e6e5 c1g5 f6g5 g3g5",
+   1313,
+   94,
+   4687,
+   "advantage opening short trappedPiece",
+   "Pirc_Defense Pirc_Defense_Other_variations"
+  ],
+  [
+   "0000D",
+   "5rk1/1p3ppp/pq3b2/8/8/1P1Q1N2/P4PPP/3R2K1 w - - 2 27",
+   "d3d6 f8d8 d6d8 f6d8",
+   1460,
+   96,
+   37953,
+   "advantage endgame short",
+   ""
+  ],
+  [
+   "0054a",
+   "r1b2rk1/ppq2ppp/8/4b2Q/4R3/3B4/PP3PPP/R1B3K1 b - - 1 15",
+   "g7g6 h5e5 c7e5 e4e5",
+   1459,
+   97,
+   8840,
+   "advantage middlegame short",
+   "Queens_Pawn_Game Queens_Pawn_Game_Colle_System"
+  ],
+  [
+   "0068B",
+   "r1q3k1/4bppp/pp2pn2/4B3/8/2N2Q2/PPPR1PPP/6K1 b - - 0 18",
+   "f6d7 d2d7 c8d7 f3a8",
+   1430,
+   92,
+   6270,
+   "crushing deflection middlegame short",
+   "Sicilian_Defense Sicilian_Defense_Katalimov_Variation"
+  ],
+  [
+   "009BH",
+   "3r2k1/6p1/4Q3/4B3/1p3P2/4PKP1/3q4/8 b - - 17 51",
+   "g8h8 e6h6 h8g8 h6g7",
+   1400,
+   96,
+   9362,
+   "endgame mate mateIn2 pin short",
+   ""
+  ],
+  [
+   "009zS",
+   "r3r1k1/1p3p1p/p1p3p1/8/6bP/Q3b3/PP2B1P1/R3K2R w KQ - 2 20",
+   "g2g3 g4e2 e1e2 e3c5 e2f3 c5a3",
+   1457,
+   94,
+   2863,
+   "advantage discoveredAttack discoveredCheck exposedKing long middlegame",
+   ""
+  ],
+  [
+   "000Sa",
+   "2Q2bk1/5p1p/p5p1/2p3P1/2r1B3/7P/qPQ2P2/2K4R b - - 0 32",
+   "c4c2 e4c2 a2a1 c2b1",
+   1563,
+   97,
+   3371,
+   "advantage endgame short",
+   ""
+  ],
+  [
+   "004Ud",
+   "r1bqk2r/p3Bppp/3p4/1ppn4/4P3/4Q3/PPP2PPP/2KR1B1R b kq - 0 11",
+   "d5e7 f1b5 c8d7 d1d6 d7b5 d6d8",
+   1526,
+   94,
+   3387,
+   "advantage interference long middlegame",
+   "Three_Knights_Opening Three_Knights_Opening_Other_variations"
+  ],
+  [
+   "006E1",
+   "5rk1/R4pp1/1p5p/3Q4/1PPp2q1/3P2P1/5P2/4nK2 w - - 0 34",
+   "f1e1 f8e8 e1f1 g4h3 d5g2 e8e1 f1e1 h3g2",
+   1509,
+   96,
+   21753,
+   "crushing deflection endgame veryLong",
+   ""
+  ],
+  [
+   "00AFG",
+   "r4rk1/2q2ppp/p3bp2/2P2N1Q/Ppp5/8/1PP2PPP/R2R2K1 b - - 6 21",
+   "c7c5 f5h6 g7h6 h5c5",
+   1560,
+   99,
+   2704,
+   "advantage discoveredAttack middlegame short",
+   ""
+  ],
+  [
+   "00BM8",
+   "r4rk1/pp2bppp/2ppnn2/8/N1P1P3/q1P4P/P2N2PB/R2Q1R1K b - - 0 16",
+   "a8d8 d2b1 a3a4 d1a4",
+   1574,
+   92,
+   7529,
+   "advantage master middlegame short trappedPiece",
+   "Caro-Kann_Defense Caro-Kann_Defense_Other_variations"
+  ],
+  [
+   "0017R",
+   "r2qk2r/pp2ppbp/1n1p2p1/3Pn3/2P5/2NBBP1P/PP3P2/R2QK2R b KQkq - 0 12",
+   "e5c4 d3c4 b6c4 d1a4 d8d7 a4c4",
+   1652,
+   95,
+   6915,
+   "advantage fork long middlegame",
+   "Alekhine_Defense Alekhine_Defense_Other_variations"
+  ],
+  [
+   "002Ua",
+   "r4rk1/pp3ppp/3p1q2/P1P1p3/2B5/2B2n2/2P2P1P/R2Q1RK1 w - - 0 16",
+   "g1h1 f6f4 d1f3 f4f3",
+   1605,
+   94,
+   8537,
+   "crushing kingsideAttack middlegame short",
+   "Sicilian_Defense Sicilian_Defense_Lowenthal_Variation"
+  ],
+  [
+   "002Uy",
+   "8/8/1p6/k7/P1R5/1K5r/8/8 w - - 26 64",
+   "c4c3 h3c3 b3c3 a5a4 c3b2 a4b4",
+   1666,
+   97,
+   7982,
+   "crushing defensiveMove endgame long rookEndgame",
+   ""
+  ],
+  [
+   "006pe",
+   "r4r2/2q1NN2/4bQpk/2n4p/pp5P/8/1PP2PP1/2KR3R b - - 0 28",
+   "e6f7 e7f5 h6h7 f6g7",
+   1612,
+   96,
+   6015,
+   "master mate mateIn2 middlegame pin short",
+   ""
+  ],
+  [
+   "00DII",
+   "2rr2k1/p5p1/1p5p/2pP1p1P/2q5/P4QR1/5PP1/4R1K1 b - - 3 31",
+   "c4d5 e1e8 g8f7 f3d5 d8d5 e8c8",
+   1637,
+   97,
+   4229,
+   "advantage endgame intermezzo long",
+   ""
+  ],
+  [
+   "006om",
+   "1r3k2/5p1p/2p1pp2/P2n4/2r1N3/P4PK1/2R2P1P/2R5 b - - 9 29",
+   "c4a4 e4c5 a4a5 c5d7 f8g7 d7b8",
+   1783,
+   95,
+   9758,
+   "crushing endgame fork long master",
+   ""
+  ],
+  [
+   "00CMj",
+   "7R/8/8/6p1/2p1p1k1/2PbK2p/P7/8 w - - 4 71",
+   "e3f2 e4e3 f2e3 g4g3",
+   1771,
+   96,
+   26715,
+   "crushing defensiveMove endgame master short",
+   ""
+  ],
+  [
+   "00FPo",
+   "7R/1K3p2/6k1/PP4p1/8/6rp/8/8 b - - 2 47",
+   "g5g4 a5a6 h3h2 h8h2",
+   1766,
+   93,
+   4976,
+   "crushing endgame rookEndgame short",
+   ""
+  ],
+  [
+   "00HqY",
+   "8/6p1/8/6k1/4P3/5KpP/8/8 b - - 3 46",
+   "g5h4 f3g2 h4g5 g2g3",
+   1772,
+   95,
+   2089,
+   "crushing endgame master pawnEndgame short zugzwang",
+   ""
+  ],
+  [
+   "00IUW",
+   "8/Q1p1r1kp/5pp1/3P3r/4P3/2N2bPq/PPP2R1P/5RK1 w - - 3 23",
+   "a7e3 h3g3 h2g3 h5h1",
+   1708,
+   97,
+   3567,
+   "clearance kingsideAttack mate mateIn2 middlegame operaMate sacrifice short",
+   ""
+  ]
+ ]
+}
