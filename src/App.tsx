@@ -1,11 +1,17 @@
+import { lazy, Suspense } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import AscentPage from './features/ascent/AscentPage';
 import BoardPage from './features/board/BoardPage';
 import HomePage from './features/home/HomePage';
 
+// The Library (and all its opening content) loads only when you open it.
+const LibraryPage = lazy(() => import('./features/library/LibraryPage'));
+const OpeningPage = lazy(() => import('./features/library/OpeningPage'));
+
 const NAV = [
   { to: '/ascent', label: 'Ascent' },
+  { to: '/library', label: 'Library' },
   { to: '/board', label: 'Board' },
 ];
 
@@ -30,12 +36,16 @@ export default function App() {
       <main className="main">
         {/* Keyed by path, so leaving a crashed page clears the error. */}
         <ErrorBoundary key={pathname}>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/ascent" element={<AscentPage />} />
-            <Route path="/board" element={<BoardPage />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <Suspense fallback={<p className="muted">Loading…</p>}>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/ascent" element={<AscentPage />} />
+              <Route path="/library" element={<LibraryPage />} />
+              <Route path="/library/:slug" element={<OpeningPage />} />
+              <Route path="/board" element={<BoardPage />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
         </ErrorBoundary>
       </main>
     </div>

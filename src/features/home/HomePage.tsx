@@ -8,6 +8,12 @@ const MODES = [
     text: 'Climb the tower one floor at a time: puzzles, lessons, endgames and boss floors. Earn your rank from E to S.',
   },
   {
+    to: '/library',
+    name: 'Library',
+    status: 'Open',
+    text: 'Browse openings at your own pace. Step through each line with the reason behind every move, then practice it.',
+  },
+  {
     to: '/board',
     name: 'Board',
     status: 'Open',

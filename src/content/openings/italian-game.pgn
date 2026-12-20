@@ -1,0 +1,86 @@
+[Line "Main line: Giuoco Pianissimo"]
+[Kind "main"]
+
+{ The quiet Italian. White builds slowly and keeps every option open. This is the line you will play most often. }
+1. e4 { Grab the center and open lines for the queen and the f1 bishop. }
+1... e5 { Black claims an equal share of the center. }
+2. Nf3 { Develops with a threat: the knight attacks e5. [%cal Gf3e5] }
+2... Nc6 { Develops and defends e5. }
+3. Bc4 { The Italian bishop. It aims at f7, a square only Black's king defends. [%cal Gc4f7][%csl Rf7] }
+3... Bc5 { Black copies the idea and aims at f2. [%cal Rc5f2] }
+4. c3 { Prepares d4, to build a big center later. }
+4... Nf6 { Develops and attacks e4. [%cal Rf6e4] }
+5. d3 { The Pianissimo, "very quiet". e4 is now solidly defended and White plans to castle, then expand. }
+5... d6 { Black solidifies e5 and opens a diagonal for the c8 bishop. }
+6. O-O { King safety first. }
+6... O-O
+7. Re1 { The rook supports e4 and backs up a later d4. }
+7... a6 { Makes a retreat square on a7: when b4 or d4 hits the c5 bishop, it can drop back and still aim at f2. }
+8. a4 { Takes space and stops ...b5, which would chase your bishop. }
+8... Ba7 { The bishop still aims at f2 but is now safe from pawn attacks. [%cal Ra7f2] }
+9. h3 { A useful quiet move: it takes the g4 square away from Black's knight and bishop. [%csl Gg4] }
+9... h6 { Black does the same against Bg5 and Ng5. }
+10. Nbd2 { The knight heads for f1 and g3 to join a kingside attack. [%cal Gd2f1,Gf1g3] }
+10... Be6 { Offers to trade off White's best bishop. The d3 pawn defends c4, so there is no rush. }
+{ A typical middlegame. Both sides are fully developed. White continues with Nf1, Ng3 or b4 and decides later whether to trade on e6. }
+*
+
+[Line "Two Knights: the Fried Liver Attack"]
+[Kind "variation"]
+
+{ What happens when Black answers the Italian bishop with the Two Knights, and then recaptures the natural-looking way. }
+1. e4 e5 2. Nf3 Nc6 3. Bc4
+3... Nf6 { The Two Knights Defense. Black counterattacks e4 instead of copying White. [%cal Rf6e4] }
+4. Ng5 { Knight and bishop both hit f7. [%cal Gg5f7,Gc4f7][%csl Rf7] }
+4... d5 { The main and safest defense: block the bishop's diagonal. (4... Bc5, the wild Traxler counterattack, is the other try.) }
+5. exd5
+5... Nxd5? { Natural, but a mistake. It leaves f7 under fire. The right move is 5... Na5, shown in the next line. }
+6. Nxf7 { The Fried Liver. White gives up the knight to drag Black's king into the open. }
+6... Kxf7
+7. Qf3+ { Check, and the d5 knight is now attacked by both the queen and the bishop. [%cal Gf3d5,Gc4d5] }
+7... Ke6 { The usual reply. The king defends the knight, but it now stands in the middle of the board. }
+8. Nc3 { A third attacker on the pinned d5 knight. }
+{ White has a huge attack for the piece, and at club level this usually wins quickly. The lesson for Black: after 4. Ng5 d5 5. exd5, play 5... Na5, not 5... Nxd5. }
+*
+
+[Line "Two Knights: the correct defense 5...Na5"]
+[Kind "variation"]
+
+{ This is how strong players defend. Black gives up a pawn and gets fast, active development in return. }
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5
+5... Na5! { Attacks the c4 bishop instead of taking back. [%cal Ra5c4] }
+6. Bb5+ { White keeps the bishop and the extra pawn, with check. }
+6... c6 { Blocks the check and attacks both the bishop and the d5 pawn. }
+7. dxc6 bxc6 { Black is a pawn down but has open lines and quick development. }
+8. Be2 h6 { Kicks the knight back. }
+9. Nf3 e4 { Gains space and attacks the knight again. }
+10. Ne5 { The knight finds a central post. }
+10... Bd6 { Black's pieces are active: full value for the pawn. }
+{ The real main line of the Two Knights. Many Italian players avoid all this by meeting 3... Nf6 with the calmer 4. d3. }
+*
+
+[Line "Trap: Blackburne Shilling Gambit"]
+[Kind "trap"]
+[TrapSetBy "black"]
+
+{ A cheap trap Black can set on move 3. It only works if White gets greedy, but at club level it catches plenty of people. }
+1. e4 e5 2. Nf3 Nc6 3. Bc4
+3... Nd4 { Black moves the knight away from e5's defense. [%csl Re5] }
+4. Nxe5? { Greedy, and a mistake. 4. Nxd4 or simply 4. O-O keeps White better. }
+4... Qg5! { The queen attacks both the e5 knight and g2. [%cal Rg5e5,Rg5g2] }
+5. Nxf7?? { Forks the queen and rook, but it is a blunder. 5. Bxf7+ was necessary. }
+5... Qxg2 { Now the h1 rook is attacked. [%cal Rg2h1] }
+6. Rf1 Qxe4+ { Check, with the d4 knight ready to finish. }
+7. Be2 Nf3# { Checkmate. Every escape square is blocked by White's own pieces, and the e2 bishop can't take because it is pinned. [%csl Re1] }
+*
+
+[Line "Avoiding the Blackburne Shilling trap"]
+[Kind "variation"]
+
+{ The safe way to meet 3... Nd4. Practice this one: it's the line you actually want to play against the trap. }
+1. e4 e5 2. Nf3 Nc6 3. Bc4
+3... Nd4 { The Blackburne Shilling Gambit. The e5 pawn is no longer defended, but taking it is exactly what Black hopes for. }
+4. Nxd4 { Simply trade the knights. Now there is no knight on e5 for the queen to attack. }
+4... exd4
+5. O-O { Castle, then play c3 to challenge the d4 pawn. White is clearly better: Black has moved the same knight twice only to trade it. }
+*
