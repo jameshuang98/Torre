@@ -5,7 +5,7 @@
   "description": "Torre: a chess training app. Climb the tower (Ascent), study openings (Library).",
   "type": "module",
   "engines": {
-    "node": ">=20.11"
+    "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
   },
   "scripts": {
     "dev": "vite",
@@ -31,14 +31,14 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^4.7.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "happy-dom": "^21.0.4",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.76.0",
-    "vite": "^6.4.6",
-    "vitest": "^4.1.12"
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }
