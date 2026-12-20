@@ -14,5 +14,6 @@ Torre is a personal chess trainer for an ~800–1200 rated player. It has two pa
 - Chess explanations must be true. When writing annotations, double-check concrete claims (what a move attacks or defends). Phase 5 adds an engine check.
 
 ## Environment notes
-- The machine runs Node 22.11. That blocks the newest Vite (which needs 22.12+) and jsdom, so tests use happy-dom.
+- The machine runs Node 26. `engines.node` is `^22.13.0 || ^24.0.0 || >=26.0.0`: Vitest 5 skips the odd releases 23 and 25, and typescript-eslint (via `eslint-visitor-keys`) needs 22.13+.
+- Tests run in Node by default. Files that need a DOM opt in with `// @vitest-environment happy-dom`. Node 25+ has its own `localStorage`, and Vitest 5 swaps in happy-dom's in those files. (Under Vitest 4, the storage tests failed on Node 26.)
 - TypeScript is pinned to 6.0 because TS 7 has no JS API, and typescript-eslint needs one.

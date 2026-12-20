@@ -11,7 +11,7 @@ Everything runs in the browser. There is no backend, and your repertoire is save
 
 ## Quick start
 
-Requires Node 20.11 or newer. (Node 22.12+ lets you upgrade to the newest Vite.)
+Requires Node 22.13+, 24 or 26+. (Vitest 5 doesn't support the odd-numbered releases 23 and 25.)
 
 ```powershell
 npm install
