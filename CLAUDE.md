@@ -1,0 +1,18 @@
+# CLAUDE.md: Torre
+
+Torre is a personal chess trainer for an ~800–1200 rated player. It has two parts: **Ascent**, a tower progression mode (floors, boss floors, E→S ranks, daily quest; inspired by tower/leveling manhwa), and the **Library**, which is free browsing of annotated openings with a practice mode. See ROADMAP.md for phases and README.md for the content format.
+
+## Commands
+- `npm run dev`: dev server on :5173 (also in `.claude/launch.json` as `torre-dev`)
+- `npm run check`: typecheck + ESLint + vitest. Run it before calling any work done.
+
+## Working agreements
+- Build one roadmap phase at a time. After each step, have a subagent code-review it and apply verified fixes before moving on.
+- Keep `src/chess/` free of page code. Pages compose `useChessGame` / `useMoveInput` / `Board`.
+- `Board` calls handlers through a ref because react-chessboard caches some callbacks. Don't pass handlers to `Chessboard` directly.
+- Opening content lives in `src/content/openings/*.pgn` + `*.ts`. Each line is its own PGN game. `npm test` replays every move and validates the headers.
+- Chess explanations must be true. When writing annotations, double-check concrete claims (what a move attacks or defends). Phase 5 adds an engine check.
+
+## Environment notes
+- The machine runs Node 22.11. That blocks the newest Vite (which needs 22.12+) and jsdom, so tests use happy-dom.
+- TypeScript is pinned to 6.0 because TS 7 has no JS API, and typescript-eslint needs one.

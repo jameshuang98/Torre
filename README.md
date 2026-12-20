@@ -1,0 +1,88 @@
+# Torre
+
+A personal chess trainer for players around 800–1200. Two parts:
+
+- **Ascent**: climb a tower one floor at a time (puzzles, lessons, endgames, boss floors) and earn ranks from E to S. *Under construction.*
+- **Library**: browse openings at your own pace. Every opening has an annotated main line, variations and traps, written plans for both sides, and a practice mode where the app plays your opponent's moves and you find yours.
+
+There's also a free **Board** for playing out positions.
+
+Everything runs in the browser. There is no backend, and your repertoire is saved in the browser's local storage.
+
+## Quick start
+
+Requires Node 20.11 or newer. (Node 22.12+ lets you upgrade to the newest Vite.)
+
+```powershell
+npm install
+npm run dev
+```
+
+Then open http://localhost:5173.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server with hot reload |
+| `npm run build` | Type-check and build to `dist/` |
+| `npm run preview` | Serve the production build |
+| `npm test` | Run the tests once (`npm run test:watch` to keep watching) |
+| `npm run lint` | ESLint, including the React hooks rules |
+| `npm run check` | Type-check, lint and test: run this before committing |
+
+## Project layout
+
+```
+src/
+  chess/            Rules and board logic, independent of any page
+    game.ts           Pure helpers: legal moves, promotion, game status
+    pgn.ts            PGN reader for study content (comments, glyphs, NAGs)
+    annotations.ts    Lichess [%cal] arrows and [%csl] highlights
+    useChessGame.ts   Analysis-board game state (moves + cursor)
+    useMoveInput.ts   Click-to-move, drag and drop, promotion picker
+  components/       Board, MoveList, NavControls, PromotionPicker, ErrorBoundary
+  features/
+    library/          Library catalog, opening page, line viewer + practice mode
+    board/            Free board
+    ascent/           Placeholder for the tower
+  content/openings/ One .pgn + one .ts file per opening
+```
+
+## Adding an opening
+
+1. Create `src/content/openings/<slug>.pgn`. Each game in the file is one line:
+
+   ```pgn
+   [Line "Main line: Giuoco Pianissimo"]
+   [Kind "main"]
+
+   { Optional intro shown before the first move. }
+   1. e4 { Why this move. } 1... e5 2. Nf3 { Attacks e5. [%cal Gf3e5] } *
+
+   [Line "Trap: Blackburne Shilling Gambit"]
+   [Kind "trap"]
+   [TrapSetBy "black"]
+
+   1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5? Qg5! ... *
+   ```
+
+   - `Kind` is `main`, `variation` or `trap`. If you leave it out, the first line is `main` and the rest are `variation`.
+   - Traps need `TrapSetBy "white"` or `"black"`. You can't practice a trap the opponent sets, so give each one a companion line that shows the safe reply (see "Avoiding the Blackburne Shilling trap" in the Italian Game).
+   - `LineId "some-id"` is optional. It keeps a line's URL (and, later, its drill progress) stable if you rename it.
+   - Put each variation in its own game rather than in `( ... )`. The tests fail if repo content has parenthesized variations.
+   - Comments can draw arrows (`[%cal Gc4f7,Rg5e5]`) and highlight squares (`[%csl Rf7]`). The colors are G, R, Y and B, the same as on Lichess. The tests flag any item they can't read.
+   - **Lichess Study exports work as-is.** Without a `[Line]` header, the line name comes from `ChapterName` or from the part of `Event` after the colon. Study variations still need to become their own chapters.
+   - Keep the explanations true: the tests check that every move is legal, but not whether the reasoning is right.
+2. Create `src/content/openings/<slug>.ts` with the metadata (name, ECO, side, role, style, plans, structure). Copy an existing one as a template.
+3. Run `npm test`. Every move is replayed, so a typo or illegal move fails with the opening and line named.
+
+## Hosting later
+
+The app is a static site.
+
+- **Vercel or Netlify:** deploy `dist/` and add a rewrite of all paths to `/index.html`, so deep links like `/library/italian-game` work on refresh.
+- **GitHub Pages (project site):** build with `BASE_PATH=/Torre/ npm run build`, then copy `dist/index.html` to `dist/404.html` so deep links work.
+
+## Credits and licenses
+
+- [chess.js](https://github.com/jhlywa/chess.js) (BSD-2) for rules and [react-chessboard](https://github.com/Clariity/react-chessboard) (MIT) for the board.
+- Planned: the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0) and Stockfish (GPL-3). Stockfish's license matters only if Torre is ever distributed as closed source.
