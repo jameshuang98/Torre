@@ -909,3 +909,253 @@ a {
     padding: 1rem;
   }
 }
+
+/* ---------- Puzzles ---------- */
+
+.puzzles__header {
+  margin-bottom: 1rem;
+}
+
+.puzzle-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+}
+
+.puzzle-stats__item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.puzzle-stats__value {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.puzzle-stats__rd {
+  font-family: var(--font);
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--faint);
+  margin-left: 0.2rem;
+}
+
+.puzzle-stats__label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.puzzle-stats__item--recent {
+  margin-left: auto;
+}
+
+.rank-badge {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-small);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.rank-badge--E {
+  color: #9a9a94;
+}
+
+.rank-badge--D {
+  color: #8fbf7a;
+}
+
+.rank-badge--C {
+  color: var(--info);
+}
+
+.rank-badge--B {
+  color: #b48ae0;
+}
+
+.rank-badge--A {
+  color: var(--accent);
+}
+
+.rank-badge--S {
+  color: #ef7a5a;
+  box-shadow: 0 0 14px color-mix(in srgb, #ef7a5a 45%, transparent);
+}
+
+.recent-results {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-height: 1.6rem;
+}
+
+.recent-results__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.recent-results__dot--good {
+  background: var(--good);
+}
+
+.recent-results__dot--bad {
+  background: var(--bad);
+}
+
+.recent-results__none {
+  color: var(--faint);
+  font-size: 0.85rem;
+}
+
+.puzzle-outcome {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.puzzle-outcome__numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0;
+}
+
+.puzzle-outcome__numbers dt {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.puzzle-outcome__numbers dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rating-change {
+  font-family: var(--font);
+  font-size: 1rem;
+}
+
+.rating-change--up {
+  color: var(--good);
+}
+
+.rating-change--down {
+  color: var(--bad);
+}
+
+.rating-change--same {
+  color: var(--muted);
+}
+
+.puzzle-outcome__themes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.puzzle-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+
+.puzzle-controls__field {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.puzzle-controls__label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.puzzle-controls__select {
+  width: min(260px, 100%);
+}
+
+.puzzle-controls__note {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.puzzles__credit {
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 600px) {
+  .puzzle-stats {
+    gap: 0.5rem 1rem;
+    padding: 0.6rem 0.75rem;
+  }
+
+  .puzzle-stats__item--recent {
+    margin-left: 0;
+  }
+
+  .puzzle-controls__field,
+  .puzzle-controls__select {
+    width: 100%;
+  }
+
+  .puzzle-controls .segmented {
+    display: flex;
+  }
+
+  .puzzle-controls .segmented__option {
+    flex: 1;
+  }
+}
+
+/* Four nav links don't fit beside the full wordmark on a phone: keep just the tower icon. */
+@media (max-width: 420px) {
+  .topbar {
+    gap: 0.75rem;
+  }
+
+  .wordmark span {
+    display: none;
+  }
+
+  .topnav__link {
+    padding: 0.4rem 0.45rem;
+  }
+}
+
+.puzzle__hint-note,
+.puzzle__repeat {
+  margin: 0;
+}

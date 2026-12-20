@@ -8,9 +8,11 @@ import HomePage from './features/home/HomePage';
 // The Library (and all its opening content) loads only when you open it.
 const LibraryPage = lazy(() => import('./features/library/LibraryPage'));
 const OpeningPage = lazy(() => import('./features/library/OpeningPage'));
+const PuzzlesPage = lazy(() => import('./features/puzzles/PuzzlesPage'));
 
 const NAV = [
   { to: '/ascent', label: 'Ascent' },
+  { to: '/puzzles', label: 'Puzzles' },
   { to: '/library', label: 'Library' },
   { to: '/board', label: 'Board' },
 ];
@@ -40,6 +42,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/ascent" element={<AscentPage />} />
+              <Route path="/puzzles" element={<PuzzlesPage />} />
               <Route path="/library" element={<LibraryPage />} />
               <Route path="/library/:slug" element={<OpeningPage />} />
               <Route path="/board" element={<BoardPage />} />
