@@ -1,0 +1,16 @@
+node_modules
+dist
+coverage
+*.local
+*.log
+.DS_Store
+
+# Secrets and machine-specific settings
+.env
+.env.*
+!.env.example
+.vercel
+.claude/settings.local.json
+
+# Raw data dumps (e.g. the Lichess puzzle CSV) are large: keep them out of git.
+data/raw/
