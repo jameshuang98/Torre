@@ -11,6 +11,7 @@ coverage
 !.env.example
 .vercel
 .claude/settings.local.json
+.claude/worktrees/
 
 # Raw data dumps (e.g. the Lichess puzzle CSV) are large: keep them out of git.
 data/raw/
