@@ -1,0 +1,37 @@
+[Line "Alapin: 2...d5"]
+[Kind "main"]
+
+{ The Sicilian is Black's most popular answer to 1. e4. You don't need to learn the huge Open Sicilian: 2. c3, the Alapin, prepares d4 and gets you a good center with far less theory. }
+1. e4
+1... c5 { The Sicilian. Black fights for d4 from the side and avoids symmetrical positions. [%cal Rc5d4] }
+2. c3 { The Alapin. White prepares d4, so that if Black takes, the c-pawn recaptures and White keeps two center pawns. }
+2... d5 { The most direct reply: hit e4 right away. }
+3. exd5 Qxd5 { Black's queen comes out early, but it can't be chased by Nc3 because White's own pawn is on c3. }
+4. d4 Nf6 5. Nf3
+5... Bg4 { Pins the f3 knight to the queen and adds pressure on d4. [%cal Rg4d1] }
+6. Be2 { Breaks the pin and prepares to castle. }
+6... e6 7. O-O Nc6
+8. Be3 { Supports d4, White's key pawn. }
+8... cxd4 9. cxd4 Be7
+10. Nc3 { With tempo! Now that the c3 pawn has recaptured on d4, the c3 square is free, and the knight comes there to hit the queen. [%cal Gc3d5] }
+10... Qd6
+{ A typical isolated-pawn position. White has space and active pieces: plan Ne5, Qb3 or a kingside attack. Black will try to blockade d5 and trade pieces. }
+*
+
+[Line "Alapin: 2...Nf6"]
+[Kind "variation"]
+
+{ Black attacks e4 at once. White gains time by chasing the knight around. }
+1. e4 c5 2. c3
+2... Nf6 { Attacks e4, hoping to provoke a weakness. }
+3. e5 { Kicks the knight. }
+3... Nd5
+4. d4 { Builds the center while the knight sits on d5. }
+4... cxd4
+5. Nf3 { Develops first. You can take back on d4 later. }
+5... Nc6
+6. Bc4 { Hits the d5 knight. [%cal Gc4d5] }
+6... Nb6
+7. Bb3 { Keeps the bishop on the diagonal toward f7. [%cal Gb3f7] }
+{ White has space and easy development; cxd4 comes next to rebuild the center. Black's knights have already used four moves. }
+*

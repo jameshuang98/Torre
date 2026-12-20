@@ -1,0 +1,46 @@
+[Line "Main line: Orthodox Defense"]
+[Kind "main"]
+
+{ The classic way to meet the Queen's Gambit. Black keeps a pawn on d5, develops calmly and frees the position with well-timed trades. }
+1. d4 d5
+2. c4 { The Queen's Gambit. White offers a pawn to pull Black's d-pawn away from the center. [%cal Gc4d5] }
+2... e6 { Declined. Black supports d5 and opens a diagonal for the f8 bishop. }
+3. Nc3 Nf6 { Develops and adds another defender of d5. }
+4. Bg5 { Pins the f6 knight to the queen and adds pressure on d5. [%cal Gg5d8] }
+4... Be7 { Calmly breaks the pin. }
+5. e3 O-O { Castle early: the king is safe behind the kingside pawns. }
+6. Nf3 Nbd7 { The knight supports a later ...c5 or ...e5. }
+7. Rc1 { The rook takes the c-file, ready for when it opens. }
+7... c6 { Strengthens d5 and prepares the freeing plan. }
+8. Bd3 dxc4 { Black gives up the center for a moment, so that the d3 bishop has to move a second time. }
+9. Bxc4 Nd5 { Capablanca's freeing idea: offer trades to relieve the cramped position. The e7 bishop now faces the g5 bishop. [%cal Ge7g5] }
+10. Bxe7 Qxe7 { One pair of minor pieces is gone. }
+11. O-O Nxc3 12. Rxc3
+12... e5 { The key break. With the pawn gone from e6, the c8 bishop is free as soon as the d7 knight moves. Black is fully equal. }
+*
+
+[Line "Exchange Variation"]
+[Kind "variation"]
+
+{ White releases the tension early to fix the pawn structure. Black's position is very solid; the fight is about plans, not memorized moves. }
+1. d4 d5 2. c4 e6 3. Nc3 Nf6
+4. cxd5 exd5 { Always recapture with the e-pawn: it opens the c8 bishop's diagonal. [%cal Gc8f5] }
+5. Bg5 c6 { Supports d5. These pawns form the "Carlsbad" structure. [%csl Gc6,Gd5] }
+6. e3 Be7 7. Bd3 Nbd7 8. Qc2 O-O 9. Nf3 Re8 10. O-O
+10... Nf8 { The knight reroutes toward g6 or e6 to guard the kingside. [%cal Gf8g6] }
+{ White usually starts the "minority attack" (Rab1, b4, b5) to leave Black with a weak c-pawn. Black looks for kingside play with ...Ne4 or ...Ng6. }
+*
+
+[Line "Trap: the Elephant Trap"]
+[Kind "trap"]
+[TrapSetBy "black"]
+
+{ A trap every Queen's Gambit Declined player should know. It punishes White for grabbing a pawn that looks free. }
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5
+4... Nbd7 { Instead of 4... Be7. It seems to leave d5 underdefended. }
+5. cxd5 exd5
+6. Nxd5?? { The pawn looks free because the f6 knight seems pinned. But it is pinned only to the queen, not the king, so it may legally move, and here moving it wins material. }
+6... Nxd5! { Black ignores the "pin" and lets the queen go. }
+7. Bxd8 Bb4+ { The point: a check that forces White to give the queen back. [%cal Rb4e1] }
+8. Qd2 Bxd2+ 9. Kxd2 Kxd8 { Count it up: Black is a whole knight ahead for one pawn. }
+*

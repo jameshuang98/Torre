@@ -1,0 +1,47 @@
+[Line "Advance Variation (Short System)"]
+[Kind "main"]
+
+{ You play 1. e4 and Black answers 1... c6. Here is a simple, solid way to meet it: take space with e5 and develop calmly. }
+1. e4
+1... c6 { The Caro-Kann. Black prepares ...d5 with a pawn ready to recapture. }
+2. d4 d5 { Black challenges e4 at once. }
+3. e5 { The Advance. White takes space and takes the f6 square away from Black's knight. [%csl Gf6] }
+3... Bf5 { Black develops the bishop outside the pawn chain before playing ...e6. }
+4. Nf3 { Simple development. Next come Be2, O-O and c3 or c4. }
+4... e6
+5. Be2 { The Short System, a quiet and solid setup popularized by Nigel Short. }
+5... c5 { The typical break, attacking White's center. [%cal Rc5d4] }
+6. Be3 { Supports d4. If Black takes on d4, recapture with the knight to keep your pieces active. }
+{ White is solid and has more space. Plan: castle, play c3 or c4, and build slowly on the kingside, where the e5 pawn cramps Black. }
+*
+
+[Line "Exchange Variation"]
+[Kind "variation"]
+
+{ The low-theory option. The pawns become symmetrical and the game is about development and the c-file. }
+1. e4 c6 2. d4 d5
+3. exd5 cxd5 { Now the pawn structure is symmetrical. }
+4. Bd3 { Stops ...Bf5, Black's favorite developing move. [%csl Rf5] }
+4... Nc6
+5. c3 { Supports d4 and gives the bishop a retreat on c2. }
+5... Nf6
+6. Bf4 { Develops the bishop to an active square where it controls e5 and b8. The g1 knight can wait: it often comes to f3 later, after Nd2. }
+6... Bg4
+7. Qb3 { Hits b7 and d5 at once. [%cal Gb3b7,Gb3d5] }
+7... Qd7 { The main defense: the queen covers b7. }
+8. Nd2 e6 9. Ngf3 Bd6 10. Bxd6 Qxd6 11. O-O O-O
+{ A calm, roughly equal middlegame. Your plan: Rae1 and Ne5, then play on the kingside. }
+*
+
+[Line "Trap: smothered mate on d6"]
+[Kind "trap"]
+[TrapSetBy "white"]
+
+{ A famous trap after 3. Nc3, the Classical main line (not the Advance or Exchange taught on this page). If Black develops the wrong knight, the game ends on the spot. }
+1. e4 c6 2. d4 d5
+3. Nc3 dxe4 4. Nxe4 { The Classical line: White's knight takes the center. }
+4... Nd7 { A normal move in this line, preparing ...Ngf6. }
+5. Qe2 { An unusual move that sets a deadly trap: the queen lines up on the e-file against the e7 pawn and the king behind it. [%cal Ge2e8] }
+5... Ngf6?? { Natural, but a blunder. }
+6. Nd6# { Smothered mate! The e7 pawn can't capture: it is pinned to the king by the queen. [%csl Re7,Re8] }
+*

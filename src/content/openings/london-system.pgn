@@ -1,0 +1,37 @@
+[Line "Main line against ...d5"]
+[Kind "main"]
+
+{ The London is a system, not a memorized line: White plays the same setup against almost anything. Learn the setup and the plans, and you are ready. }
+1. d4 d5
+2. Bf4 { The London move. The bishop comes out before e3 can lock it in. }
+2... Nf6
+3. e3 { Now e3 is fine, because the bishop is already outside the pawn chain. }
+3... e6 4. Nf3
+4... c5 { Black's most active setup, striking at d4. [%cal Rc5d4] }
+5. c3 { Completes the pyramid of pawns on c3, d4 and e3. [%csl Gc3,Gd4,Ge3] }
+5... Nc6
+6. Nbd2 { On d2 the knight supports e4 and f3 without blocking the c3 pawn. }
+6... Bd6 { Challenges the f4 bishop. [%cal Rd6f4] }
+7. Bg3 { Keeps the bishop. If Black trades on g3, take back with the h-pawn: the h-file opens for your rook. }
+7... O-O
+8. Bd3 { Aims at h7, in front of Black's castled king. [%cal Gd3h7] }
+8... b6 { Prepares ...Bb7. }
+9. O-O { Castle before starting anything sharp. }
+9... Bb7
+10. Ne5 { A strong central post that prepares f4 or Qf3 for a kingside attack. }
+{ A typical London middlegame. White attacks on the kingside; Black plays on the queenside with ...Rc8 or ...c4. }
+*
+
+[Line "Against the King's Indian setup"]
+[Kind "variation"]
+
+{ Against ...g6 and ...Bg7, keep the same setup with one change: the light-squared bishop usually goes to e2. }
+1. d4 Nf6 2. Bf4 g6 3. e3 Bg7 4. Nf3 O-O
+5. Be2 { With Black's king hidden behind the g7 bishop, a bishop on d3 would only hit the g6 pawn. On e2 it is safe and solid. }
+5... d6
+6. h3 { Gives the f4 bishop a retreat on h2 and stops ...Ng4 and ...Bg4. }
+6... c5 7. c3 { The same pawn pyramid as always. }
+7... Qb6 { The typical London counterattack: the queen hits b2. [%cal Rb6b2] }
+8. Qb3 { The simplest answer: offer a queen trade. If Black takes, axb3 opens the a-file for your rook. }
+{ Against ...Qb6 you can also defend with Qc1 or Qc2. Don't let b2 fall for nothing. }
+*
