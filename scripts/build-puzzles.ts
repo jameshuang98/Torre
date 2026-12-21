@@ -11,8 +11,10 @@
  *                downloaded with `curl -R`.
  *
  * The file is streamed (zstd, then line by line) and read twice: once to find
- * repeated positions, once to build the bands. Output format:
- * src/puzzles/types.ts.
+ * repeated positions, once to build the bands (see scripts/lib/pipeline.ts).
+ * Before anything is written, the output is checked in full with the same
+ * code as npm run puzzles:verify (scripts/lib/verify.ts); on a problem the
+ * build stops and writes nothing. Output format: src/puzzles/types.ts.
  *
  * Filters, applied in this order. Every row is rejected for the first one it
  * fails, so the summary counts each row once.
@@ -21,7 +23,9 @@
  *   3. Replayed with chess.js: an even number of moves (at least 2), a valid
  *      FEN, every move legal; puzzles tagged "mate" or "mateInN" must end in
  *      checkmate, and mateInN lines must be 2N moves long (mateIn5 means 5 or
- *      more on Lichess, so at least 10).
+ *      more on Lichess, so at least 10). Only puzzles that could still be
+ *      picked are replayed: the result is the same as replaying all of them,
+ *      but the replay counts in the summary cover only those.
  *   4. Duplicates: puzzles with the same position (FEN without the clocks)
  *      and the same first move keep only the best one, by the order below.
  *
@@ -30,12 +34,13 @@
  *
  * Selection, per band:
  *   - Quality order: popularity, then plays (both descending), then id.
- *   - Each puzzle has one primary motif: its first tag in MOTIF_PRIORITY
- *     (mates first, then specific tactics before broad ones), else "other".
- *     See scripts/lib/motif.ts.
- *   - Cap: no motif may exceed 20% of the band. The band size S is the largest
- *     S <= --per-band that the cap allows, so a band with few candidates comes
- *     out smaller rather than lopsided.
+ *   - Each puzzle has one primary motif: the first entry of MOTIF_PRIORITY
+ *     that it is tagged with (mates first, then specific tactics before broad
+ *     ones), else "other". See scripts/lib/motif.ts.
+ *   - Cap: no motif may exceed 20% of the band (rounded down, but at least 1
+ *     puzzle, so a band of 4 or fewer can be lopsided). The band size S is the
+ *     largest S <= --per-band that the cap allows, so a band with few
+ *     candidates comes out smaller rather than lopsided.
  *   - Floor: each core beginner motif (mateIn1, mateIn2, fork, pin, skewer,
  *     discoveredAttack, hangingPiece, trappedPiece, capturingDefender,
  *     deflection, attraction, promotion) first gets its best puzzles, up to 4%
@@ -44,9 +49,10 @@
  *     order, skipping any motif that reached the cap.
  * Rows are written sorted by rating, then id.
  *
- * Deterministic: every sort is a total order, nothing is random, and only the
- * manifest's generatedAt depends on the clock. The same input gives the same
- * bytes.
+ * Deterministic: every sort is a total order and nothing is random. The band
+ * files depend only on the input's contents and --per-band. The manifest also
+ * records generatedAt (the clock), source (the input's file name) and
+ * sourceDate (--source-date, else the input's modification time).
  */
 
 import { createReadStream, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -57,6 +63,7 @@ import { parseArgs } from 'node:util';
 import { createZstdDecompress } from 'node:zlib';
 import { checkHeader } from './lib/csv.ts';
 import { Collector, DuplicateScan, REJECT_REASONS, buildOutputs } from './lib/pipeline.ts';
+import { formatProblem, verifyPuzzleData } from './lib/verify.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PROGRESS_EVERY = 500_000;
@@ -84,8 +91,8 @@ function parseOptions() {
 async function readLines(input: string, label: string, onLine: (line: string) => void): Promise<void> {
   const file = createReadStream(input);
   const zstd = createZstdDecompress();
-  // Neither pipe() nor readline passes stream errors on: fail on a corrupt or
-  // unreadable file instead of building from a short read.
+  // pipe() does not pass a read error on to the decompressor: fail on an
+  // unreadable or corrupt file instead of building from a short read.
   const failed = new Promise<never>((_, reject) => {
     file.once('error', reject);
     zstd.once('error', reject);
@@ -126,6 +133,16 @@ async function main(): Promise<void> {
     perBand: opts.perBand,
   });
 
+  // Check exactly what is about to be written, replaying every puzzle again.
+  const parsed = new Map(files.map((f) => [f.name, JSON.parse(f.content) as unknown]));
+  const parsedManifest = parsed.get('index.json');
+  parsed.delete('index.json');
+  const problems = verifyPuzzleData(parsedManifest, parsed);
+  if (problems.length > 0) {
+    for (const p of problems.slice(0, 20)) console.error(`  ${formatProblem(p)}`);
+    throw new Error(`The output failed verification (${problems.length} problem(s)); nothing was written.`);
+  }
+
   mkdirSync(opts.out, { recursive: true });
   const written = new Set(files.map((f) => f.name));
   for (const name of readdirSync(opts.out)) {
@@ -146,6 +163,8 @@ async function main(): Promise<void> {
   console.log('Rejected:');
   for (const reason of REJECT_REASONS) console.log(`  ${reason.padEnd(16)} ${fmt(stats.rejected[reason]).padStart(10)}`);
   console.log(`  ${'duplicate'.padEnd(16)} ${fmt(stats.duplicates).padStart(10)}`);
+  console.log(`Replayed ${fmt(stats.replayed)} puzzles with chess.js; the others could never have been picked.`);
+  console.log('Output verified: every written puzzle replayed again.');
   console.log('\nKept per band (candidates -> kept; top primary motifs):');
   for (const band of bands) {
     const motifs = new Map<string, number>();

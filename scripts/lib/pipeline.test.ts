@@ -22,6 +22,23 @@ function run(lines: readonly string[], perBand: number): CollectResult {
   return collector.finish();
 }
 
+/** A fixed-seed shuffle (mulberry32), so the tests are repeatable. */
+function shuffled<T>(items: readonly T[], seed: number): T[] {
+  const out = [...items];
+  let s = seed;
+  const random = () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
 const META = { source: 'test.csv.zst', sourceDate: '2026-12-01', generatedAt: '2026-12-20T00:00:00.000Z', perBand: 2500 };
 
 // Real puzzle KPAlR, a mate in 1 rated 657.
@@ -42,6 +59,8 @@ describe('positionKey and hashKey', () => {
 
 describe('Collector', () => {
   it('counts every rejected row under the first reason it fails', () => {
+    // The invalid puzzles share KPAlR's position. More plays make them better,
+    // so each one is replayed instead of being skipped as a worse duplicate.
     const lines = [
       line(MATE),
       'not,a,row',
@@ -50,9 +69,9 @@ describe('Collector', () => {
       line(MATE, 120),
       line([...MATE.slice(0, 4), 50, ...MATE.slice(5)] as PuzzleRow),
       line([...MATE.slice(0, 5), 10, ...MATE.slice(6)] as PuzzleRow),
-      line(['ill01', MATE[1], 'd1d3 f5e4', ...MATE.slice(3)] as PuzzleRow),
-      line(['odd01', MATE[1], 'd1d3', ...MATE.slice(3)] as PuzzleRow),
-      line(['len01', MATE[1], MATE[2], 657, 100, 2813, 'mate mateIn2', '']),
+      line(['ill01', MATE[1], 'd1d3 f5e4', 657, 100, 5000, MATE[6], '']),
+      line(['odd01', MATE[1], 'd1d3', 657, 100, 5000, MATE[6], '']),
+      line(['len01', MATE[1], MATE[2], 657, 100, 5000, 'mate mateIn2', '']),
     ];
     const { stats, bands } = run(lines, 10);
     expect(stats.scanned).toBe(lines.length);
@@ -69,7 +88,23 @@ describe('Collector', () => {
       notCheckmate: 0,
       mateLength: 1,
     });
+    expect(stats.replayed).toBe(4);
+    expect(stats.duplicates).toBe(0);
     expect(bands.map((b) => b.picked.length)).toEqual([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it('skips the replay of a puzzle that could never be picked', () => {
+    // Same band and motif as KPAlR but worse, and a full shortlist (perBand 5 keeps 1 per motif).
+    const hopeless: PuzzleRow = ['bad01', MATE[1], 'd1d2 f5e4', 657, 85, 1000, MATE[6], ''];
+    const first = run([line(MATE), line(hopeless)], 5);
+    expect(first.stats.replayed).toBe(1);
+    expect(first.stats.rejected.illegalMove).toBe(0);
+    // In the other order it is replayed and rejected. The picks are the same
+    // (only the candidate count, which includes puzzles never replayed, differs).
+    const second = run([line(hopeless), line(MATE)], 5);
+    expect(second.stats.replayed).toBe(2);
+    expect(second.stats.rejected.illegalMove).toBe(1);
+    expect(second.bands.map((b) => b.picked)).toEqual(first.bands.map((b) => b.picked));
   });
 
   it('keeps the best valid puzzle of each position', () => {
@@ -81,6 +116,7 @@ describe('Collector', () => {
     // otherFirstMove is a different puzzle.
     expect(stats.duplicates).toBe(1);
     expect(stats.rejected.mateLength).toBe(1);
+    expect(stats.replayed).toBe(3); // worse is never replayed
     expect(bands.flatMap((b) => b.picked.map((c) => c.id))).toEqual(['KPAlR', 'dup03']);
   });
 
@@ -131,8 +167,19 @@ describe('buildOutputs', () => {
   });
 
   it('gives the same bytes whatever order the rows come in', () => {
-    const reversed = buildOutputs(run([...lines].reverse(), 2500).bands, META).files;
-    expect(reversed).toEqual(files);
+    // Full shortlists (perBand 5 keeps 1 per motif), duplicates and an invalid
+    // copy, so that the order-sensitive paths all run.
+    const busy = [
+      ...lines,
+      ...fixture.rows.map((r, i) => line([`dup${i}`, r[1].replace(/ \d+ \d+$/, ' 0 1'), r[2], r[3], r[4] - 1, r[5], r[6], r[7]])),
+      ...fixture.rows.map((r, i) => line([`bad${i}`, r[1], r[2].split(' ').slice(0, 1).join(' '), r[3], 100, 99999, r[6], r[7]])),
+    ];
+    const expected = buildOutputs(run(busy, 5).bands, META).files;
+    for (const seed of [1, 2, 3]) {
+      const order = shuffled(busy, seed);
+      expect(buildOutputs(run(order, 5).bands, META).files, `seed ${seed}`).toEqual(expected);
+    }
+    expect(buildOutputs(run([...lines].reverse(), 2500).bands, META).files).toEqual(files);
   });
 
   it('writes rows sorted by rating, then id', () => {

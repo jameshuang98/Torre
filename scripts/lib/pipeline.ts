@@ -4,12 +4,21 @@
  *
  * It reads the input twice. Pass 1 (DuplicateScan) hashes the position of
  * every puzzle that passes the filters and remembers which hashes repeat.
- * Pass 2 (Collector) replays every such puzzle with chess.js. A puzzle whose
- * hash never repeated goes straight into its band's shortlist for its motif;
- * one whose hash repeated waits in a group with the others of its exact
- * position, and only the best valid one of each group goes on. A hash
- * collision only sends a unique puzzle through a group of one, so the result
- * is exact while memory stays bounded by the shortlists.
+ *
+ * Pass 2 (Collector) keeps, for each band and primary motif, a Shortlist of
+ * the best motifCap(perBand) valid puzzles: selectBand never picks more than
+ * that from one motif. A puzzle is replayed with chess.js only if its
+ * shortlist would take it. One it would not take is worse than that many
+ * valid puzzles already there, so it could never be picked and needs no
+ * replay. A puzzle whose position hash repeated waits in a group with the
+ * others of its exact position instead: it is replayed only if it beats the
+ * group's best valid puzzle so far, and each group's best joins its
+ * shortlist at the end. A hash collision only sends a unique puzzle through
+ * a group of one. The result is the same as replaying every puzzle; the
+ * replay counts in the stats cover only the puzzles that were replayed.
+ *
+ * Memory: one hash per filtered puzzle in pass 1, then the shortlists and
+ * one entry per repeated position.
  */
 
 import {
@@ -87,7 +96,11 @@ export class DuplicateScan {
 export interface BandResult {
   min: number;
   max: number;
-  /** Valid puzzles in the band after removing duplicates: what selection chose from. */
+  /**
+   * Puzzles in the band that passed the filters, less duplicates and the ones
+   * replay rejected. It includes puzzles that were never replayed, so it can
+   * depend on the input order; the picks never do.
+   */
   pool: number;
   /** The selected puzzles, sorted by rating, then id. */
   picked: Candidate[];
@@ -96,7 +109,9 @@ export interface BandResult {
 export interface CollectStats {
   scanned: number;
   rejected: Record<RejectReason, number>;
-  /** Valid puzzles dropped because a better one has the same position. */
+  /** Puzzles replayed with chess.js (the others could not be picked). */
+  replayed: number;
+  /** Puzzles dropped because a better valid one has the same position. */
   duplicates: number;
 }
 
@@ -110,7 +125,7 @@ function toCandidate(p: SourcePuzzle, motif: string): Candidate {
   return { id: p.id, rating: p.rating, popularity: p.popularity, plays: p.plays, motif, row };
 }
 
-/** Pass 2: validates every puzzle and keeps the ones selection might pick. */
+/** Pass 2: keeps the valid puzzles that selection might pick. */
 export class Collector {
   readonly perBand: number;
   readonly stats: CollectStats;
@@ -124,35 +139,55 @@ export class Collector {
     this.repeated = repeated;
     this.perBand = perBand;
     const rejected = Object.fromEntries(REJECT_REASONS.map((r) => [r, 0])) as Record<RejectReason, number>;
-    this.stats = { scanned: 0, rejected, duplicates: 0 };
+    this.stats = { scanned: 0, rejected, replayed: 0, duplicates: 0 };
   }
 
   add(line: string): void {
     this.stats.scanned++;
     const parsed = parseRow(line);
-    if (!parsed.ok) return this.reject(parsed.reason);
+    if (!parsed.ok) {
+      this.stats.rejected[parsed.reason]++;
+      return;
+    }
     const p = parsed.puzzle;
     const filtered = filterReason(p);
-    if (filtered) return this.reject(filtered);
+    if (filtered) {
+      this.stats.rejected[filtered]++;
+      return;
+    }
     const themes = p.themes.split(' ');
-    const invalid = replayReason(p.fen, p.moves.split(' '), themes);
-    if (invalid) return this.reject(invalid);
-
     const c = toCandidate(p, primaryMotif(themes));
     const key = positionKey(p.fen, p.moves);
-    if (!this.repeated.has(hashKey(key))) return this.keep(c);
+
+    if (!this.repeated.has(hashKey(key))) {
+      const list = this.shortlist(c);
+      if (list.wouldKeep(c)) {
+        if (!this.replays(p, themes)) return;
+        list.offer(c);
+      }
+      this.countInPool(c);
+      return;
+    }
+
     const group = this.groups.get(key);
-    if (!group) this.groups.set(key, { best: c, size: 1 });
-    else {
+    if (group && compareQuality(c, group.best) > 0) {
+      group.size++; // Worse than a valid puzzle of the same position.
+      return;
+    }
+    if (!this.replays(p, themes)) return;
+    if (group) {
       group.size++;
-      if (compareQuality(c, group.best) < 0) group.best = c;
+      group.best = c;
+    } else {
+      this.groups.set(key, { best: c, size: 1 });
     }
   }
 
   finish(): CollectResult {
-    for (const group of this.groups.values()) {
-      this.keep(group.best);
-      this.stats.duplicates += group.size - 1;
+    for (const { best, size } of this.groups.values()) {
+      this.shortlist(best).offer(best);
+      this.countInPool(best);
+      this.stats.duplicates += size - 1;
     }
     this.groups.clear();
     const options = {
@@ -169,18 +204,26 @@ export class Collector {
     return { stats: this.stats, bands };
   }
 
-  private reject(reason: RejectReason): void {
-    this.stats.rejected[reason]++;
+  /** Replays the puzzle; counts and returns false if it is unusable. */
+  private replays(p: SourcePuzzle, themes: readonly string[]): boolean {
+    this.stats.replayed++;
+    const reason = replayReason(p.fen, p.moves.split(' '), themes);
+    if (reason) this.stats.rejected[reason]++;
+    return reason === null;
   }
 
-  private keep(c: Candidate): void {
+  private shortlist(c: Candidate): Shortlist {
     const band = bandOf(c.rating);
-    this.pool.set(band, (this.pool.get(band) ?? 0) + 1);
     let byMotif = this.shortlists.get(band);
     if (!byMotif) this.shortlists.set(band, (byMotif = new Map()));
     let list = byMotif.get(c.motif);
     if (!list) byMotif.set(c.motif, (list = new Shortlist(motifCap(this.perBand, MOTIF_CAP_PERCENT))));
-    list.offer(c);
+    return list;
+  }
+
+  private countInPool(c: Candidate): void {
+    const band = bandOf(c.rating);
+    this.pool.set(band, (this.pool.get(band) ?? 0) + 1);
   }
 }
 

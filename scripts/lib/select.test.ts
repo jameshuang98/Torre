@@ -78,6 +78,11 @@ describe('targetSize', () => {
     expect(targetSize(Array(20).fill(1000), 2500, 20)).toBe(2500);
   });
 
+  it('never searches past the candidates it has', () => {
+    // Counting down from a billion would hang; it starts at the 25 candidates.
+    expect(targetSize([5, 5, 5, 5, 5], 1e9, 20)).toBe(25);
+  });
+
   it('caps at a share of the band, at least one puzzle', () => {
     expect(motifCap(2500, 20)).toBe(500);
     expect(motifCap(3, 20)).toBe(1);

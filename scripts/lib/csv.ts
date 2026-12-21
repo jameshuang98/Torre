@@ -32,14 +32,14 @@ export type MalformedReason = 'fieldCount' | 'badField';
 
 export type ParseResult = { ok: true; puzzle: SourcePuzzle } | { ok: false; reason: MalformedReason };
 
-const ID = /^[0-9A-Za-z]+$/;
+export const ID = /^[0-9A-Za-z]+$/;
 const INT = /^-?\d{1,9}$/;
 // Piece placement, side to move, castling, en passant, halfmove clock, fullmove number.
 // chess.js checks the position itself when the moves are replayed.
-const FEN = /^[1-8pnbrqkPNBRQK/]+ [wb] (?:-|[KQkq]{1,4}) (?:-|[a-h][36]) \d+ \d+$/;
-const UCI_MOVES = /^[a-h][1-8][a-h][1-8][qrbn]?(?: [a-h][1-8][a-h][1-8][qrbn]?)*$/;
-const THEMES = /^[0-9A-Za-z]+(?: [0-9A-Za-z]+)*$/;
-const OPENING_TAGS = /^(?:[0-9A-Za-z_-]+(?: [0-9A-Za-z_-]+)*)?$/;
+export const FEN = /^[1-8pnbrqkPNBRQK/]+ [wb] (?:-|[KQkq]{1,4}) (?:-|[a-h][36]) \d+ \d+$/;
+export const UCI_MOVES = /^[a-h][1-8][a-h][1-8][qrbn]?(?: [a-h][1-8][a-h][1-8][qrbn]?)*$/;
+export const THEMES = /^[0-9A-Za-z]+(?: [0-9A-Za-z]+)*$/;
+export const OPENING_TAGS = /^(?:[0-9A-Za-z_-]+(?: [0-9A-Za-z_-]+)*)?$/;
 
 /** Throws unless `line` is the header this parser expects. */
 export function checkHeader(line: string): void {

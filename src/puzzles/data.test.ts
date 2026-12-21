@@ -1,27 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import { Chess } from 'chess.js';
-import { decodePuzzle, PUZZLE_DATA_VERSION, type PuzzleBandFile, type PuzzleManifest, type PuzzleRow } from './types';
+import { primaryMotif } from '../../scripts/lib/motif';
+import { replayReason } from '../../scripts/lib/replay';
+import { decodePuzzle, PUZZLE_DATA_VERSION, type PuzzleBandFile, type PuzzleManifest } from './types';
 
-// The committed output of scripts/build-puzzles.ts (npm run puzzles:build).
+/*
+ * Checks the committed output of scripts/build-puzzles.ts. Every row gets the
+ * cheap structural checks; only a fixed sample is replayed with chess.js
+ * (with the build's own check, scripts/lib/replay.ts), to keep npm test fast.
+ * `npm run puzzles:verify` replays every puzzle.
+ */
+
 const DIR = '../../public/puzzles/';
 const files = import.meta.glob<PuzzleBandFile | PuzzleManifest>('../../public/puzzles/*.json', {
   eager: true,
   import: 'default',
 });
 const manifest = files[`${DIR}index.json`] as PuzzleManifest;
-const bandFiles = manifest.bands.map((b) => files[`${DIR}${b.file}`] as PuzzleBandFile | undefined);
-const allRows = bandFiles.flatMap((f) => f?.rows ?? []);
+const bands = manifest.bands.map((band) => ({ band, file: files[`${DIR}${band.file}`] as PuzzleBandFile | undefined }));
+const allRows = bands.flatMap(({ file }) => file?.rows ?? []);
+
+const filter = (key: string): number => {
+  const v = manifest.filters[key];
+  if (typeof v !== 'number') throw new Error(`manifest.filters.${key} is missing`);
+  return v;
+};
 
 const UCI = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
-
-function isRow(row: unknown): row is PuzzleRow {
-  return (
-    Array.isArray(row) &&
-    row.length === 8 &&
-    [0, 1, 2, 6, 7].every((i) => typeof row[i] === 'string') &&
-    [3, 4, 5].every((i) => Number.isInteger(row[i]))
-  );
-}
+/** Replayed with chess.js: every REPLAY_EVERY-th row of a band, plus its first and last. */
+const REPLAY_EVERY = 10;
 
 describe('puzzle manifest', () => {
   it('is the current version, with contiguous bands sorted by rating', () => {
@@ -42,11 +48,7 @@ describe('puzzle manifest', () => {
   });
 
   it('has counts, a total and theme counts that add up', () => {
-    manifest.bands.forEach((band, i) => {
-      const file = bandFiles[i];
-      expect(file, band.file).toBeDefined();
-      expect(file?.rows.length, band.file).toBe(band.count);
-    });
+    for (const { band, file } of bands) expect(file?.rows.length, band.file).toBe(band.count);
     expect(manifest.total).toBe(manifest.bands.reduce((sum, b) => sum + b.count, 0));
     const themes: Record<string, number> = {};
     for (const row of allRows) for (const t of decodePuzzle(row).themes) themes[t] = (themes[t] ?? 0) + 1;
@@ -59,34 +61,53 @@ describe('puzzle manifest', () => {
   });
 });
 
-// One test per band keeps each replay well under the test timeout.
-describe.each(manifest.bands.map((band, i) => ({ band, file: bandFiles[i] })))('band $band.file', ({ band, file }) => {
+describe.each(bands)('band $band.file', ({ band, file }) => {
   const rows = file?.rows ?? [];
 
-  it('matches its manifest entry, with rows in range and sorted by rating, then id', () => {
+  it('matches its manifest entry, and every row is well formed', () => {
     expect(file).toMatchObject({ version: PUZZLE_DATA_VERSION, min: band.min, max: band.max });
-    for (const row of rows) {
-      expect(isRow(row), JSON.stringify(row)).toBe(true);
+    const minPopularity = filter('minPopularity');
+    const minPlays = filter('minPlays');
+    const problems: string[] = [];
+    rows.forEach((row, i) => {
+      const fail = (what: string) => problems.push(`${String(row[0])}: ${what}`);
+      const fields: unknown[] = row;
+      if (fields.length !== 8) return fail('not an 8-field row');
+      if (![0, 1, 2, 6, 7].every((f) => typeof fields[f] === 'string')) return fail('a text field is not a string');
+      if (![3, 4, 5].every((f) => Number.isInteger(fields[f]))) return fail('rating, popularity or plays is not an integer');
       const p = decodePuzzle(row);
-      expect(p.rating, p.id).toBeGreaterThanOrEqual(band.min);
-      expect(p.rating, p.id).toBeLessThan(band.max);
-    }
-    for (let i = 1; i < rows.length; i++) {
-      const [a, b] = [rows[i - 1]!, rows[i]!];
-      expect(a[3] < b[3] || (a[3] === b[3] && a[0] < b[0]), `${a[0]} before ${b[0]}`).toBe(true);
-    }
+      if (p.fen.split(' ').length !== 6) fail('FEN without 6 fields');
+      if (p.moves.length < 2 || p.moves.length % 2 !== 0) fail(`${p.moves.length} moves`);
+      if (!p.moves.every((m) => UCI.test(m))) fail('moves are not UCI');
+      if (!(p.rating >= band.min && p.rating < band.max)) fail(`rating ${p.rating} outside the band`);
+      if (!(p.popularity >= minPopularity && p.popularity <= 100)) fail(`popularity ${p.popularity}`);
+      if (!(p.plays >= minPlays)) fail(`${p.plays} plays`);
+      if (p.themes.length === 0) fail('no themes');
+      const prev = rows[i - 1];
+      if (prev && !(prev[3] < p.rating || (prev[3] === p.rating && prev[0] < p.id))) fail('not sorted by rating, then id');
+    });
+    expect(problems).toEqual([]);
   });
 
-  it('has legal moves, an even number of them, and mate puzzles that end in mate', () => {
-    for (const p of rows.map(decodePuzzle)) {
-      expect(p.moves.length >= 2 && p.moves.length % 2 === 0, p.id).toBe(true);
-      const chess = new Chess(p.fen);
-      for (const uci of p.moves) {
-        expect(uci, p.id).toMatch(UCI);
-        // move() throws on an illegal move; the promotion letter must match too.
-        expect(chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).promotion, p.id).toBe(uci[4]);
-      }
-      if (p.themes.some((t) => /^mateIn\d+$/.test(t))) expect(chess.isCheckmate(), p.id).toBe(true);
+  it('keeps every primary motif under the cap', () => {
+    const cap = Math.max(1, Math.floor((rows.length * filter('motifCapPercent')) / 100));
+    const counts = new Map<string, number>();
+    for (const row of rows) {
+      const motif = primaryMotif(decodePuzzle(row).themes);
+      counts.set(motif, (counts.get(motif) ?? 0) + 1);
     }
+    const over = [...counts].filter(([, n]) => n > cap);
+    expect(over, `cap ${cap}`).toEqual([]);
+  });
+
+  it('replays a sample: legal moves, and mate puzzles end in mate', () => {
+    const sample = rows.filter((_, i) => i % REPLAY_EVERY === 0 || i === rows.length - 1).map(decodePuzzle);
+    const problems: string[] = [];
+    for (const p of sample) {
+      const reason = replayReason(p.fen, p.moves, p.themes);
+      if (reason) problems.push(`${p.id}: ${reason}`);
+    }
+    expect(sample.length).toBeGreaterThan(0);
+    expect(problems).toEqual([]);
   });
 });

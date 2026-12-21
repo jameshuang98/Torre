@@ -59,10 +59,15 @@ export class Shortlist {
     this.limit = limit;
   }
 
+  /** Whether offer(c) would keep c, given what the list holds now. */
+  wouldKeep(c: Candidate): boolean {
+    const last = this.items[this.items.length - 1];
+    return this.items.length < this.limit || (last !== undefined && compareQuality(c, last) < 0);
+  }
+
   offer(c: Candidate): void {
+    if (!this.wouldKeep(c)) return;
     const items = this.items;
-    const last = items[items.length - 1];
-    if (items.length >= this.limit && (last === undefined || compareQuality(c, last) >= 0)) return;
     let lo = 0;
     let hi = items.length;
     while (lo < hi) {
@@ -81,7 +86,8 @@ export class Shortlist {
  * candidate count of each motif.
  */
 export function targetSize(available: readonly number[], perBand: number, capPercent: number): number {
-  for (let size = perBand; size > 0; size--) {
+  const candidates = available.reduce((sum, n) => sum + n, 0);
+  for (let size = Math.min(perBand, candidates); size > 0; size--) {
     const cap = motifCap(size, capPercent);
     let total = 0;
     for (const n of available) total += Math.min(n, cap);
