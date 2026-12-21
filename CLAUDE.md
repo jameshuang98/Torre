@@ -5,10 +5,13 @@ Torre is a personal chess trainer for an ~800–1200 rated player. It has two pa
 ## Commands
 - `npm run dev`: dev server on :5173 (also in `.claude/launch.json` as `torre-dev`)
 - `npm run check`: typecheck + ESLint + vitest. Run it before calling any work done.
+- `npm run puzzles:build -- --source-date YYYY-MM-DD`: rebuild `public/puzzles/` from `data/raw/lichess_db_puzzle.csv.zst` (~3 min). `npm run puzzles:verify` replays every committed puzzle (~15 s).
 
 ## Working agreements
 - Build one roadmap phase at a time. After each step, have a subagent code-review it and apply verified fixes before moving on.
 - Keep `src/chess/` free of page code. Pages compose `useChessGame` / `useMoveInput` / `Board`.
+- The same goes for `src/puzzles/`. Pages compose `usePuzzleSession`, the loader and the store, and Ascent should reuse them rather than fork them.
+- `public/puzzles/` is generated: never edit it by hand. Rebuild it, then run `npm run puzzles:verify` and `npm run check`. `npm test` replays only a sample.
 - `Board` calls handlers through a ref because react-chessboard caches some callbacks. Don't pass handlers to `Chessboard` directly.
 - Opening content lives in `src/content/openings/*.pgn` + `*.ts`. Each line is its own PGN game. `npm test` replays every move and validates the headers.
 - Chess explanations must be true. When writing annotations, double-check concrete claims (what a move attacks or defends). Phase 5 adds an engine check.
@@ -17,3 +20,4 @@ Torre is a personal chess trainer for an ~800–1200 rated player. It has two pa
 - The machine runs Node 26. `engines.node` is `^22.13.0 || ^24.0.0 || >=26.0.0`: Vitest 5 skips the odd releases 23 and 25, and typescript-eslint (via `eslint-visitor-keys`) needs 22.13+.
 - Tests run in Node by default. Files that need a DOM opt in with `// @vitest-environment happy-dom`. Node 25+ has its own `localStorage`, and Vitest 5 swaps in happy-dom's in those files. (Under Vitest 4, the storage tests failed on Node 26.)
 - TypeScript is pinned to 6.0 because TS 7 has no JS API, and typescript-eslint needs one.
+- The scripts in `scripts/` run TypeScript natively in Node (no flags), so they need Node 22.18+, 24 or 26+. `tsconfig.node.json` (`nodenext`) type-checks them, so relative imports there need the `.ts` extension.

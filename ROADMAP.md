@@ -16,12 +16,13 @@ Each phase ends with something usable. After each phase, a code review pass chec
 - First five openings: Italian Game, Queen's Gambit Declined, London System, Caro-Kann (face it), Sicilian Alapin (face it).
 - Content checked by tests (every move legal, headers valid, arrows readable) and by a review pass for chess accuracy.
 
-## Next
+### Phase 2: Puzzles ✅
+- `npm run puzzles:build` streams the Lichess puzzle dump (CC0) and keeps 27,832 well-rated puzzles from 600–1799. They're in 12 rating bands, with caps per motif and on mates overall so each band has a useful mix of tactics. Every move is replayed with chess.js, and two builds from the same input are byte-identical. `npm run puzzles:verify` replays everything committed.
+- Puzzle trainer at `/puzzles`. The opponent plays first, as in the Lichess format, and any checkmate solves the puzzle. It has hints, retry and a solution viewer, and works by click or drag, with a promotion picker.
+- Glicko-2 puzzle rating, shown as provisional ("1000?") until it settles. Your rank (E to S) comes from that rating. You can pick easier, normal or harder, and one theme. The last 200 puzzles you've seen are skipped.
+- Progress is saved in local storage (not IndexedDB: it's small enough) and synced across tabs. The solving logic lives in `src/puzzles/`, so Ascent can reuse it.
 
-### Phase 2: Puzzles
-- A script that filters the Lichess puzzle CSV (CC0) to ratings 600–1700 and writes a compact JSON file. The raw dump stays in `data/raw/`, which git ignores.
-- Solving flow. In the Lichess format, the FEN is the position *before* the opponent's move and the first move in the solution is theirs. Any checkmating move counts in mate puzzles.
-- Puzzle rating (Glicko-style), theme filter (fork, pin, hangingPiece, mateIn2 …), history in IndexedDB.
+## Next
 
 ### Phase 3: Ascent, first version
 - Floors: a short lesson plus a puzzle gate. Every 10th floor is a boss floor.
@@ -43,11 +44,16 @@ Each phase ends with something usable. After each phase, a code review pass chec
 ### Phase 6: Phone and hosting
 - Installable PWA with offline support, hosted on Vercel or GitHub Pages.
 - Optional: wrap the same code with Capacitor for app-store builds. Add sync (e.g. Supabase) only if you need progress on two devices.
+- Rename the `public/puzzles/` data folder (for example to `puzzle-data/`). On GitHub Pages it clashes with the `/puzzles` route.
 
 ## Library follow-ups (from the review)
 - Type a move (e.g. "Nf3") in practice, for keyboard users and to teach notation.
 - Accept good alternative moves in practice, maybe marked in the PGN.
 - Expand Lichess Study variations into their own lines automatically, instead of requiring separate chapters.
+
+## Puzzle follow-ups (from the review)
+- Leaving a puzzle halfway isn't rated. Decide whether an Ascent gate should count that as a miss.
+- An attempt's time includes the opponent's reply delays. Subtract them if time ever counts toward a score.
 
 ## Content backlog
 - More Library openings: 1...e5 for Black (Ruy Lopez and Scotch from Black's side), Scandinavian, French, King's Indian, Torre Attack.
