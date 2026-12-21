@@ -8,6 +8,12 @@ const MODES = [
     text: 'Climb the tower one floor at a time: puzzles, lessons, endgames and boss floors. Earn your rank from E to S.',
   },
   {
+    to: '/puzzles',
+    name: 'Puzzles',
+    status: 'Open',
+    text: 'Rated tactics from the Lichess puzzle database, picked near your level. Your rating sets your rank, from E to S.',
+  },
+  {
     to: '/library',
     name: 'Library',
     status: 'Open',
