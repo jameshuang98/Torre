@@ -1,3 +1,5 @@
+import { displayRating } from './rating';
+
 /**
  * Hunter ranks from E to S, by puzzle rating. Ascent uses the same ranks.
  * Ratings are rounded first, so the rank always matches the rating on screen.
@@ -17,7 +19,7 @@ export const RANKS: readonly { rank: Rank; min: number }[] = [
 
 /** E < 800, D 800–999, C 1000–1199, B 1200–1399, A 1400–1599, S ≥ 1600. */
 export function rankFor(rating: number): Rank {
-  const r = Math.round(rating);
+  const r = displayRating(rating);
   let rank: Rank = 'E';
   for (const step of RANKS) if (r >= step.min) rank = step.rank;
   return rank;
@@ -25,7 +27,7 @@ export function rankFor(rating: number): Rank {
 
 /** The next rank up and the rating that reaches it, or null at S. */
 export function nextRank(rating: number): { rank: Rank; at: number } | null {
-  const r = Math.round(rating);
+  const r = displayRating(rating);
   const next = RANKS.find((step) => step.min > r);
   return next ? { rank: next.rank, at: next.min } : null;
 }

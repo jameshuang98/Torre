@@ -1,3 +1,4 @@
+import { displayRating } from './rating';
 import type { Puzzle } from './types';
 
 export type Difficulty = 'easier' | 'normal' | 'harder';
@@ -8,7 +9,11 @@ export const DIFFICULTIES: readonly { value: Difficulty; label: string; offset: 
   { value: 'harder', label: 'Harder', offset: 200 },
 ];
 
-/** How far from the target rating to look, widening while there are too few puzzles. */
+/**
+ * How far from the target rating to look, widening while there are too few puzzles.
+ * A window w covers ratings in [target - w, target + w), half-open like the band files,
+ * so a window never needs a band for just the puzzles rated exactly at its top.
+ */
 export const WINDOWS: readonly number[] = [100, 200, 300, 400];
 /** Fewer candidates than this in a window, and the window widens. */
 export const MIN_CANDIDATES = 10;
@@ -22,7 +27,7 @@ export function isDifficulty(value: unknown): value is Difficulty {
 /** The rating to aim for: your rating plus the difficulty offset, kept inside the data's range. */
 export function targetRating(rating: number, difficulty: Difficulty, bounds?: { min: number; max: number }): number {
   const offset = DIFFICULTIES.find((d) => d.value === difficulty)?.offset ?? 0;
-  const target = Math.round(rating) + offset;
+  const target = displayRating(rating) + offset;
   return bounds ? Math.max(bounds.min, Math.min(bounds.max, target)) : target;
 }
 
@@ -40,7 +45,7 @@ export interface SelectOptions {
 
 export interface Selection {
   puzzle: Puzzle;
-  /** The window (±rating) the puzzle was picked from. */
+  /** The window the puzzle was picked from: ratings in [target - window, target + window). */
   window: number;
   /** How many puzzles were in that window. */
   candidates: number;
@@ -49,7 +54,7 @@ export interface Selection {
 }
 
 const near = (pool: readonly Puzzle[], target: number, window: number) =>
-  pool.filter((p) => Math.abs(p.rating - target) <= window);
+  pool.filter((p) => p.rating >= target - window && p.rating < target + window);
 
 /**
  * Picks a puzzle near `target`: the window starts narrow and widens while it
@@ -84,7 +89,7 @@ export function selectPuzzle(pool: readonly Puzzle[], options: SelectOptions): S
 /**
  * Like selectPuzzle, but loads puzzles as it widens, so a narrow window only
  * needs the few rating bands around the target. `load(lo, hi)` returns the
- * puzzles rated in [lo, hi] (whole bands are fine).
+ * puzzles rated in [lo, hi) (whole bands are fine).
  */
 export async function findPuzzle(
   load: (lo: number, hi: number) => Promise<readonly Puzzle[]>,

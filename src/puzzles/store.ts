@@ -133,8 +133,6 @@ function subscribe(listener: () => void) {
   };
 }
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
-
 export interface AttemptInput {
   id: string;
   solved: boolean;
@@ -154,8 +152,8 @@ export function recordAttempt(input: AttemptInput): Attempt {
     solved: input.solved,
     at: input.at ?? Date.now(),
     puzzleRating: input.puzzleRating,
-    ratingBefore: round2(current.rating.rating),
-    ratingAfter: round2(rating.rating),
+    ratingBefore: current.rating.rating,
+    ratingAfter: rating.rating,
     themes: [...input.themes],
     ms: Math.max(0, Math.round(input.ms)),
   };

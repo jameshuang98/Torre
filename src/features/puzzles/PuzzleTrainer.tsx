@@ -1,4 +1,4 @@
-import { useId, useMemo, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import { Chess } from 'chess.js';
 import type { Arrow } from 'react-chessboard';
 import { Board } from '../../components/Board';
@@ -13,6 +13,7 @@ import { formatRatingChange } from '../../puzzles/rating';
 import type { Attempt } from '../../puzzles/store';
 import { lichessUrl } from '../../puzzles/types';
 import { usePuzzleSession, type PuzzleResult, type PuzzleSession } from '../../puzzles/usePuzzleSession';
+import { RatingValue } from './PuzzleStats';
 import { themeName } from './themes';
 
 const HINT_RING = 'rgba(212, 162, 76, 0.95)';
@@ -33,13 +34,33 @@ interface PuzzleTrainerProps {
   loadingNext: boolean;
   /** You've tried every puzzle near your rating (with this theme) recently, so this one is a repeat. */
   repeat?: boolean;
+  /** Your rating is still provisional (shown with a "?"). */
+  provisional?: boolean;
+  /** Move focus here when the puzzle appears (after "Next puzzle"), bringing the board into view. */
+  autoFocus?: boolean;
   /** The filters, given whether the puzzle is under way (then changes wait for the next one). */
   renderControls: (touched: boolean) => ReactNode;
 }
 
 /** One puzzle on the board, with its status and actions. Give it a `key` per puzzle. */
-export function PuzzleTrainer({ line, attempt, onResult, onNext, loadingNext, repeat = false, renderControls }: PuzzleTrainerProps) {
+export function PuzzleTrainer(props: PuzzleTrainerProps) {
+  const { line, attempt, onResult, onNext, loadingNext, repeat = false, provisional = false, autoFocus = false } = props;
   const session = usePuzzleSession(line, { onResult });
+  const boardRef = useRef<HTMLElement | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+
+  // A new puzzle after "Next": the keyed remount would drop focus to the page, so focus the
+  // status heading (read out by screen readers). If you'd scrolled down past the board
+  // (on a phone, to reach the buttons), scroll back up so the new board is on screen.
+  useEffect(() => {
+    if (!autoFocus) return;
+    headingRef.current?.focus({ preventScroll: true });
+    const board = boardRef.current;
+    if (!board) return;
+    const clearance = parseFloat(getComputedStyle(board).scrollMarginTop) || 0; // the sticky top bar
+    if (board.getBoundingClientRect().top < clearance) board.scrollIntoView({ block: 'start' });
+  }, [autoFocus]);
+
   const input = useMoveInput({ fen: session.fen, enabled: session.yourTurn && !loadingNext, onMove: session.playMove });
   const checkSquare = useMemo(() => checkedKingSquare(new Chess(session.fen)), [session.fen]);
   const { lastPly, feedback, mode } = session;
@@ -62,7 +83,7 @@ export function PuzzleTrainer({ line, attempt, onResult, onNext, loadingNext, re
 
   return (
     <div className={`study puzzle${solution ? ' puzzle--solution' : ''}`}>
-      <section className="study__board" aria-label="Chessboard">
+      <section className="study__board puzzle__board" aria-label="Chessboard" ref={boardRef}>
         <Board
           id="puzzle"
           fen={session.fen}
@@ -83,14 +104,15 @@ export function PuzzleTrainer({ line, attempt, onResult, onNext, loadingNext, re
       </section>
 
       <aside className="study__panel panel">
-        <PuzzleStatus session={session} />
+        <PuzzleStatus session={session} headingRef={headingRef} />
         {repeat && !over ? (
           <p className="hint puzzle__repeat">
             You’ve tried every puzzle near your rating here recently, so this one comes round again.
           </p>
         ) : null}
-        {over && attempt ? <PuzzleOutcomeDetails session={session} attempt={attempt} /> : null}
+        {/* The actions come before the result details, so on a phone they're right under the board. */}
         <PuzzleActions session={session} onNext={onNext} loadingNext={loadingNext} />
+        {over && attempt ? <PuzzleOutcomeDetails session={session} attempt={attempt} provisional={provisional} /> : null}
         {solution ? (
           <MoveList
             moves={line.plies.map((p): MoveListItem => ({ san: p.san, color: p.color, moveNumber: p.moveNumber }))}
@@ -98,13 +120,13 @@ export function PuzzleTrainer({ line, attempt, onResult, onNext, loadingNext, re
             onSelect={session.goTo}
           />
         ) : null}
-        {renderControls(session.touched)}
+        {props.renderControls(session.touched)}
       </aside>
     </div>
   );
 }
 
-function PuzzleStatus({ session }: { session: PuzzleSession }) {
+function PuzzleStatus({ session, headingRef }: { session: PuzzleSession; headingRef: RefObject<HTMLHeadingElement | null> }) {
   const { you, mode, feedback, lastPly, outcome } = session;
   const them = you === 'w' ? 'b' : 'w';
   const find = `Find the best move for ${colorName(you)}`;
@@ -155,13 +177,15 @@ function PuzzleStatus({ session }: { session: PuzzleSession }) {
   return (
     <div className="panel__header" role="status">
       <p className="eyebrow">{eyebrow}</p>
-      <h2 className="panel__subtitle">{title}</h2>
+      <h2 className="panel__subtitle puzzle__title" ref={headingRef} tabIndex={-1}>
+        {title}
+      </h2>
       {detail ? <p className={`practice-detail practice-detail--${tone}`}>{detail}</p> : null}
     </div>
   );
 }
 
-function PuzzleOutcomeDetails({ session, attempt }: { session: PuzzleSession; attempt: Attempt }) {
+function PuzzleOutcomeDetails({ session, attempt, provisional }: { session: PuzzleSession; attempt: Attempt; provisional: boolean }) {
   const change = formatRatingChange(attempt.ratingBefore, attempt.ratingAfter);
   const direction = change.startsWith('+') ? 'up' : change.startsWith('±') ? 'same' : 'down';
   const { puzzle } = session.line;
@@ -171,7 +195,7 @@ function PuzzleOutcomeDetails({ session, attempt }: { session: PuzzleSession; at
         <div>
           <dt>Your rating</dt>
           <dd>
-            {Math.round(attempt.ratingAfter)}{' '}
+            <RatingValue rating={attempt.ratingAfter} provisional={provisional} />{' '}
             <span className={`rating-change rating-change--${direction}`}>{change}</span>
           </dd>
         </div>

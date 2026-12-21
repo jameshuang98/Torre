@@ -30,7 +30,7 @@ export interface PuzzleLoader {
   manifest(): Promise<PuzzleManifest>;
   /** Every puzzle in one band file. */
   band(band: PuzzleBand): Promise<Puzzle[]>;
-  /** Every puzzle in the bands that overlap the rating range [lo, hi], in band order. */
+  /** Every puzzle in the bands that overlap the rating range [lo, hi), in band order. */
   range(lo: number, hi: number): Promise<Puzzle[]>;
 }
 
@@ -81,9 +81,9 @@ function isBand(value: unknown): value is PuzzleBand {
   );
 }
 
-/** Bands that hold puzzles rated anywhere in [lo, hi]. Bands are [min, max). */
+/** Bands that hold puzzles rated anywhere in [lo, hi). Bands are [min, max) too. */
 export function bandsInRange(manifest: PuzzleManifest, lo: number, hi: number): PuzzleBand[] {
-  return manifest.bands.filter((band) => band.min <= hi && band.max > lo);
+  return manifest.bands.filter((band) => band.min < hi && band.max > lo);
 }
 
 /**

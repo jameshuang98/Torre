@@ -74,8 +74,12 @@ describe('puzzle loader', () => {
     const loader = createPuzzleLoader({ baseUrl: BASE, fetch });
     const puzzles = await loader.range(950, 1150);
     expect(calls.slice(1)).toEqual(['/puzzles/r900.json', '/puzzles/r1000.json', '/puzzles/r1100.json']);
+    await loader.range(900, 1100);
+    expect(calls).toHaveLength(4); // nothing new, and no r1200.json
     expect(puzzles.every((p) => p.rating >= 900 && p.rating < 1200)).toBe(true);
     expect(bandsInRange(await loader.manifest(), 1000, 1099).map((b) => b.min)).toEqual([1000]);
+    // Half-open, like the bands: [900, 1100) doesn't need the 1100 band.
+    expect(bandsInRange(await loader.manifest(), 900, 1100).map((b) => b.min)).toEqual([900, 1000]);
     expect(bandsInRange(await loader.manifest(), 0, 500)).toEqual([]);
   });
 
@@ -177,6 +181,7 @@ describe('nextPuzzle', () => {
     expect(repeat).toBe(false);
     expect(calls).toContain('/puzzles/r1200.json');
     expect(calls).not.toContain('/puzzles/r600.json');
+    expect(calls).not.toContain('/puzzles/r1300.json'); // ±100 around 1200 is [1100, 1300)
   });
 
   it('skips a puzzle whose moves don’t replay, and returns no line when the theme has none nearby', async () => {

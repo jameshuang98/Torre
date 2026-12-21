@@ -3,6 +3,7 @@ import { Board } from '../../components/Board';
 import type { PuzzleLine } from '../../puzzles/line';
 import { puzzleLoader, type PuzzleLoader } from '../../puzzles/loader';
 import { nextPuzzle } from '../../puzzles/next';
+import { isProvisional } from '../../puzzles/rating';
 import { recentIds } from '../../puzzles/stats';
 import {
   getPuzzleProgress,
@@ -24,6 +25,8 @@ interface Current {
   key: number;
   line: PuzzleLine;
   repeat: boolean;
+  /** Came from "Next puzzle": focus it when it appears. Never on the first load. */
+  focus: boolean;
 }
 
 type Status = { kind: 'loading' } | { kind: 'ready' } | { kind: 'none' } | { kind: 'error'; message: string };
@@ -43,7 +46,7 @@ export default function PuzzlesPage({ loader = puzzleLoader }: { loader?: Puzzle
 
   /** Finds the next puzzle. State changes only in the promise callbacks, and only for the latest request. */
   const loadNext = useCallback(
-    (prefs: PuzzlePrefs) => {
+    (prefs: PuzzlePrefs, focus = false) => {
       const id = ++request.current;
       const { rating, history } = getPuzzleProgress();
       const recent = [...shown.current, ...recentIds(history)];
@@ -58,7 +61,7 @@ export default function PuzzlesPage({ loader = puzzleLoader }: { loader?: Puzzle
             return;
           }
           shown.current = [line.puzzle.id, ...shown.current].slice(0, 500);
-          setCurrent({ key: nextKey.current++, line, repeat });
+          setCurrent({ key: nextKey.current++, line, repeat, focus });
           setStatus({ kind: 'ready' });
         },
         (error: unknown) => {
@@ -85,9 +88,9 @@ export default function PuzzlesPage({ loader = puzzleLoader }: { loader?: Puzzle
     return () => void ++requests.current;
   }, [loadNext]);
 
-  const next = () => {
+  const next = (focus = false) => {
     setLoadingNext(true);
-    loadNext(getPuzzleProgress().prefs);
+    loadNext(getPuzzleProgress().prefs, focus);
   };
 
   const tryAgain = () => {
@@ -135,9 +138,11 @@ export default function PuzzlesPage({ loader = puzzleLoader }: { loader?: Puzzle
         line={current.line}
         attempt={saved?.key === current.key ? saved.attempt : null}
         onResult={onResult(current.key, current.line)}
-        onNext={next}
+        onNext={() => next(true)}
         loadingNext={loadingNext}
         repeat={current.repeat}
+        provisional={isProvisional(progress.rating)}
+        autoFocus={current.focus}
         renderControls={controls}
       />
     );

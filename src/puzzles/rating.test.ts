@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { formatRatingChange, glicko2, INITIAL_RATING, PUZZLE_RD, ratePuzzle } from './rating';
+import {
+  displayRating,
+  formatRatingChange,
+  glicko2,
+  INITIAL_RATING,
+  isProvisional,
+  PROVISIONAL_RD,
+  PUZZLE_RD,
+  puzzlesUntilSettled,
+  ratePuzzle,
+} from './rating';
 import { nextRank, rankFor } from './ranks';
 
 describe('glicko2', () => {
@@ -48,10 +58,31 @@ describe('ratePuzzle', () => {
 });
 
 describe('formatRatingChange', () => {
-  it('signs the rounded change', () => {
+  it('signs the change between the ratings as shown', () => {
     expect(formatRatingChange(1000, 1012.4)).toBe('+12');
     expect(formatRatingChange(1000.4, 992)).toBe('−8');
     expect(formatRatingChange(1000.2, 1000.4)).toBe('±0');
+    // 1007.497 shows as 1007 everywhere, so the change agrees with the numbers on screen.
+    expect(displayRating(1007.497)).toBe(1007);
+    expect(formatRatingChange(999.6, 1007.497)).toBe(`+${1007 - 1000}`);
+  });
+});
+
+describe('provisional ratings', () => {
+  it('is provisional while the deviation is above 110, as on Lichess', () => {
+    expect(PROVISIONAL_RD).toBe(110);
+    expect(isProvisional(INITIAL_RATING)).toBe(true);
+    expect(isProvisional({ rd: 110.01 })).toBe(true);
+    expect(isProvisional({ rd: 110 })).toBe(false);
+    expect(isProvisional({ rd: 60 })).toBe(false);
+  });
+
+  it('settles after about ten puzzles from the start, whatever the results', () => {
+    expect(puzzlesUntilSettled(INITIAL_RATING)).toBe(10);
+    let state = INITIAL_RATING;
+    for (let i = 0; i < 4; i++) state = ratePuzzle(state, state.rating, i % 2 === 0); // four at your level
+    expect(puzzlesUntilSettled(state)).toBe(6);
+    expect(puzzlesUntilSettled({ rating: 1200, rd: 80, volatility: 0.06 })).toBe(0);
   });
 });
 

@@ -58,6 +58,13 @@ describe('selectPuzzle', () => {
     expect(MIN_CANDIDATES).toBeGreaterThan(1);
   });
 
+  it('uses half-open windows: the bottom rating is in, the top one is out', () => {
+    const pool = [puzzle('bottom', 900), puzzle('top', 1100)];
+    expect(selectPuzzle(pool, { target: 1000, windows: [100] })?.puzzle.id).toBe('bottom');
+    expect(selectPuzzle([puzzle('top', 1100)], { target: 1000, windows: [100] })).toBeNull();
+    expect(selectPuzzle([puzzle('top', 1100)], { target: 1000, windows: [100, 200] })?.window).toBe(200);
+  });
+
   it('filters by theme', () => {
     const pool = [...spread('fork', 15, 950, 1050, ['fork', 'short']), ...spread('pin', 15, 950, 1050, ['pin'])];
     for (let seed = 0; seed < 10; seed++) {
@@ -107,7 +114,7 @@ describe('findPuzzle', () => {
     const ranges: [number, number][] = [];
     const load = async (lo: number, hi: number) => {
       ranges.push([lo, hi]);
-      return pool.filter((p) => p.rating >= lo && p.rating <= hi);
+      return pool.filter((p) => p.rating >= lo && p.rating < hi);
     };
     const pick = await findPuzzle(load, { target: 1000, random: seededRandom(3) });
     expect(ranges).toEqual([

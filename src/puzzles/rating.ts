@@ -102,9 +102,36 @@ export function ratePuzzle(player: RatingState, puzzleRating: number, solved: bo
   return glicko2(player, [{ opponentRating: puzzleRating, opponentRd: PUZZLE_RD, score: solved ? 1 : 0 }]);
 }
 
-/** "+12", "−8" (a real minus sign) or "±0", from the rounded ratings. */
+/** Above this deviation a rating is provisional (Lichess's convention): shown with a "?". */
+export const PROVISIONAL_RD = 110;
+
+export function isProvisional(player: Pick<RatingState, 'rd'>): boolean {
+  return player.rd > PROVISIONAL_RD;
+}
+
+/**
+ * About how many more puzzles until the rating stops being provisional. Near
+ * your own level the deviation shrinks the same way whether you solve or fail,
+ * so this plays puzzles at your rating until it settles.
+ */
+export function puzzlesUntilSettled(player: RatingState): number {
+  let state = player;
+  let count = 0;
+  while (isProvisional(state) && count < 100) {
+    state = ratePuzzle(state, state.rating, true);
+    count++;
+  }
+  return count;
+}
+
+/** The rating as shown everywhere: rounded to a whole number. Ranks use the same rounding. */
+export function displayRating(rating: number): number {
+  return Math.round(rating);
+}
+
+/** "+12", "−8" (a real minus sign) or "±0", from the ratings as shown. */
 export function formatRatingChange(before: number, after: number): string {
-  const change = Math.round(after) - Math.round(before);
+  const change = displayRating(after) - displayRating(before);
   if (change > 0) return `+${change}`;
   if (change < 0) return `−${-change}`;
   return '±0';

@@ -1159,3 +1159,74 @@ a {
 .puzzle__repeat {
   margin: 0;
 }
+
+/* After "Next puzzle" the status heading takes focus (it isn't a control, so no ring),
+   and the board scrolls into view clear of the sticky top bar. */
+.puzzle__title:focus {
+  outline: none;
+}
+
+.puzzle__board {
+  scroll-margin-top: 4.5rem;
+}
+
+.rank-badge--provisional {
+  position: relative;
+  border-style: dashed;
+}
+
+.rank-badge__mark {
+  position: absolute;
+  top: -0.55rem;
+  right: -0.55rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.rating-provisional {
+  color: var(--faint);
+}
+
+.puzzle-stats__note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* On a phone the stats take two short rows, so the board starts high on the screen. */
+@media (max-width: 600px) {
+  .puzzle-stats {
+    gap: 0.4rem 1rem;
+  }
+
+  .rank-badge {
+    width: 2.4rem;
+    height: 2.4rem;
+    font-size: 1.3rem;
+  }
+
+  .puzzle-stats__item--recent {
+    flex-basis: 100%;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .puzzle-stats__item--recent .puzzle-stats__label {
+    order: -1;
+  }
+
+  .recent-results {
+    min-height: 0;
+  }
+}

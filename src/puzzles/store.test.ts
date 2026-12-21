@@ -48,7 +48,7 @@ describe('puzzle store', () => {
       at: 5,
       puzzleRating: 1100,
       ratingBefore: 1000,
-      ratingAfter: Math.round(expected.rating * 100) / 100,
+      ratingAfter: expected.rating, // unrounded: the UI rounds it, the same way everywhere
       themes: ['fork', 'short'],
       ms: 1234,
     });

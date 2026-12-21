@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import sample from '../../puzzles/fixtures/sample-puzzles.json';
 import { createPuzzleLoader, type FetchLike } from '../../puzzles/loader';
 import { resetPuzzleProgressCache } from '../../puzzles/store';
@@ -52,6 +52,30 @@ describe('PuzzlesPage', () => {
     expect(screen.getByRole('combobox')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Normal' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.queryByText('Puzzle rating')).toBeNull(); // hidden until the puzzle ends
+  });
+
+  it('marks a new player’s rating as provisional', async () => {
+    const loader = createPuzzleLoader({ baseUrl: '/puzzles/', fetch: serve(files()) });
+    render(<PuzzlesPage loader={loader} />);
+    await waitFor(() => expect(screen.getByText(/^Find the best move/)).toBeTruthy());
+    expect(screen.getByText(/Provisional \(\?\): it settles after about 10 more puzzles/)).toBeTruthy();
+    expect(screen.getByTitle('Rank C (provisional)')).toBeTruthy();
+  });
+
+  it('focuses the new puzzle after Next, but not on the first load', async () => {
+    const loader = createPuzzleLoader({ baseUrl: '/puzzles/', fetch: serve(files()) });
+    render(<PuzzlesPage loader={loader} />);
+    const first = await screen.findByText(/^Find the best move/);
+    expect(document.activeElement).toBe(document.body);
+
+    // Take a hint (it settles the puzzle as a miss), then go on.
+    const hint = screen.getByRole('button', { name: 'Hint' });
+    await waitFor(() => expect((hint as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(hint);
+    fireEvent.click(screen.getByRole('button', { name: 'Next puzzle' }));
+    await waitFor(() => expect(first.isConnected).toBe(false));
+    const heading = await screen.findByText(/^Find the best move/);
+    expect(document.activeElement).toBe(heading);
   });
 
   it('says clearly when the puzzle data is missing', async () => {
