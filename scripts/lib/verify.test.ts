@@ -87,6 +87,17 @@ describe('verifyPuzzleData', () => {
     expect(found).toContain('10 plays, below 1000');
   });
 
+  it('catches mates over their shared cap, and a missing cap', () => {
+    const { manifest, bands } = goodData();
+    const band = biggest(bands);
+    const mates = ['mateIn1', 'mateIn2', 'mateIn3', 'mateIn4', 'mateIn5'];
+    band.rows = band.rows.map((r, i) => [...r.slice(0, 6), `mate ${mates[i % mates.length]}`, r[7]] as PuzzleRow);
+    const found = messages(verifyPuzzleData(manifest, bands)).join('\n');
+    expect(found).toMatch(/\d+ mate puzzles, over the shared mate cap of 1/);
+    delete manifest.filters.mateCapPercent;
+    expect(messages(verifyPuzzleData(manifest, bands))).toContain('- filters.mateCapPercent is missing');
+  });
+
   it('rejects something that is not a manifest', () => {
     expect(messages(verifyPuzzleData({ bands: 'none' }, new Map()))).toEqual(['- not a puzzle manifest']);
   });

@@ -1,16 +1,16 @@
 /**
- * Checks built puzzle data: the manifest, every band file and every puzzle,
- * replaying each puzzle with the same checks as the build. Used by
- * scripts/verify-puzzles.ts (npm run puzzles:verify) on files on disk, and
- * by scripts/build-puzzles.ts on its output before writing it.
+ * Checks built puzzle data in full: the manifest, every band file, and every
+ * puzzle. Each row gets the structural checks (rowcheck.ts, the same ones npm
+ * test runs on every row) and a chess.js replay (npm test replays only a
+ * sample). Used by scripts/verify-puzzles.ts (npm run puzzles:verify) on the
+ * files on disk, and by scripts/build-puzzles.ts on its output before writing.
  */
 
 import { PUZZLE_DATA_VERSION, type PuzzleBand, type PuzzleManifest } from '../../src/puzzles/types.ts';
-import { FEN, ID, OPENING_TAGS, THEMES, UCI_MOVES } from './csv.ts';
-import { primaryMotif } from './motif.ts';
-import { positionKey } from './pipeline.ts';
+import { capProblems, primaryMotif } from './motif.ts';
 import { replayReason } from './replay.ts';
-import { compareStrings, motifCap } from './select.ts';
+import { UCI_MOVES, checkRows, isMateTagged, isPuzzleRow, type RowBand } from './rowcheck.ts';
+import { compareStrings } from './select.ts';
 
 export interface Problem {
   file: string;
@@ -30,20 +30,10 @@ function isBand(x: unknown): x is PuzzleBand {
   return isObject(x) && isInt(x.min) && isInt(x.max) && typeof x.file === 'string' && isInt(x.count);
 }
 
-type Row = [string, string, string, number, number, number, string, string];
-
-function isRow(x: unknown): x is Row {
-  return (
-    Array.isArray(x) &&
-    x.length === 8 &&
-    [0, 1, 2, 6, 7].every((i) => typeof x[i] === 'string') &&
-    [3, 4, 5].every((i) => isInt(x[i]))
-  );
-}
-
 /**
- * Every problem found, in file order; empty if the data is good.
- * `bandFiles` maps each band file on disk (e.g. "r0600.json") to its parsed JSON.
+ * Every problem found, manifest first, then the rows in file order; empty if
+ * the data is good. `bandFiles` maps each band file on disk (e.g.
+ * "r0600.json") to its parsed JSON.
  */
 export function verifyPuzzleData(manifestJson: unknown, bandFiles: ReadonlyMap<string, unknown>): Problem[] {
   const problems: Problem[] = [];
@@ -61,10 +51,11 @@ export function verifyPuzzleData(manifestJson: unknown, bandFiles: ReadonlyMap<s
     if (typeof v !== 'number') fail('index.json', `filters.${key} is missing`);
     return typeof v === 'number' ? v : NaN;
   };
-  const minPopularity = numberFilter('minPopularity');
-  const minPlays = numberFilter('minPlays');
-  const capPercent = numberFilter('motifCapPercent');
+  const limits = { minPopularity: numberFilter('minPopularity'), minPlays: numberFilter('minPlays') };
+  const motifCapPercent = numberFilter('motifCapPercent');
+  const mateCapPercent = numberFilter('mateCapPercent');
 
+  // The manifest and the files.
   const bands = manifest.bands;
   if (bands.length === 0) fail('index.json', 'no bands');
   bands.forEach((b, i) => {
@@ -80,74 +71,43 @@ export function verifyPuzzleData(manifestJson: unknown, bandFiles: ReadonlyMap<s
   const total = bands.reduce((sum, b) => sum + b.count, 0);
   if (manifest.total !== total) fail('index.json', `total ${manifest.total}, but the bands hold ${total}`);
 
-  const ids = new Set<string>();
-  const positions = new Map<string, string>();
-  const themeCounts = new Map<string, number>();
-
+  const rowBands: RowBand[] = [];
   for (const band of bands) {
-    const file = band.file;
-    const data = bandFiles.get(file);
-    if (data === undefined) {
-      fail(file, 'missing');
-      continue;
-    }
-    if (!isObject(data) || !Array.isArray(data.rows)) {
-      fail(file, 'not a band file');
-      continue;
-    }
-    if (data.version !== PUZZLE_DATA_VERSION) fail(file, `version ${String(data.version)}, expected ${PUZZLE_DATA_VERSION}`);
-    if (data.min !== band.min || data.max !== band.max) fail(file, `range ${String(data.min)}-${String(data.max)} differs from the manifest`);
-    if (data.rows.length !== band.count) fail(file, `${data.rows.length} rows, the manifest says ${band.count}`);
-
-    const motifs = new Map<string, number>();
-    let prev: Row | undefined;
-    data.rows.forEach((row: unknown, i: number) => {
-      if (!isRow(row)) {
-        fail(file, `row ${i} is not a puzzle row`);
-        return;
-      }
-      const [id, fen, moves, rating, popularity, plays, themes, openingTags] = row;
-      const bad = (message: string) => fail(file, message, id);
-      if (!ID.test(id)) bad('bad id');
-      if (ids.has(id)) bad('id appears more than once');
-      ids.add(id);
-      if (!FEN.test(fen)) bad('bad FEN');
-      if (!UCI_MOVES.test(moves)) bad('moves are not space-separated UCI');
-      if (!THEMES.test(themes)) bad('bad or empty themes');
-      if (!OPENING_TAGS.test(openingTags)) bad('bad opening tags');
-      if (rating < band.min || rating >= band.max) bad(`rating ${rating} is outside ${band.min}-${band.max - 1}`);
-      if (!(popularity >= minPopularity && popularity <= 100)) bad(`popularity ${popularity} is outside ${minPopularity}..100`);
-      if (!(plays >= minPlays)) bad(`${plays} plays, below ${minPlays}`);
-      if (prev && (prev[3] > rating || (prev[3] === rating && compareStrings(prev[0], id) >= 0))) {
-        bad(`not sorted by rating, then id (after ${prev[0]})`);
-      }
-      prev = row;
-
-      const key = positionKey(fen, moves);
-      const twin = positions.get(key);
-      if (twin) bad(`same position and first move as ${twin}`);
-      positions.set(key, id);
-
-      const tags = themes.split(' ');
-      for (const t of tags) themeCounts.set(t, (themeCounts.get(t) ?? 0) + 1);
-      const motif = primaryMotif(tags);
-      motifs.set(motif, (motifs.get(motif) ?? 0) + 1);
-
-      if (UCI_MOVES.test(moves)) {
-        const reason = replayReason(fen, moves.split(' '), tags);
-        if (reason) bad(`replay failed: ${reason}`);
-      }
-    });
-
-    const cap = motifCap(data.rows.length, capPercent);
-    for (const [motif, n] of [...motifs].sort(([a], [b]) => compareStrings(a, b))) {
-      if (n > cap) fail(file, `${n} puzzles have primary motif ${motif}, over the cap of ${cap}`);
+    const data = bandFiles.get(band.file);
+    if (data === undefined) fail(band.file, 'missing');
+    else if (!isObject(data) || !Array.isArray(data.rows)) fail(band.file, 'not a band file');
+    else {
+      if (data.version !== PUZZLE_DATA_VERSION) fail(band.file, `version ${String(data.version)}, expected ${PUZZLE_DATA_VERSION}`);
+      if (data.min !== band.min || data.max !== band.max) fail(band.file, `range ${String(data.min)}-${String(data.max)} differs from the manifest`);
+      if (data.rows.length !== band.count) fail(band.file, `${data.rows.length} rows, the manifest says ${band.count}`);
+      rowBands.push({ file: band.file, min: band.min, max: band.max, rows: data.rows as unknown[] });
     }
   }
 
+  // Theme totals and motif caps.
+  const themeCounts = new Map<string, number>();
+  for (const band of rowBands) {
+    const motifs = new Map<string, number>();
+    for (const row of band.rows.filter(isPuzzleRow)) {
+      const tags = row[6].split(' ');
+      for (const t of tags) themeCounts.set(t, (themeCounts.get(t) ?? 0) + 1);
+      const motif = primaryMotif(tags);
+      motifs.set(motif, (motifs.get(motif) ?? 0) + 1);
+    }
+    for (const message of capProblems(motifs, motifCapPercent, mateCapPercent)) fail(band.file, message);
+  }
   const expected = [...themeCounts].sort(([a], [b]) => compareStrings(a, b));
   const actual = Object.entries(manifest.themes).sort(([a], [b]) => compareStrings(a, b));
   if (JSON.stringify(actual) !== JSON.stringify(expected)) fail('index.json', 'themes do not match the theme counts of the rows');
 
+  // Every row: the structural checks, then the replay.
+  problems.push(...checkRows(rowBands, limits));
+  for (const band of rowBands) {
+    for (const row of band.rows) {
+      if (!isPuzzleRow(row) || !UCI_MOVES.test(row[2])) continue; // Already reported.
+      const reason = replayReason(row[1], row[2].split(' '), isMateTagged(row[6].split(' ')));
+      if (reason) fail(band.file, `replay failed: ${reason}`, row[0]);
+    }
+  }
   return problems;
 }

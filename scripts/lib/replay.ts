@@ -1,34 +1,24 @@
-/** Checks a puzzle by replaying its moves with chess.js. */
+/**
+ * Checks a puzzle by replaying its moves with chess.js. The cheap checks on
+ * the line's shape are in rowcheck.ts (lineReason).
+ *
+ * This module imports only chess.js: data.test.ts uses it under the app's
+ * tsconfig, which refuses the ".ts" extension Node needs on relative imports.
+ */
 
 import { Chess } from 'chess.js';
 
-/** Lichess's longest mate tag, mateIn5, covers every mate in 5 or more. */
-export const LONGEST_MATE_TAG = 5;
-
-export type ReplayReason = 'moveCount' | 'invalidFen' | 'illegalMove' | 'notCheckmate' | 'mateLength';
-
-/** N for a "mateInN" theme tag, or null if the puzzle has none. */
-export function mateInN(themes: readonly string[]): number | null {
-  for (const t of themes) {
-    const m = /^mateIn(\d+)$/.exec(t);
-    if (m) return Number(m[1]);
-  }
-  return null;
-}
+export type ReplayReason = 'invalidFen' | 'illegalMove' | 'notCheckmate';
 
 /**
- * Why the puzzle is unusable, or null if it is fine:
- * - moveCount: not an even number of moves, at least 2 (the opponent's move,
- *   then the player's moves with the opponent's replies in between);
+ * Why the puzzle does not replay, or null if it does:
  * - invalidFen: chess.js rejects the starting position;
  * - illegalMove: a move is not legal where it is played, or a promotion
  *   letter is missing or does not match;
- * - notCheckmate: tagged "mate" or "mateInN", but the last move does not mate;
- * - mateLength: tagged "mateInN", but the line is not 2N moves long. Lichess
- *   uses mateIn5 for "mate in 5 or more", so that one needs at least 10.
+ * - notCheckmate: `mustMate` (the puzzle is tagged as a mate, see
+ *   isMateTagged), but the last move does not mate.
  */
-export function replayReason(fen: string, moves: readonly string[], themes: readonly string[]): ReplayReason | null {
-  if (moves.length < 2 || moves.length % 2 !== 0) return 'moveCount';
+export function replayReason(fen: string, moves: readonly string[], mustMate: boolean): ReplayReason | null {
   let chess: Chess;
   try {
     chess = new Chess(fen);
@@ -44,8 +34,6 @@ export function replayReason(fen: string, moves: readonly string[], themes: read
       return 'illegalMove';
     }
   }
-  const n = mateInN(themes);
-  if ((n !== null || themes.includes('mate')) && !chess.isCheckmate()) return 'notCheckmate';
-  if (n !== null && (n >= LONGEST_MATE_TAG ? moves.length < 2 * n : moves.length !== 2 * n)) return 'mateLength';
+  if (mustMate && !chess.isCheckmate()) return 'notCheckmate';
   return null;
 }

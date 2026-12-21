@@ -1,8 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { PuzzleBandFile, PuzzleManifest, PuzzleRow } from '../../src/puzzles/types.ts';
-import { Collector, DuplicateScan, MOTIF_CAP_PERCENT, buildOutputs, hashKey, positionKey, type CollectResult } from './pipeline.ts';
-import { motifCap } from './select.ts';
+import { MATERIAL_TACTICS, MATE_MOTIFS, OTHER_CORE_MOTIFS, shareCap } from './motif.ts';
+import {
+  Collector,
+  DuplicateScan,
+  MATE_CAP_PERCENT,
+  MOTIF_CAP_PERCENT,
+  buildOutputs,
+  hashKey,
+  selectOptions,
+  type CollectResult,
+} from './pipeline.ts';
+import { selectBand, type Candidate } from './select.ts';
 
 const fixture = JSON.parse(
   readFileSync(new URL('../../src/puzzles/fixtures/sample-puzzles.json', import.meta.url), 'utf8'),
@@ -44,23 +54,28 @@ const META = { source: 'test.csv.zst', sourceDate: '2026-12-01', generatedAt: '2
 // Real puzzle KPAlR, a mate in 1 rated 657.
 const MATE: PuzzleRow = ['KPAlR', '6k1/pQp4p/6p1/2p1br1q/2P5/2Nr3P/PP4P1/3R1R1K w - - 0 24', 'd1d3 f5f1', 657, 100, 2813, 'mate mateIn1 middlegame oneMove', ''];
 
-describe('positionKey and hashKey', () => {
-  it('ignores the clocks but not the first move', () => {
-    const fen = MATE[1];
-    expect(positionKey(fen, 'd1d3 f5f1')).toBe(positionKey(fen.replace('0 24', '5 40'), 'd1d3 f5f1'));
-    expect(positionKey(fen, 'd1d3 f5f1')).not.toBe(positionKey(fen, 'd1d2 f5f1'));
-  });
-
+describe('hashKey', () => {
   it('is FNV-1a', () => {
     expect(hashKey('')).toBe(0x811c9dc5);
     expect(hashKey('a')).toBe(0xe40c292c);
   });
 });
 
+describe('DuplicateScan', () => {
+  it('counts malformed rows and remembers the first', () => {
+    const scan = new DuplicateScan();
+    for (const l of [line(MATE), 'not,a,row', line(MATE).replace(',657,', ',x,'), line(MATE)]) scan.add(l);
+    expect(scan.malformed).toBe(2);
+    expect(scan.firstMalformedRow).toBe(2);
+    expect(scan.repeated.size).toBe(1);
+  });
+});
+
 describe('Collector', () => {
   it('counts every rejected row under the first reason it fails', () => {
-    // The invalid puzzles share KPAlR's position. More plays make them better,
-    // so each one is replayed instead of being skipped as a worse duplicate.
+    // ill01 shares KPAlR's position. More plays make it better, so it is
+    // replayed instead of being skipped as a worse duplicate. odd01 and len01
+    // fail the line check, before any replay.
     const lines = [
       line(MATE),
       'not,a,row',
@@ -83,12 +98,16 @@ describe('Collector', () => {
       popularity: 1,
       plays: 1,
       moveCount: 1,
+      mateLength: 1,
       invalidFen: 0,
       illegalMove: 1,
       notCheckmate: 0,
-      mateLength: 1,
     });
-    expect(stats.replayed).toBe(4);
+    expect(Object.keys(stats.rejected)).toEqual([
+      'fieldCount', 'badField', 'rating', 'ratingDeviation', 'popularity', 'plays',
+      'moveCount', 'mateLength', 'invalidFen', 'illegalMove', 'notCheckmate',
+    ]);
+    expect(stats.replayed).toBe(2);
     expect(stats.duplicates).toBe(0);
     expect(bands.map((b) => b.picked.length)).toEqual([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   });
@@ -116,25 +135,59 @@ describe('Collector', () => {
     // otherFirstMove is a different puzzle.
     expect(stats.duplicates).toBe(1);
     expect(stats.rejected.mateLength).toBe(1);
-    expect(stats.replayed).toBe(3); // worse is never replayed
+    expect(stats.replayed).toBe(2); // Neither worse nor invalidBetter is replayed.
     expect(bands.flatMap((b) => b.picked.map((c) => c.id))).toEqual(['KPAlR', 'dup03']);
   });
 
-  it('builds bands that respect the cap and the band ranges', () => {
-    const { stats, bands } = run(fixture.rows.map((r) => line(r)), 5);
+  it('builds bands that respect the caps and the band ranges', () => {
+    const { stats, bands } = run(fixture.rows.map((r) => line(r)), 10);
     expect(stats.scanned).toBe(fixture.rows.length);
     expect(Object.values(stats.rejected).every((n) => n === 0)).toBe(true);
-    const cap = motifCap(5, MOTIF_CAP_PERCENT);
     for (const band of bands) {
-      expect(band.picked.length).toBeLessThanOrEqual(Math.min(5, band.pool));
+      expect(band.picked.length).toBeLessThanOrEqual(Math.min(10, band.pool));
+      const cap = shareCap(band.picked.length, MOTIF_CAP_PERCENT);
       const motifs = band.picked.map((c) => c.motif);
       for (const m of motifs) expect(motifs.filter((x) => x === m).length).toBeLessThanOrEqual(cap);
+      const mates = motifs.filter((m) => MATE_MOTIFS.includes(m)).length;
+      expect(mates).toBeLessThanOrEqual(shareCap(band.picked.length, MATE_CAP_PERCENT));
       for (const c of band.picked) {
         expect(c.rating).toBeGreaterThanOrEqual(band.min);
         expect(c.rating).toBeLessThan(band.max);
       }
     }
     expect(bands.reduce((n, b) => n + b.pool, 0)).toBe(fixture.rows.length);
+  });
+});
+
+describe('selectOptions', () => {
+  it('caps the mates together and puts the material tactics first, with the higher floor', () => {
+    const options = selectOptions(2500);
+    expect(options.capPercent).toBe(20);
+    expect([...(options.group?.motifs ?? [])]).toEqual(MATE_MOTIFS);
+    expect(options.group?.capPercent).toBe(30);
+    expect(options.floors).toEqual([...MATERIAL_TACTICS.map((m) => [m, 6]), ...OTHER_CORE_MOTIFS.map((m) => [m, 4])]);
+  });
+
+  it('gives the slots the mate cap frees to the material tactics', () => {
+    // Mates are the most popular and the five tactics below fork the least.
+    const popularity: Record<string, number> = { mateIn1: 100, mateIn2: 100, mateIn3: 100, other: 95, deflection: 95, fork: 90 };
+    const motifs = [...Object.keys(popularity), 'hangingPiece', 'pin', 'skewer', 'discoveredAttack', 'trappedPiece'];
+    const byMotif = new Map<string, Candidate[]>(
+      motifs.map((motif) => [
+        motif,
+        Array.from({ length: 40 }, (_, i): Candidate => {
+          const id = `${motif}${String(i).padStart(2, '0')}`;
+          const pop = popularity[motif] ?? 85;
+          return { id, motif, rating: 1000, popularity: pop, plays: 1000 + i, row: [id, '', '', 1000, pop, 1000 + i, motif, ''] };
+        }),
+      ]),
+    );
+    const picked = selectBand(byMotif, selectOptions(100));
+    const count = (m: string) => picked.filter((c) => c.motif === m).length;
+    expect(picked).toHaveLength(100);
+    expect(MATE_MOTIFS.reduce((n, m) => n + count(m), 0)).toBe(30);
+    // Each would lose every quality comparison; the 6% floor gets it in.
+    for (const m of ['hangingPiece', 'pin', 'skewer', 'discoveredAttack', 'trappedPiece']) expect(count(m), m).toBe(6);
   });
 });
 

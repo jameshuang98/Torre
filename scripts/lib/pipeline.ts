@@ -5,9 +5,11 @@
  * It reads the input twice. Pass 1 (DuplicateScan) hashes the position of
  * every puzzle that passes the filters and remembers which hashes repeat.
  *
- * Pass 2 (Collector) keeps, for each band and primary motif, a Shortlist of
- * the best motifCap(perBand) valid puzzles: selectBand never picks more than
- * that from one motif. A puzzle is replayed with chess.js only if its
+ * Pass 2 (Collector) rejects malformed and filtered rows and lines of the
+ * wrong shape (rowcheck.ts) outright. Then it keeps, for each band and
+ * primary motif, a Shortlist of the best shareCap(perBand, MOTIF_CAP_PERCENT)
+ * valid puzzles: selectBand never picks more than that from one motif, and
+ * the shared mate cap only lowers it. A puzzle is replayed with chess.js only if its
  * shortlist would take it. One it would not take is worse than that many
  * valid puzzles already there, so it could never be picked and needs no
  * replay. A puzzle whose position hash repeated waits in a group with the
@@ -30,14 +32,32 @@ import {
 } from '../../src/puzzles/types.ts';
 import { parseRow, type MalformedReason, type SourcePuzzle } from './csv.ts';
 import { BAND_MINS, BAND_WIDTH, FILTERS, bandFileName, bandOf, filterReason, type FilterReason } from './filters.ts';
-import { CORE_MOTIFS, primaryMotif } from './motif.ts';
+import { MATERIAL_TACTICS, MATE_MOTIFS, OTHER_CORE_MOTIFS, primaryMotif, shareCap } from './motif.ts';
 import { replayReason, type ReplayReason } from './replay.ts';
-import { Shortlist, compareQuality, compareStrings, motifCap, selectBand, type Candidate } from './select.ts';
+import { isMateTagged, lineReason, positionKey, type LineReason } from './rowcheck.ts';
+import { Shortlist, compareQuality, compareStrings, selectBand, type Candidate, type SelectOptions } from './select.ts';
 
+/** No primary motif above 20% of a band. */
 export const MOTIF_CAP_PERCENT = 20;
+/** All mate motifs together no higher than 30% of a band. */
+export const MATE_CAP_PERCENT = 30;
+/** Floors: 6% for each material-winning tactic, 4% for the other core motifs. */
+export const TACTIC_FLOOR_PERCENT = 6;
 export const CORE_FLOOR_PERCENT = 4;
 
-export type RejectReason = MalformedReason | FilterReason | ReplayReason;
+export function selectOptions(perBand: number): SelectOptions {
+  return {
+    perBand,
+    capPercent: MOTIF_CAP_PERCENT,
+    group: { motifs: new Set(MATE_MOTIFS), capPercent: MATE_CAP_PERCENT },
+    floors: [
+      ...MATERIAL_TACTICS.map((m) => [m, TACTIC_FLOOR_PERCENT] as const),
+      ...OTHER_CORE_MOTIFS.map((m) => [m, CORE_FLOOR_PERCENT] as const),
+    ],
+  };
+}
+
+export type RejectReason = MalformedReason | FilterReason | LineReason | ReplayReason;
 
 export const REJECT_REASONS: readonly RejectReason[] = [
   'fieldCount',
@@ -47,22 +67,11 @@ export const REJECT_REASONS: readonly RejectReason[] = [
   'popularity',
   'plays',
   'moveCount',
+  'mateLength',
   'invalidFen',
   'illegalMove',
   'notCheckmate',
-  'mateLength',
 ];
-
-/**
- * Two puzzles are the same if the player faces the same position: the same
- * placement, side to move, castling rights and en passant square (the clocks
- * are ignored) and the same opponent move.
- */
-export function positionKey(fen: string, moves: string): string {
-  const fields = fen.split(' ');
-  const firstMove = moves.split(' ', 1)[0] ?? '';
-  return `${fields.slice(0, 4).join(' ')} ${firstMove}`;
-}
 
 /** 32-bit FNV-1a. */
 export function hashKey(s: string): number {
@@ -74,19 +83,28 @@ export function hashKey(s: string): number {
   return h >>> 0;
 }
 
-function passesFilters(line: string): SourcePuzzle | null {
-  const parsed = parseRow(line);
-  return parsed.ok && filterReason(parsed.puzzle) === null ? parsed.puzzle : null;
-}
-
-/** Pass 1: which position hashes occur more than once among the filtered puzzles. */
+/**
+ * Pass 1: which position hashes occur more than once among the filtered
+ * puzzles. It also counts malformed rows, so the build can stop before pass 2.
+ */
 export class DuplicateScan {
   private readonly seen = new Set<number>();
+  private rows = 0;
   readonly repeated = new Set<number>();
+  malformed = 0;
+  /** 1-based data row (the header not counted) of the first malformed row. */
+  firstMalformedRow: number | null = null;
 
   add(line: string): void {
-    const p = passesFilters(line);
-    if (!p) return;
+    this.rows++;
+    const parsed = parseRow(line);
+    if (!parsed.ok) {
+      this.malformed++;
+      this.firstMalformedRow ??= this.rows;
+      return;
+    }
+    const p = parsed.puzzle;
+    if (filterReason(p) !== null) return;
     const h = hashKey(positionKey(p.fen, p.moves));
     if (this.seen.has(h)) this.repeated.add(h);
     else this.seen.add(h);
@@ -156,13 +174,19 @@ export class Collector {
       return;
     }
     const themes = p.themes.split(' ');
+    const moves = p.moves.split(' ');
+    const shape = lineReason(moves, themes);
+    if (shape) {
+      this.stats.rejected[shape]++;
+      return;
+    }
     const c = toCandidate(p, primaryMotif(themes));
     const key = positionKey(p.fen, p.moves);
 
     if (!this.repeated.has(hashKey(key))) {
       const list = this.shortlist(c);
       if (list.wouldKeep(c)) {
-        if (!this.replays(p, themes)) return;
+        if (!this.replays(p.fen, moves, themes)) return;
         list.offer(c);
       }
       this.countInPool(c);
@@ -174,7 +198,7 @@ export class Collector {
       group.size++; // Worse than a valid puzzle of the same position.
       return;
     }
-    if (!this.replays(p, themes)) return;
+    if (!this.replays(p.fen, moves, themes)) return;
     if (group) {
       group.size++;
       group.best = c;
@@ -190,12 +214,7 @@ export class Collector {
       this.stats.duplicates += size - 1;
     }
     this.groups.clear();
-    const options = {
-      perBand: this.perBand,
-      capPercent: MOTIF_CAP_PERCENT,
-      floorPercent: CORE_FLOOR_PERCENT,
-      coreMotifs: CORE_MOTIFS,
-    };
+    const options = selectOptions(this.perBand);
     const bands = BAND_MINS.map((min): BandResult => {
       const byMotif = new Map<string, readonly Candidate[]>();
       for (const [motif, list] of this.shortlists.get(min) ?? []) byMotif.set(motif, list.items);
@@ -205,9 +224,9 @@ export class Collector {
   }
 
   /** Replays the puzzle; counts and returns false if it is unusable. */
-  private replays(p: SourcePuzzle, themes: readonly string[]): boolean {
+  private replays(fen: string, moves: readonly string[], themes: readonly string[]): boolean {
     this.stats.replayed++;
-    const reason = replayReason(p.fen, p.moves.split(' '), themes);
+    const reason = replayReason(fen, moves, isMateTagged(themes));
     if (reason) this.stats.rejected[reason]++;
     return reason === null;
   }
@@ -217,7 +236,7 @@ export class Collector {
     let byMotif = this.shortlists.get(band);
     if (!byMotif) this.shortlists.set(band, (byMotif = new Map()));
     let list = byMotif.get(c.motif);
-    if (!list) byMotif.set(c.motif, (list = new Shortlist(motifCap(this.perBand, MOTIF_CAP_PERCENT))));
+    if (!list) byMotif.set(c.motif, (list = new Shortlist(shareCap(this.perBand, MOTIF_CAP_PERCENT))));
     return list;
   }
 
@@ -268,6 +287,8 @@ export function buildOutputs(bands: readonly BandResult[], meta: OutputMeta): { 
       ...FILTERS,
       perBand: meta.perBand,
       motifCapPercent: MOTIF_CAP_PERCENT,
+      mateCapPercent: MATE_CAP_PERCENT,
+      tacticFloorPercent: TACTIC_FLOOR_PERCENT,
       coreFloorPercent: CORE_FLOOR_PERCENT,
       dedupe: 'position + first move',
       validation: 'chess.js replay; mate tags end in checkmate',

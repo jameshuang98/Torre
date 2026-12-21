@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { CORE_MOTIFS, MOTIF_PRIORITY, OTHER_MOTIF, primaryMotif } from './motif.ts';
+import {
+  MATERIAL_TACTICS,
+  MATE_MOTIFS,
+  MOTIF_PRIORITY,
+  OTHER_CORE_MOTIFS,
+  OTHER_MOTIF,
+  capProblems,
+  primaryMotif,
+  shareCap,
+} from './motif.ts';
 
 describe('primaryMotif', () => {
   it('puts mates first', () => {
@@ -19,7 +28,23 @@ describe('primaryMotif', () => {
   });
 
   it('only lists core motifs that can be primary', () => {
-    for (const m of CORE_MOTIFS) expect(MOTIF_PRIORITY).toContain(m);
+    for (const m of [...MATERIAL_TACTICS, ...OTHER_CORE_MOTIFS, ...MATE_MOTIFS]) expect(MOTIF_PRIORITY).toContain(m);
     expect(new Set(MOTIF_PRIORITY).size).toBe(MOTIF_PRIORITY.length);
+    expect(new Set([...MATERIAL_TACTICS, ...OTHER_CORE_MOTIFS]).size).toBe(MATERIAL_TACTICS.length + OTHER_CORE_MOTIFS.length);
+  });
+});
+
+describe('caps', () => {
+  it('rounds a share down, but allows at least one puzzle', () => {
+    expect(shareCap(2500, 20)).toBe(500);
+    expect(shareCap(2500, 30)).toBe(750);
+    expect(shareCap(4, 20)).toBe(1);
+  });
+
+  it('reports a motif over its cap and mates over their shared cap', () => {
+    const tooManyOther = new Map([['fork', 20], ['pin', 20], ['mateIn1', 15], ['mateIn2', 15], ['other', 30]]);
+    expect(capProblems(tooManyOther, 20, 30)).toEqual(['30 puzzles have primary motif other, over the cap of 20']);
+    const mates = new Map([['fork', 20], ['pin', 20], ['skewer', 20], ['mateIn1', 20], ['mateIn3', 11], ['mate', 9]]);
+    expect(capProblems(mates, 20, 30)).toEqual(['40 mate puzzles, over the shared mate cap of 30']);
   });
 });

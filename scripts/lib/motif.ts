@@ -49,19 +49,26 @@ export const MOTIF_PRIORITY: readonly string[] = [
 
 export const OTHER_MOTIF = 'other';
 
+/** The mate motifs. Together they share one cap (see select.ts). */
+export const MATE_MOTIFS: readonly string[] = ['mateIn1', 'mateIn2', 'mateIn3', 'mateIn4', 'mateIn5', 'mate'];
+
 /**
- * The core beginner motifs. Each gets a floor in every band (see select.ts),
- * so a rarer one such as skewer or trappedPiece still shows up.
+ * Material-winning tactics, which decide most games at 800-1200. They get the
+ * higher floor in every band (see select.ts).
  */
-export const CORE_MOTIFS: readonly string[] = [
-  'mateIn1',
-  'mateIn2',
-  'fork',
+export const MATERIAL_TACTICS: readonly string[] = [
+  'hangingPiece',
   'pin',
   'skewer',
   'discoveredAttack',
-  'hangingPiece',
   'trappedPiece',
+  'fork',
+];
+
+/** The other core beginner motifs, with the lower floor. */
+export const OTHER_CORE_MOTIFS: readonly string[] = [
+  'mateIn1',
+  'mateIn2',
   'capturingDefender',
   'deflection',
   'attraction',
@@ -70,4 +77,31 @@ export const CORE_MOTIFS: readonly string[] = [
 
 export function primaryMotif(themes: readonly string[]): string {
   return MOTIF_PRIORITY.find((m) => themes.includes(m)) ?? OTHER_MOTIF;
+}
+
+/** A cap of `percent` of `size` puzzles: rounded down, but at least 1. */
+export function shareCap(size: number, percent: number): number {
+  return Math.max(1, Math.floor((size * percent) / 100));
+}
+
+/**
+ * The caps a band breaks, as messages: no primary motif above motifCapPercent
+ * of the band, and all mate motifs together no higher than mateCapPercent.
+ * `counts` holds the band's puzzles per primary motif.
+ */
+export function capProblems(
+  counts: ReadonlyMap<string, number>,
+  motifCapPercent: number,
+  mateCapPercent: number,
+): string[] {
+  const size = [...counts.values()].reduce((sum, n) => sum + n, 0);
+  const problems: string[] = [];
+  const cap = shareCap(size, motifCapPercent);
+  for (const [motif, n] of [...counts].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    if (n > cap) problems.push(`${n} puzzles have primary motif ${motif}, over the cap of ${cap}`);
+  }
+  const mates = MATE_MOTIFS.reduce((sum, m) => sum + (counts.get(m) ?? 0), 0);
+  const mateCap = shareCap(size, mateCapPercent);
+  if (mates > mateCap) problems.push(`${mates} mate puzzles, over the shared mate cap of ${mateCap}`);
+  return problems;
 }

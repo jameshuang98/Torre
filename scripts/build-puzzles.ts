@@ -1,14 +1,14 @@
 /**
  * Builds public/puzzles/ from the Lichess puzzle database (CC0).
  *
- *   node scripts/build-puzzles.ts [--input <csv.zst>] [--out <dir>] [--per-band <n>] [--source-date <YYYY-MM-DD>]
+ *   node scripts/build-puzzles.ts --source-date <YYYY-MM-DD> [--input <csv.zst>] [--out <dir>] [--per-band <n>]
+ *   npm run puzzles:build -- --source-date <YYYY-MM-DD>
  *
+ * --source-date  required: the Last-Modified date of the Lichess file, for
+ *                the manifest (the local file's date is the download's)
  * --input        default data/raw/lichess_db_puzzle.csv.zst (from https://database.lichess.org/#puzzles)
  * --out          default public/puzzles
  * --per-band     most puzzles per band, default 2500
- * --source-date  the file's Last-Modified date, for the manifest. Default: the
- *                file's modification time, which is right if it was
- *                downloaded with `curl -R`.
  *
  * The file is streamed (zstd, then line by line) and read twice: once to find
  * repeated positions, once to build the bands (see scripts/lib/pipeline.ts).
@@ -16,16 +16,19 @@
  * code as npm run puzzles:verify (scripts/lib/verify.ts); on a problem the
  * build stops and writes nothing. Output format: src/puzzles/types.ts.
  *
+ * A malformed row (not exactly 11 fields, or a used field of the wrong
+ * shape) means the input is damaged: the build stops after pass 1, exit code
+ * 1, and writes nothing.
+ *
  * Filters, applied in this order. Every row is rejected for the first one it
  * fails, so the summary counts each row once.
- *   1. Malformed: not exactly 11 fields, or a used field of the wrong shape.
- *   2. Rating 600..1799, RatingDeviation <= 90, Popularity >= 85, NbPlays >= 1000.
- *   3. Replayed with chess.js: an even number of moves (at least 2), a valid
- *      FEN, every move legal; puzzles tagged "mate" or "mateInN" must end in
- *      checkmate, and mateInN lines must be 2N moves long (mateIn5 means 5 or
- *      more on Lichess, so at least 10). Only puzzles that could still be
- *      picked are replayed: the result is the same as replaying all of them,
- *      but the replay counts in the summary cover only those.
+ *   1. Rating 600..1799, RatingDeviation <= 90, Popularity >= 85, NbPlays >= 1000.
+ *   2. The line's shape: an even number of moves (at least 2), and mateInN
+ *      lines 2N moves long (mateIn5 means 5 or more on Lichess, so at least 10).
+ *   3. Replayed with chess.js: a valid FEN, every move legal, and puzzles
+ *      tagged "mate" or "mateInN" end in checkmate. Only puzzles that could
+ *      still be picked are replayed: the result is the same as replaying all
+ *      of them, but the replay counts in the summary cover only those.
  *   4. Duplicates: puzzles with the same position (FEN without the clocks)
  *      and the same first move keep only the best one, by the order below.
  *
@@ -37,25 +40,27 @@
  *   - Each puzzle has one primary motif: the first entry of MOTIF_PRIORITY
  *     that it is tagged with (mates first, then specific tactics before broad
  *     ones), else "other". See scripts/lib/motif.ts.
- *   - Cap: no motif may exceed 20% of the band (rounded down, but at least 1
- *     puzzle, so a band of 4 or fewer can be lopsided). The band size S is the
- *     largest S <= --per-band that the cap allows, so a band with few
- *     candidates comes out smaller rather than lopsided.
- *   - Floor: each core beginner motif (mateIn1, mateIn2, fork, pin, skewer,
- *     discoveredAttack, hangingPiece, trappedPiece, capturingDefender,
- *     deflection, attraction, promotion) first gets its best puzzles, up to 4%
- *     of S each.
+ *   - Caps: no motif may exceed 20% of the band, and all the mate motifs
+ *     together (mateIn1 ... mateIn5, mate) no more than 30%. Caps round down
+ *     but allow at least 1 puzzle, so a band of 4 or fewer can be lopsided.
+ *     The band size S is the largest S <= --per-band that the caps allow, so
+ *     a band with few candidates comes out smaller rather than lopsided.
+ *   - Floors: each material-winning tactic (hangingPiece, pin, skewer,
+ *     discoveredAttack, trappedPiece, fork) first gets its best puzzles, up
+ *     to 6% of S each; then each other core motif (mateIn1, mateIn2,
+ *     capturingDefender, deflection, attraction, promotion) up to 4%.
  *   - Fill: the remaining slots go to the best remaining puzzles in quality
- *     order, skipping any motif that reached the cap.
+ *     order, skipping any motif, or the mates, at the cap.
+ * Rows keep all their Lichess theme tags; the motif is only used to select.
  * Rows are written sorted by rating, then id.
  *
  * Deterministic: every sort is a total order and nothing is random. The band
  * files depend only on the input's contents and --per-band. The manifest also
  * records generatedAt (the clock), source (the input's file name) and
- * sourceDate (--source-date, else the input's modification time).
+ * sourceDate (--source-date).
  */
 
-import { createReadStream, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -67,6 +72,9 @@ import { formatProblem, verifyPuzzleData } from './lib/verify.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PROGRESS_EVERY = 500_000;
+const USAGE =
+  'Usage: npm run puzzles:build -- --source-date <YYYY-MM-DD> [--input <csv.zst>] [--out <dir>] [--per-band <n>]\n' +
+  '  --source-date is required: the Last-Modified date of the Lichess puzzle file (see database.lichess.org).';
 
 function parseOptions() {
   const { values } = parseArgs({
@@ -78,13 +86,14 @@ function parseOptions() {
     },
     strict: true,
   });
+  const sourceDate = values['source-date'];
+  if (sourceDate === undefined) throw new Error(`--source-date is missing.\n${USAGE}`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(sourceDate)) throw new Error(`--source-date must be YYYY-MM-DD, got ${sourceDate}\n${USAGE}`);
   const perBand = Number(values['per-band']);
   if (!Number.isInteger(perBand) || perBand < 1) throw new Error(`--per-band must be a positive integer, got ${values['per-band']}`);
   const input = resolve(values.input);
   if (!existsSync(input)) throw new Error(`Input not found: ${input}`);
-  const sourceDate = values['source-date'] ?? statSync(input).mtime.toISOString().slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(sourceDate)) throw new Error(`--source-date must be YYYY-MM-DD, got ${sourceDate}`);
-  return { input, out: resolve(values.out), perBand, sourceDate, sourceDateGiven: values['source-date'] !== undefined };
+  return { input, out: resolve(values.out), perBand, sourceDate };
 }
 
 /** Streams the data lines of the CSV (after checking the header) to `onLine`. */
@@ -122,9 +131,16 @@ async function main(): Promise<void> {
 
   const scan = new DuplicateScan();
   await readLines(opts.input, 'pass 1/2', (line) => scan.add(line));
+  if (scan.malformed > 0) {
+    throw new Error(
+      `${fmt(scan.malformed)} malformed row(s), the first at data row ${fmt(scan.firstMalformedRow ?? 0)} ` +
+        `(file line ${fmt((scan.firstMalformedRow ?? 0) + 1)}). The input looks damaged; nothing was written.`,
+    );
+  }
   const collector = new Collector(scan.repeated, opts.perBand);
   await readLines(opts.input, 'pass 2/2', (line) => collector.add(line));
   const { stats, bands } = collector.finish();
+  if (stats.rejected.fieldCount + stats.rejected.badField > 0) throw new Error('Malformed rows in pass 2 but not in pass 1: the input changed while reading.');
 
   const { manifest, files } = buildOutputs(bands, {
     source: basename(opts.input),
@@ -183,7 +199,7 @@ async function main(): Promise<void> {
     .join(', ');
   console.log(`\nTotal ${fmt(manifest.total)} puzzles. Top themes: ${topThemes}`);
   console.log(`\nWrote ${files.length} files, ${fmt(bytes)} bytes, to ${relative(process.cwd(), opts.out) || '.'}`);
-  console.log(`sourceDate ${opts.sourceDate}${opts.sourceDateGiven ? '' : " (the input file's modification time)"}`);
+  console.log(`sourceDate ${opts.sourceDate}`);
 }
 
 main().catch((err: unknown) => {

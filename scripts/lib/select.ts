@@ -4,6 +4,7 @@
  */
 
 import type { PuzzleRow } from '../../src/puzzles/types.ts';
+import { shareCap } from './motif.ts';
 
 export interface Candidate {
   id: string;
@@ -14,14 +15,25 @@ export interface Candidate {
   row: PuzzleRow;
 }
 
+/** Motifs that share one cap, such as every mate motif. */
+export interface MotifGroup {
+  motifs: ReadonlySet<string>;
+  /** Together they may not exceed this share of the band (percent, see shareCap). */
+  capPercent: number;
+}
+
 export interface SelectOptions {
   /** Most puzzles a band may hold. */
   perBand: number;
-  /** No primary motif may exceed this share of the band (percent, rounded down, at least 1 puzzle). */
+  /** No primary motif may exceed this share of the band (percent, see shareCap). */
   capPercent: number;
-  /** Each core motif gets its best puzzles up to this share of the band first (percent, rounded down). */
-  floorPercent: number;
-  coreMotifs: readonly string[];
+  /** A shared cap on top of the per-motif one. */
+  group?: MotifGroup;
+  /**
+   * Floors, applied first, in this order: each motif gets its best puzzles up
+   * to this share of the band (percent, rounded down), within the caps.
+   */
+  floors: readonly (readonly [motif: string, percent: number])[];
 }
 
 /** Code-unit order, so the result never depends on the locale. */
@@ -43,9 +55,6 @@ export function percentOf(n: number, percent: number): number {
   return Math.floor((n * percent) / 100);
 }
 
-export function motifCap(size: number, capPercent: number): number {
-  return Math.max(1, percentOf(size, capPercent));
-}
 
 /**
  * The best `limit` candidates offered so far, best first. Which candidates it
@@ -81,16 +90,28 @@ export class Shortlist {
 }
 
 /**
- * The largest band size S <= perBand that the motif cap allows: the sum over
- * motifs of min(available, cap(S)) must reach S. `available` holds the
- * candidate count of each motif.
+ * The largest band size S <= perBand that the caps allow. Each motif can give
+ * min(available, cap(S)) puzzles, and the group's motifs together at most
+ * groupCap(S); those must add up to S. `available` maps each motif to its
+ * candidate count.
  */
-export function targetSize(available: readonly number[], perBand: number, capPercent: number): number {
-  const candidates = available.reduce((sum, n) => sum + n, 0);
+export function targetSize(
+  available: ReadonlyMap<string, number>,
+  perBand: number,
+  capPercent: number,
+  group?: MotifGroup,
+): number {
+  const candidates = [...available.values()].reduce((sum, n) => sum + n, 0);
   for (let size = Math.min(perBand, candidates); size > 0; size--) {
-    const cap = motifCap(size, capPercent);
+    const cap = shareCap(size, capPercent);
     let total = 0;
-    for (const n of available) total += Math.min(n, cap);
+    let grouped = 0;
+    for (const [motif, n] of available) {
+      if (group?.motifs.has(motif)) grouped += Math.min(n, cap);
+      else total += Math.min(n, cap);
+    }
+    if (group) total += Math.min(grouped, shareCap(size, group.capPercent));
+    else total += grouped;
     if (total >= size) return size;
   }
   return 0;
@@ -98,34 +119,41 @@ export function targetSize(available: readonly number[], perBand: number, capPer
 
 /**
  * Selects one band from its candidates, grouped by primary motif. Only each
- * motif's best motifCap(perBand) candidates can ever be picked, so callers may
- * pass just those (see Shortlist). Returns the picks sorted by rating, then id.
+ * motif's best shareCap(perBand, capPercent) candidates can ever be picked, so
+ * callers may pass just those (see Shortlist). Returns the picks sorted by
+ * rating, then id.
  */
 export function selectBand(byMotif: ReadonlyMap<string, readonly Candidate[]>, options: SelectOptions): Candidate[] {
   const lists = new Map<string, Candidate[]>();
   for (const [motif, list] of byMotif) lists.set(motif, [...list].sort(compareQuality));
 
-  const size = targetSize([...lists.values()].map((l) => l.length), options.perBand, options.capPercent);
-  const cap = motifCap(size, options.capPercent);
-  const floor = Math.min(cap, percentOf(size, options.floorPercent));
+  const available = new Map([...lists].map(([motif, list]) => [motif, list.length]));
+  const { group } = options;
+  const size = targetSize(available, options.perBand, options.capPercent, group);
+  const cap = shareCap(size, options.capPercent);
+  const groupCap = group ? shareCap(size, group.capPercent) : Infinity;
 
   const picked = new Set<Candidate>();
   const perMotif = new Map<string, number>();
+  let grouped = 0;
   const take = (c: Candidate): void => {
     if (picked.size >= size || picked.has(c)) return;
     const n = perMotif.get(c.motif) ?? 0;
     if (n >= cap) return;
+    const inGroup = group?.motifs.has(c.motif) ?? false;
+    if (inGroup && grouped >= groupCap) return;
     picked.add(c);
     perMotif.set(c.motif, n + 1);
+    if (inGroup) grouped++;
   };
 
-  // 1. Floors: each core motif's best puzzles.
-  for (const motif of options.coreMotifs) {
-    for (const c of (lists.get(motif) ?? []).slice(0, floor)) take(c);
+  // 1. Floors: each listed motif's best puzzles.
+  for (const [motif, percent] of options.floors) {
+    for (const c of (lists.get(motif) ?? []).slice(0, Math.min(cap, percentOf(size, percent)))) take(c);
   }
 
-  // 2. Fill by quality, skipping motifs that reached the cap. This reaches
-  // `size`: targetSize made sure the motifs hold enough puzzles under the cap.
+  // 2. Fill by quality, skipping motifs at their cap and the group at its cap.
+  // This reaches `size`: targetSize made sure the caps leave enough puzzles.
   for (const c of [...lists.values()].flat().sort(compareQuality)) {
     if (picked.size >= size) break;
     take(c);

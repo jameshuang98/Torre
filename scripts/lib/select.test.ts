@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  Shortlist,
-  compareOutput,
-  compareQuality,
-  motifCap,
-  selectBand,
-  targetSize,
-  type Candidate,
-  type SelectOptions,
-} from './select.ts';
+import { shareCap } from './motif.ts';
+import { Shortlist, compareOutput, compareQuality, selectBand, targetSize, type Candidate, type SelectOptions } from './select.ts';
 
 function candidate(id: string, motif: string, popularity: number, plays = 1000, rating = 1000): Candidate {
   return {
@@ -70,27 +62,41 @@ describe('Shortlist', () => {
   });
 });
 
+/** Motif counts named m0, m1, ... */
+const counts = (...ns: number[]) => new Map(ns.map((n, i) => [`m${i}`, n]));
+
 describe('targetSize', () => {
   it('is the largest size the motif cap allows', () => {
-    expect(targetSize([10, 10, 10, 10, 10], 100, 20)).toBe(50);
-    expect(targetSize([100], 10, 20)).toBe(1);
-    expect(targetSize([], 10, 20)).toBe(0);
-    expect(targetSize(Array(20).fill(1000), 2500, 20)).toBe(2500);
+    expect(targetSize(counts(10, 10, 10, 10, 10), 100, 20)).toBe(50);
+    expect(targetSize(counts(100), 10, 20)).toBe(1);
+    expect(targetSize(counts(), 10, 20)).toBe(0);
+    expect(targetSize(counts(...Array<number>(20).fill(1000)), 2500, 20)).toBe(2500);
+  });
+
+  it('also respects a group cap', () => {
+    // m0..m2 (40 each) share a 30% cap; m3..m7 hold 12 each, 60 in all.
+    // Size 85: the group gives 25 (30% of 85), 25 + 60 = 85. Size 86..100: the
+    // group gives 25..30 and the others still 60, short of the size.
+    const available = counts(40, 40, 40, 12, 12, 12, 12, 12);
+    const group = { motifs: new Set(['m0', 'm1', 'm2']), capPercent: 30 };
+    expect(targetSize(available, 100, 20, group)).toBe(85);
+    // Without the group cap, the three give 20 each at size 100: 60 + 60 >= 100.
+    expect(targetSize(available, 100, 20)).toBe(100);
   });
 
   it('never searches past the candidates it has', () => {
     // Counting down from a billion would hang; it starts at the 25 candidates.
-    expect(targetSize([5, 5, 5, 5, 5], 1e9, 20)).toBe(25);
+    expect(targetSize(counts(5, 5, 5, 5, 5), 1e9, 20)).toBe(25);
   });
 
   it('caps at a share of the band, at least one puzzle', () => {
-    expect(motifCap(2500, 20)).toBe(500);
-    expect(motifCap(3, 20)).toBe(1);
+    expect(shareCap(2500, 20)).toBe(500);
+    expect(shareCap(3, 20)).toBe(1);
   });
 });
 
 describe('selectBand', () => {
-  const options: SelectOptions = { perBand: 100, capPercent: 20, floorPercent: 5, coreMotifs: ['skewer'] };
+  const options: SelectOptions = { perBand: 100, capPercent: 20, floors: [['skewer', 5]] };
 
   // Six motifs of 40 candidates. Skewers are the least popular of all.
   const motifs = ['fork', 'pin', 'mateIn1', 'mateIn2', 'other', 'skewer'];
@@ -125,7 +131,32 @@ describe('selectBand', () => {
   it('shrinks a band that is short on variety instead of breaking the cap', () => {
     const lopsided = [...pool.filter((c) => c.motif === 'fork'), ...pool.filter((c) => c.motif === 'pin').slice(0, 3)];
     // Every size from 3 up would need a third motif to stay under the cap; two motifs allow 2.
-    expect(selectBand(group(lopsided), { ...options, coreMotifs: [] })).toHaveLength(2);
+    expect(selectBand(group(lopsided), { ...options, floors: [] })).toHaveLength(2);
+  });
+
+  it('keeps a group of motifs under its shared cap, and gives the slots to the rest', () => {
+    const mates = { motifs: new Set(['mateIn1', 'mateIn2']), capPercent: 30 };
+    // Mates are the most popular here, so without the group cap they take 20 + 20.
+    const popularMates = pool.map((c) => (c.motif.startsWith('mate') ? { ...c, popularity: 100, plays: 99999 } : c));
+    const without = selectBand(group(popularMates), options);
+    expect(without.filter((c) => c.motif.startsWith('mate'))).toHaveLength(40);
+    const withCap = selectBand(group(popularMates), { ...options, group: mates });
+    expect(withCap).toHaveLength(100);
+    expect(withCap.filter((c) => c.motif.startsWith('mate'))).toHaveLength(30);
+    // The 10 freed slots go to the best of the rest, up to their own cap.
+    expect(withCap.filter((c) => !c.motif.startsWith('mate'))).toHaveLength(70);
+  });
+
+  it('applies floors in order, and the group cap to them too', () => {
+    const mates = { motifs: new Set(['mateIn1', 'mateIn2']), capPercent: 30 };
+    const floors = [['mateIn1', 25], ['mateIn2', 25], ['skewer', 5]] as const;
+    const picked = selectBand(group(pool), { ...options, group: mates, floors });
+    const count = (m: string) => picked.filter((c) => c.motif === m).length;
+    expect(picked).toHaveLength(100);
+    expect(count('mateIn1')).toBe(20); // Its floor of 25, cut to the motif cap of 20.
+    expect(count('mateIn2')).toBe(10); // The group cap of 30 leaves 10 for its floor, and none for the fill.
+    // fork, pin and other fill to their cap (60); the last 10 slots can only go to skewers.
+    expect(count('skewer')).toBe(10);
   });
 
   it('gives the same rows, sorted by rating then id, whatever the input order', () => {
