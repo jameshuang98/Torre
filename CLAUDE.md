@@ -9,6 +9,7 @@ Torre is a personal chess trainer for an ~800–1200 rated player. It has two pa
 
 ## Working agreements
 - Build one roadmap phase at a time. After each step, have a subagent code-review it and apply verified fixes before moving on.
+- Solo project: don't open PRs unless asked. Commit small fixes to main. Do bigger work on a branch, and merge it with `--no-ff` once `npm run check` passes.
 - Keep `src/chess/` free of page code. Pages compose `useChessGame` / `useMoveInput` / `Board`.
 - The same goes for `src/puzzles/`. Pages compose `usePuzzleSession`, the loader and the store, and Ascent should reuse them rather than fork them.
 - `public/puzzles/` is generated: never edit it by hand. Rebuild it, then run `npm run puzzles:verify` and `npm run check`. `npm test` replays only a sample.
