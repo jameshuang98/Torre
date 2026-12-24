@@ -13,6 +13,13 @@ export type Feedback =
 
 export const OPPONENT_DELAY_MS = 600;
 
+interface LineSessionOptions {
+  /** What it starts in. */
+  mode?: Mode;
+  /** Other right moves in place of the line's last one, which is yours (an opening review can have several). */
+  alternatives?: readonly LineMove[];
+}
+
 /**
  * State for studying or practicing one line, separate from the board UI so it
  * can be tested on its own.
@@ -22,17 +29,14 @@ export const OPPONENT_DELAY_MS = 600;
  * find yours. A note is shown only after you play its move, so it can't give
  * the answer away.
  *
- * Use a fresh instance (a React `key`) per line. It starts in `initialMode`.
+ * Use a fresh instance (a React `key`) per line.
  */
-export function useLineSession(
-  line: ParsedLine,
-  you: Color,
-  initialMode: Mode = 'study',
-  opponentDelayMs = OPPONENT_DELAY_MS,
-) {
-  const moves = line.moves;
+export function useLineSession(line: ParsedLine, you: Color, { mode: initialMode = 'study', alternatives = [] }: LineSessionOptions = {}) {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [cursor, setCursor] = useState(0);
+  /** The right move that stands in for the line's last one. */
+  const [lastMove, setLastMove] = useState<LineMove | null>(null);
+  const moves = lastMove ? [...line.moves.slice(0, -1), lastMove] : line.moves;
   const [misses, setMisses] = useState<ReadonlySet<number>>(() => new Set());
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [hint, setHint] = useState(false);
@@ -49,9 +53,9 @@ export function useLineSession(
   useEffect(() => {
     if (!practicing || !next || next.color === you) return;
     const from = next.ply - 1;
-    const timer = setTimeout(() => setCursor((c) => (c === from ? c + 1 : c)), opponentDelayMs);
+    const timer = setTimeout(() => setCursor((c) => (c === from ? c + 1 : c)), OPPONENT_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [practicing, next, you, opponentDelayMs]);
+  }, [practicing, next, you]);
 
   const advanceFrom = (ply: number) => setCursor((c) => (c === ply - 1 ? c + 1 : c));
   const miss = (ply: number) => setMisses((prev) => new Set(prev).add(ply));
@@ -64,6 +68,7 @@ export function useLineSession(
   const startPractice = () => {
     setMode('practice');
     setCursor(0);
+    setLastMove(null);
     setMisses(new Set());
     setFeedback(null);
     setHint(false);
@@ -75,13 +80,16 @@ export function useLineSession(
     setHint(false);
   };
 
-  /** Your move in practice. Returns true if it was the line's move. Illegal moves are ignored. */
+  /** Your move in practice. Returns true if it was a right move. Illegal moves are ignored. */
   const playMove = (move: MoveInput): boolean => {
     if (!yourTurn || !next) return false;
     if (!tryMove(new Chess(fen), move)) return false;
-    const correct =
-      move.from === next.from && move.to === next.to && (move.promotion ?? null) === (next.promotion ?? null);
-    if (correct) {
+    const right = next === moves.at(-1) ? [next, ...alternatives] : [next];
+    const played = right.find(
+      (m) => move.from === m.from && move.to === m.to && (move.promotion ?? null) === (m.promotion ?? null),
+    );
+    if (played) {
+      if (played !== next) setLastMove(played);
       setHint(false);
       setFeedback({ kind: 'correct', ply: next.ply });
       advanceFrom(next.ply);
@@ -105,6 +113,11 @@ export function useLineSession(
     setHint(false);
     setFeedback({ kind: 'shown', ply: next.ply });
     advanceFrom(next.ply);
+  };
+
+  /** After the end: puts another of the right moves on the board in place of yours. */
+  const showInstead = (move: LineMove) => {
+    if (finished) setLastMove(move);
   };
 
   let note: Annotation | undefined;
@@ -133,6 +146,7 @@ export function useLineSession(
     playMove,
     showHint,
     showMove,
+    showInstead,
   };
 }
 

@@ -113,6 +113,53 @@ describe('useLineSession: practice', () => {
   });
 });
 
+describe('useLineSession: more than one right move', () => {
+  // Your move after 1. e4 c6, as an opening review asks it.
+  const moveAfter = (san: string) => {
+    const { moves } = parseLine({ headers: {}, movetext: `1. e4 c6 2. ${san} { About ${san}. } *` });
+    return { ...moves[2]!, ply: 2 };
+  };
+  const { moves } = parseLine({ headers: {}, movetext: '1. e4 c6 *' });
+  const [d4, c4, nc3] = [moveAfter('d4'), moveAfter('c4'), moveAfter('Nc3')];
+  const line = { headers: {}, startFen: moves[1]!.fenBefore, moves: [{ ...moves[1]!, ply: 1 }, d4], skippedVariations: 0 };
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const start = () => {
+    const hook = renderHook(() => useLineSession(line, 'w', { mode: 'practice', alternatives: [c4, nc3] }));
+    act(() => vi.advanceTimersByTime(OPPONENT_DELAY_MS));
+    return hook.result;
+  };
+
+  it('starts in practice, and takes any of them', () => {
+    const result = start();
+    let accepted = false;
+    act(() => void (accepted = result.current.playMove({ from: 'c2', to: 'c4' })));
+    expect(accepted).toBe(true);
+    expect(result.current).toMatchObject({ finished: true, fen: c4.fenAfter, last: { san: 'c4' }, note: { text: 'About c4.' } });
+    expect(result.current.score).toEqual({ firstTry: 1, total: 1 });
+  });
+
+  it('still turns down a move that’s none of them', () => {
+    const result = start();
+    let accepted = true;
+    act(() => void (accepted = result.current.playMove({ from: 'g1', to: 'f3' })));
+    expect(accepted).toBe(false);
+    expect(result.current).toMatchObject({ finished: false, feedback: { kind: 'wrong', square: 'f3' } });
+  });
+
+  it('shows the others once it’s over, and yours again', () => {
+    const result = start();
+    act(() => result.current.showInstead(nc3)); // not while it's still a question
+    expect(result.current).toMatchObject({ finished: false, next: { san: 'd4' } });
+    act(() => void result.current.playMove({ from: 'c2', to: 'c4' }));
+    act(() => result.current.showInstead(nc3));
+    expect(result.current).toMatchObject({ finished: true, fen: nc3.fenAfter, note: { text: 'About Nc3.' } });
+    act(() => result.current.showInstead(c4));
+    expect(result.current.fen).toBe(c4.fenAfter);
+  });
+});
+
 describe('useLineSession: study', () => {
   it('steps freely and shows every note', () => {
     const { result } = renderHook(() => useLineSession(WHITE_LINE, 'w'));

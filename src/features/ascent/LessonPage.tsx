@@ -78,7 +78,7 @@ interface StepBoardProps {
 /** One step on the board. Give it a `key` per step. */
 function StepBoard({ step, label, autoFocus, skip, onward }: StepBoardProps) {
   const { line, you } = step;
-  const session = useLineSession(line, you, 'practice');
+  const session = useLineSession(line, you, { mode: 'practice' });
   const boardRef = useRef<HTMLElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   useArrivalFocus(autoFocus, headingRef, boardRef);
