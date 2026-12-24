@@ -32,5 +32,4 @@ Each file has an H1, one paragraph, then four H2s in this order: `Sub-features`,
 - [Opening library](./library.md): search, filters, studying lines and the saved repertoire. Journey: `library`.
 - [Practice mode](./practice.md): playing a line from memory with hints. Journey: `practice`.
 - [Puzzle trainer](./puzzles.md): rated puzzles, rating, solutions and filters. Journey: `puzzles`.
-
-Ascent (`/ascent`) is a placeholder until Phase 3 in `ROADMAP.md`. Add a file and a journey when its floors exist.
+- [Ascent](./ascent.md): the tower, lessons, gates, the Daily Quest and the System pop-ups. Journey: `ascent`.

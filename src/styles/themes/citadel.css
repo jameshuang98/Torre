@@ -70,7 +70,7 @@
 
 /* ---------- Type ---------- */
 
-[data-theme='citadel'] :is(h1, .card__title, .library__group-title, .guide__title, .wordmark) {
+[data-theme='citadel'] :is(h1, .card__title, .floor-card__name, .lesson__title, .gate-card__title, .library__group-title, .guide__title, .wordmark) {
   font-weight: 600;
   letter-spacing: 0.04em;
 }

@@ -5,7 +5,7 @@
 //   node .claude/skills/verify-torre/drive.mjs <journey> [<journey> ...]
 //   node .claude/skills/verify-torre/drive.mjs all
 //
-// <journey> is a name in journeys/ (board, library, practice, puzzles) or a path to an .mjs file.
+// <journey> is a name in journeys/ (ascent, board, library, practice, puzzles) or a path to an .mjs file.
 // It needs no packages: Node's own WebSocket talks to the browser over the DevTools protocol.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -151,7 +151,10 @@ async function createDriver(cdp, outDir, print) {
     }
   });
   for (const domain of ['Page', 'Runtime', 'Network', 'DOM', 'Accessibility']) await cdp.send(`${domain}.enable`);
-  await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 1000, deviceScaleFactor: 1, mobile: false });
+  // Phone widths act like a phone: scrollbars lie over the page instead of taking width from it.
+  const resize = (width, height) =>
+    cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 600 });
+  await resize(1280, 1000);
 
   /** Runs a function in the page. Read with this; never change app state with it. */
   const read = async (fn, ...args) => {
@@ -248,6 +251,11 @@ async function createDriver(cdp, outDir, print) {
       await cdp.send('Page.reload');
       await until('the reload', () => read(() => !window.__beforeReload && document.readyState === 'complete'));
       await ready();
+    },
+    /** Sets the viewport, e.g. 375 by 812 for a phone. It starts at 1280 by 1000. */
+    async resize(width, height) {
+      note(`do   resize to ${width}x${height}`);
+      await resize(width, height);
     },
     async click(role, name) {
       note(`do   click ${role} "${name}"`);

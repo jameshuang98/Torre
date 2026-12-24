@@ -29,7 +29,7 @@ function SystemWindow({ notice }: { notice: Notice }) {
           {notice.kind === 'rank' ? `You are now rank ${notice.rank}` : 'Daily Quest complete'}
         </p>
         <p className="system__detail">
-          {notice.kind === 'rank' ? 'Your puzzle rating earned it.' : `${QUEST_PUZZLES} puzzles and a floor, done today.`}
+          {notice.kind === 'rank' ? 'Your puzzle rating sets it.' : `${QUEST_PUZZLES} puzzles and a floor attempt, done today.`}
         </p>
       </div>
       <button type="button" className="btn btn--small" aria-describedby={titleId} onClick={() => dismissNotice(notice)}>

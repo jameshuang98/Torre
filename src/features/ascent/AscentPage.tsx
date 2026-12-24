@@ -169,6 +169,7 @@ function Preview({ step }: { step: LessonStep }) {
     <div className="floor-card__board" inert>
       <Board
         id="preview"
+        showNotation={false}
         fen={last?.fenAfter ?? step.line.startFen}
         orientation={step.you === 'w' ? 'white' : 'black'}
         arrows={last?.note ? noteArrows(last.note) : []}
