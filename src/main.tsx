@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import App from './App';
 import { applyTheme, readTheme } from './theme/theme';
+import '@fontsource/cinzel/latin-600.css';
 import './styles/global.css';
+import './styles/themes/citadel.css';
 
 applyTheme(readTheme());
 
