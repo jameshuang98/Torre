@@ -14,6 +14,7 @@ import {
   type GateRun,
   type RunState,
 } from '../../ascent/store';
+import { Pips } from '../../components/Pips';
 import type { PuzzleLine } from '../../puzzles/line';
 import { puzzleLoader, type PuzzleLoader } from '../../puzzles/loader';
 import { nextPuzzle } from '../../puzzles/next';
@@ -23,7 +24,6 @@ import { getPuzzleProgress, usePuzzleProgress, type Attempt } from '../../puzzle
 import { PuzzlePlaceholder, type PlaceholderStatus } from '../puzzles/PuzzlePlaceholder';
 import { PuzzleTrainer } from '../puzzles/PuzzleTrainer';
 import { FloorHeader, FloorPage } from './FloorPage';
-import { CheckIcon, CrossIcon } from './icons';
 
 /** A floor's gate: its puzzles, one after another, with only a few misses allowed. */
 export default function GatePage({ loader = puzzleLoader }: { loader?: PuzzleLoader }) {
@@ -194,20 +194,10 @@ function missesText({ missesLeft }: RunState): string {
 /** A pip per puzzle, and the misses left. */
 function GateScore({ run, onBoard }: { run: GateRun; onBoard: boolean }) {
   const state = runState(run);
-  const done = run.results.length;
-  const label = `${done} of ${state.total} done: ${state.solved} solved, ${state.misses} missed`;
+  const label = `${run.results.length} of ${state.total} done: ${state.solved} solved, ${state.misses} missed`;
   return (
     <div className="gate-score">
-      <div className="pips" role="img" aria-label={label}>
-        {Array.from({ length: state.total }, (_, i) => {
-          const kind = i < done ? (run.results[i] ? 'solved' : 'missed') : i === done && onBoard ? 'current' : 'ahead';
-          return (
-            <span key={i} className={`pip pip--${kind}`}>
-              {kind === 'solved' ? <CheckIcon /> : kind === 'missed' ? <CrossIcon /> : null}
-            </span>
-          );
-        })}
-      </div>
+      <Pips results={run.results} total={state.total} current={onBoard} label={label} />
       <span className="gate-score__misses">{state.status === 'passed' ? 'Passed' : state.status === 'failed' ? 'Failed' : missesText(state)}</span>
     </div>
   );

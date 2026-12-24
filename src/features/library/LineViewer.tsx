@@ -5,21 +5,15 @@ import { MoveList, type MoveListItem } from '../../components/MoveList';
 import { NavControls } from '../../components/NavControls';
 import { PromotionPicker } from '../../components/PromotionPicker';
 import { checkedKingSquare, colorName, type Color } from '../../chess/game';
-import type { LineMove } from '../../chess/pgn';
+import { moveLabel } from '../../chess/pgn';
 import { buildSquareStyles, MARK, noteArrows, noteMarks, type SquareMark } from '../../chess/squareStyles';
 import { useMoveInput } from '../../chess/useMoveInput';
 import { isPracticable, type Opening, type OpeningLine } from '../../openings/model';
 import { useLineSession, type LineSession } from '../../openings/useLineSession';
 
-const HINT_RING = 'rgba(212, 162, 76, 0.95)';
-
 interface LineViewerProps {
   opening: Opening;
   line: OpeningLine;
-}
-
-export function moveLabel(move: LineMove): string {
-  return `${move.moveNumber}${move.color === 'w' ? '.' : '...'} ${move.san}${move.glyph ?? ''}`;
 }
 
 /**
@@ -42,7 +36,7 @@ export function LineViewer({ opening, line }: LineViewerProps) {
   if (last) marks.push({ square: last.from, layer: MARK.lastMove }, { square: last.to, layer: MARK.lastMove });
   if (checkSquare) marks.push({ square: checkSquare, layer: MARK.check });
   if (showNoteMarks) marks.push(...noteMarks(note));
-  if (session.hint && next) marks.push({ square: next.from, ring: HINT_RING });
+  if (session.hint && next) marks.push({ square: next.from, ring: MARK.hintRing });
   if (session.feedback?.kind === 'wrong') marks.push({ square: session.feedback.square, layer: MARK.wrong });
   marks.push(...input.marks);
 

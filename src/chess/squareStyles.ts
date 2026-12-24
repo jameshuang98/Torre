@@ -22,6 +22,8 @@ export const MARK = {
   lastMove: tint('rgba(212, 162, 76, 0.42)'),
   selected: tint('rgba(212, 162, 76, 0.62)'),
   wrong: tint('var(--mark-wrong)'),
+  /** A ring, not a layer: the piece a hint points at. */
+  hintRing: 'rgba(212, 162, 76, 0.95)',
   legalDot: 'radial-gradient(circle, var(--mark-legal) 18%, transparent 19%)',
   legalCapture: 'radial-gradient(circle, transparent 60%, var(--mark-legal) 61%)',
   check: 'radial-gradient(circle, rgba(235, 64, 52, 0.95) 0%, rgba(235, 64, 52, 0.5) 38%, transparent 72%)',

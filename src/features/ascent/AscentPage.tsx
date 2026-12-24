@@ -6,12 +6,13 @@ import { skillLevel } from '../../ascent/skills';
 import { asIfLeft, currentFloor, isLocked, runState, useAscentProgress, type AscentProgress } from '../../ascent/store';
 import { buildSquareStyles, MARK, noteArrows, noteMarks } from '../../chess/squareStyles';
 import { Board } from '../../components/Board';
+import { CheckIcon, CrownIcon, LockIcon } from '../../components/icons';
+import { Meter } from '../../components/Meter';
 import { nextRank, rankFor } from '../../puzzles/ranks';
 import { displayRating, isProvisional, puzzlesUntilSettled } from '../../puzzles/rating';
 import { usePuzzleProgress, type PuzzleProgress } from '../../puzzles/store';
 import { RankBadge, RatingValue } from '../puzzles/PuzzleStats';
 import { unlockText } from './FloorPage';
-import { CheckIcon, CrownIcon, LockIcon } from './icons';
 import { lessonFor, type LessonStep } from './lessons';
 
 type FloorStatus = 'cleared' | 'open' | 'locked';
@@ -256,14 +257,5 @@ function StatRow({ name, value, children }: { name: string; value: number; child
       <span className="stat-row__value">{children}</span>
       <Meter value={value} />
     </div>
-  );
-}
-
-/** A bar filled from 0 to 1. The numbers are always written next to it. */
-function Meter({ value }: { value: number }) {
-  return (
-    <span className="meter" aria-hidden="true">
-      <span className="meter__fill" style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} />
-    </span>
   );
 }
