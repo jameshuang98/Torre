@@ -2,7 +2,13 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import App from './App';
+import { applyTheme, readTheme } from './theme/theme';
+import '@fontsource/cinzel/latin-600.css';
+import '@fontsource/eb-garamond/latin-400.css';
 import './styles/global.css';
+import './styles/themes/citadel.css';
+
+applyTheme(readTheme());
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element in index.html');

@@ -7,6 +7,12 @@
     <meta name="theme-color" content="#121316" />
     <meta name="description" content="Torre: climb the tower, learn the openings." />
     <title>Torre</title>
+    <!-- Sets a saved theme before the first paint. Same key as src/theme/theme.ts. -->
+    <script>
+      try {
+        if (localStorage.getItem('torre:theme:v1') === 'citadel') document.documentElement.dataset.theme = 'citadel';
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

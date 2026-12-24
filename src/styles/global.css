@@ -16,6 +16,18 @@
 
   --sq-light: #e9dcc5;
   --sq-dark: #a88a6a;
+  --mark-legal: rgba(18, 19, 22, 0.32);
+  --mark-wrong: rgba(214, 69, 65, 0.55);
+  --board-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --overlay: rgba(10, 10, 12, 0.55);
+  --piece-ink: #1b1b1b;
+
+  --rank-e: #9a9a94;
+  --rank-d: #8fbf7a;
+  --rank-c: var(--info);
+  --rank-b: #b48ae0;
+  --rank-a: var(--accent);
+  --rank-s: #ef7a5a;
 
   --radius: 10px;
   --radius-small: 6px;
@@ -139,6 +151,11 @@ a {
 .topnav__link.active {
   color: var(--accent);
   background: var(--surface-2);
+}
+
+.theme-toggle {
+  margin-left: auto;
+  white-space: nowrap;
 }
 
 .main {
@@ -334,7 +351,7 @@ a {
   aspect-ratio: 1;
   border-radius: var(--radius-small);
   overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--board-shadow);
 }
 
 /* Inline SVGs leave line space below the bottom row, so focusing a piece there scrolls the board. */
@@ -348,7 +365,7 @@ a {
   z-index: 5;
   display: grid;
   place-items: center;
-  background: rgba(10, 10, 12, 0.55);
+  background: var(--overlay);
 }
 
 .promotion {
@@ -380,7 +397,7 @@ a {
   border-radius: var(--radius-small);
   border: 1px solid var(--border);
   background: var(--sq-light);
-  color: #1b1b1b;
+  color: var(--piece-ink);
   cursor: pointer;
 }
 
@@ -896,6 +913,16 @@ a {
 
 /* ---------- Small screens ---------- */
 
+@media (max-width: 720px) {
+  .theme-toggle {
+    padding: 0.45rem;
+  }
+
+  .theme-toggle__label {
+    display: none;
+  }
+}
+
 @media (max-width: 600px) {
   .topbar {
     gap: 1rem;
@@ -981,28 +1008,28 @@ a {
 }
 
 .rank-badge--E {
-  color: #9a9a94;
+  color: var(--rank-e);
 }
 
 .rank-badge--D {
-  color: #8fbf7a;
+  color: var(--rank-d);
 }
 
 .rank-badge--C {
-  color: var(--info);
+  color: var(--rank-c);
 }
 
 .rank-badge--B {
-  color: #b48ae0;
+  color: var(--rank-b);
 }
 
 .rank-badge--A {
-  color: var(--accent);
+  color: var(--rank-a);
 }
 
 .rank-badge--S {
-  color: #ef7a5a;
-  box-shadow: 0 0 14px color-mix(in srgb, #ef7a5a 45%, transparent);
+  color: var(--rank-s);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--rank-s) 45%, transparent);
 }
 
 .recent-results {
@@ -1157,6 +1184,32 @@ a {
 
   .topnav__link {
     padding: 0.4rem 0.45rem;
+  }
+}
+
+/* Just above and well below that width, the theme toggle fits only with tighter gaps. */
+@media (min-width: 421px) and (max-width: 460px) {
+  .topbar {
+    gap: 0.5rem;
+  }
+
+  .topnav__link {
+    padding: 0.4rem 0.35rem;
+  }
+}
+
+@media (max-width: 374px) {
+  .topbar {
+    gap: 0.35rem;
+    padding: 0.6rem 0.5rem;
+  }
+
+  .topnav {
+    gap: 0;
+  }
+
+  .topnav__link {
+    padding: 0.4rem 0.3rem;
   }
 }
 
