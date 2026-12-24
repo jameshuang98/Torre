@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 import { StrictMode } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
+import { floorAt } from '../../ascent/floors';
 import {
   getAscentProgress,
   openPuzzle,
@@ -10,10 +11,11 @@ import {
   settlePuzzle,
   startRun,
   STORAGE_KEY,
+  type AscentProgress,
 } from '../../ascent/store';
 import sample from '../../puzzles/fixtures/sample-puzzles.json';
 import { parseUci } from '../../puzzles/line';
-import { createPuzzleLoader } from '../../puzzles/loader';
+import { createPuzzleLoader, type PuzzleLoader } from '../../puzzles/loader';
 import { getPuzzleProgress, recordAttempt, resetPuzzleProgressCache } from '../../puzzles/store';
 import type { PuzzleBandFile, PuzzleRow } from '../../puzzles/types';
 import AscentPage from './AscentPage';
@@ -22,25 +24,29 @@ import LessonPage from './LessonPage';
 import { lessonFor } from './lessons';
 import { SystemNotices } from './SystemNotices';
 
-/** The fixture puzzles, as if they were all rated 650 with a hanging piece: floor 1 deals them. */
-const rows = (sample as PuzzleBandFile).rows.map(
-  ([id, fen, moves, , popularity, plays, , tags]): PuzzleRow => [id, fen, moves, 650, popularity, plays, 'hangingPiece', tags],
-);
-const FILES: Record<string, unknown> = {
-  'index.json': {
-    version: 1,
-    total: rows.length,
-    bands: [{ min: 600, max: 700, file: 'all.json', count: rows.length }],
-    themes: { hangingPiece: rows.length },
-  },
-  'all.json': { version: 1, min: 600, max: 700, rows },
-};
+/** The fixture puzzles, as if they were all rated `rating`, with these themes in turn. */
+const rowsFor = (rating: number, themes: readonly string[]) =>
+  (sample as PuzzleBandFile).rows.map(
+    ([id, fen, moves, , popularity, plays, , tags], i): PuzzleRow => [id, fen, moves, rating, popularity, plays, themes[i % themes.length]!, tags],
+  );
 const json = { headers: { 'content-type': 'application/json' } };
-const newLoader = () =>
-  createPuzzleLoader({ baseUrl: '/', fetch: async (url) => new Response(JSON.stringify(FILES[url.slice(1)]), json) });
+function loaderFor(rows: PuzzleRow[]): PuzzleLoader {
+  const files: Record<string, unknown> = {
+    'index.json': {
+      version: 1,
+      total: rows.length,
+      bands: [{ min: 600, max: 1800, file: 'all.json', count: rows.length }],
+      themes: Object.fromEntries(rows.map((row) => [row[6], 1])),
+    },
+    'all.json': { version: 1, min: 600, max: 1800, rows },
+  };
+  return createPuzzleLoader({ baseUrl: '/', fetch: async (url) => new Response(JSON.stringify(files[url.slice(1)]), json) });
+}
+/** What floor 1 deals. */
+const rows = rowsFor(650, ['hangingPiece']);
 
 /** Opens a page the way the app does, in StrictMode, whose extra mount must not cost anything. */
-function open(path: string) {
+function open(path: string, loader = loaderFor(rows)) {
   return render(
     <StrictMode>
       <MemoryRouter initialEntries={[path]}>
@@ -48,7 +54,7 @@ function open(path: string) {
         <Routes>
           <Route path="/ascent" element={<AscentPage />} />
           <Route path="/ascent/:floor" element={<LessonPage />} />
-          <Route path="/ascent/:floor/gate" element={<GatePage loader={newLoader()} />} />
+          <Route path="/ascent/:floor/gate" element={<GatePage loader={loader} />} />
           <Route path="/elsewhere" element={<p>Somewhere else</p>} />
         </Routes>
       </MemoryRouter>
@@ -72,6 +78,25 @@ const clear = (floor: number) => {
   startRun(floor);
   play('++++++++');
 };
+
+/** Another tab saved this. */
+function otherTab(change: Partial<AscentProgress>) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...getAscentProgress(), ...change }));
+  fireEvent(window, new StorageEvent('storage', { key: STORAGE_KEY }));
+}
+/** A loader that holds its puzzles back until you let go. */
+function slowLoader() {
+  const loader = loaderFor(rows);
+  let letGo = () => {};
+  const wait = new Promise<void>((resolve) => (letGo = resolve));
+  const slow: PuzzleLoader = { ...loader, range: (lo, hi) => wait.then(() => loader.range(lo, hi)) };
+  const arrive = () =>
+    act(async () => {
+      letGo();
+      await new Promise((r) => setTimeout(r, 50));
+    });
+  return { slow, arrive };
+}
 
 const square = (container: HTMLElement, name: string) => container.querySelector<HTMLElement>(`[data-square="${name}"]`)!;
 function move(container: HTMLElement, from: string, to: string) {
@@ -196,13 +221,76 @@ describe('the gate', () => {
     click('Start the puzzles');
     await yourTurn();
     const { id } = run()!.open!;
-    const otherTab = { ...getAscentProgress(), run: { floor: 1, results: [false], open: null } };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(otherTab));
-    fireEvent(window, new StorageEvent('storage', { key: STORAGE_KEY }));
+    otherTab({ run: { floor: 1, results: [false], open: null } });
     expect(screen.getByText(/opened in another tab/)).toBeTruthy();
     click('Hint');
     expect(run()!.results).toEqual([false]);
     expect(history().some((a) => a.id === id)).toBe(false); // the other tab rated it
+  });
+
+  it('costs nothing to leave while a puzzle is still loading', async () => {
+    const { slow, arrive } = slowLoader();
+    open('/ascent/1/gate', slow);
+    click('Start the puzzles');
+    fireEvent.click(link('Elsewhere')!);
+    await arrive();
+    expect(run()).toEqual({ floor: 1, results: [], open: null });
+    expect(history()).toHaveLength(0);
+  });
+
+  it('counts a trip to another site as leaving, when the browser’s Back brings the page back as it was', async () => {
+    open('/ascent/1/gate');
+    click('Start the puzzles');
+    await yourTurn();
+    const back = (persisted: boolean) => fireEvent(window, Object.assign(new Event('pageshow'), { persisted }));
+    back(false); // an ordinary load
+    expect(run()!.open).not.toBeNull();
+    back(true);
+    expect(run()).toEqual({ floor: 1, results: [false], open: null });
+    expect(screen.getByText('You left a puzzle on the board, so it counts as a miss.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Hint' })).toBeNull();
+  });
+
+  it('puts no puzzle on the board when another tab got there first', async () => {
+    const { slow, arrive } = slowLoader();
+    open('/ascent/1/gate', slow);
+    click('Start the puzzles');
+    const theirs = { id: 'theirs', puzzleRating: 650, themes: [], at: 1 };
+    otherTab({ run: { floor: 1, results: [], open: theirs } });
+    await arrive();
+    expect(screen.queryByRole('button', { name: 'Hint' })).toBeNull();
+    expect(run()!.open).toEqual(theirs);
+
+    click('Continue'); // you take over here, so theirs was left
+    await yourTurn();
+    expect(run()!.results).toEqual([false]);
+    expect(run()!.open!.id).not.toBe('theirs');
+  });
+
+  it('never deals a puzzle you’ve had lately', async () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0); // always the first one that will do
+    open('/ascent/1/gate');
+    click('Start the puzzles');
+    await missOne();
+    click('Next puzzle');
+    await waitFor(() => expect(run()!.open).not.toBeNull());
+    expect(run()!.open!.id).not.toBe(history()[0]!.id);
+    random.mockRestore();
+  });
+
+  it('deals the boss’s tactics in order, near the boss’s own rating', async () => {
+    const { deck, rating } = floorAt(10)!.gate;
+    expect(new Set(deck).size).toBe(5);
+    for (const [i, theme] of deck.entries()) {
+      otherTab({ cleared: Array<number>(9).fill(8), run: { floor: 10, results: Array<boolean>(i).fill(true), open: null } });
+      const loader = loaderFor(rowsFor(rating, deck));
+      const range = vi.spyOn(loader, 'range');
+      open('/ascent/10/gate', loader);
+      click('Continue');
+      await waitFor(() => expect(run()!.open?.themes).toEqual([theme]));
+      expect(range.mock.calls[0]).toEqual([rating - 100, rating + 100]);
+      cleanup();
+    }
   });
 });
 
@@ -217,6 +305,14 @@ describe('a locked floor', () => {
     clear(2);
     open(path);
     expect(screen.queryByText(/is locked/)).toBeNull();
+  });
+
+  it('is open once the last puzzle you left can’t change the result', () => {
+    startRun(1);
+    play('+++++++');
+    openPuzzle(1, 7, { id: 'last', puzzleRating: 650, themes: [] }); // 7 solved: a miss still passes
+    open('/ascent/2');
+    expect(screen.getByText(/^Step 1 of/)).toBeTruthy();
   });
 
   it('that doesn’t exist says so', () => {
@@ -321,6 +417,29 @@ describe('System pop-ups', () => {
     cleanup();
     render(<SystemNotices />);
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('stay when the rating dips again, and when the day is over', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 24, 23, 50), toFake: ['Date'] });
+    render(<SystemNotices />);
+    const one = (id: string, solved: boolean, puzzleRating: number) =>
+      act(() => void recordAttempt({ id, solved, puzzleRating, themes: [], ms: 1 }));
+    act(() => {
+      startRun(1);
+      play('---');
+    });
+    for (let i = 0; i < 30 && !screen.queryByText(/^You start at/); i++) one(`s${i}`, i % 2 === 0, 1000);
+    fireEvent.click(within(screen.getByText(/^You start at/).closest<HTMLElement>('.system__window')!).getByRole('button'));
+    for (let i = 0; i < 30 && !screen.queryByText(/^Rank up/); i++) one(`u${i}`, true, 1200);
+    const rankUp = screen.getByText(/^Rank up/).textContent!;
+    expect(screen.getByText('Daily Quest complete')).toBeTruthy();
+
+    for (let i = 0; i < 5; i++) one(`d${i}`, false, 700);
+    vi.setSystemTime(new Date(2026, 11, 25, 0, 10));
+    one('late', false, 700);
+    expect(screen.getByText(rankUp)).toBeTruthy();
+    expect(screen.getByText('Daily Quest complete')).toBeTruthy();
+    vi.useRealTimers();
   });
 
   it('tell a rank-up from the rank you start at', () => {

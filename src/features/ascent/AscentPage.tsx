@@ -38,7 +38,7 @@ export default function AscentPage() {
         <FloorCard floor={floor} progress={progress} left={saved.run?.open != null && saved.run.floor === floor.number} />
         <div className="ascent__stats">
           <RankCard progress={puzzles} />
-          <QuestCard puzzles={puzzles} ascent={saved} />
+          <QuestCard puzzles={puzzles} ascent={progress} />
           <SkillsCard progress={puzzles} />
         </div>
       </div>
@@ -203,7 +203,7 @@ function RankCard({ progress }: { progress: PuzzleProgress }) {
       <Meter value={next ? 1 - (next.at - shown) / RANK_WIDTH : 1} />
       {provisional ? (
         <p className="stat-card__note">
-          Provisional (?): it settles after about {settle} more {settle === 1 ? 'puzzle' : 'puzzles'}.
+          Provisional (?): it settles after about {settle} more {settle === 1 ? 'puzzle' : 'puzzles'} near your rating.
         </p>
       ) : null}
     </section>
@@ -235,7 +235,7 @@ function SkillsCard({ progress }: { progress: PuzzleProgress }) {
     <section className="card stat-card" aria-label="Skills">
       <h2 className="eyebrow">Skills</h2>
       {(Object.keys(SKILLS) as SkillId[]).map((id) => {
-        const { level, solved, needed } = skillLevel(progress.history, id);
+        const { level, solved, needed } = skillLevel(progress, id);
         return (
           <StatRow key={id} name={SKILLS[id].name} value={solved / needed}>
             <span className="stat-row__count">

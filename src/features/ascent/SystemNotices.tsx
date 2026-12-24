@@ -1,17 +1,19 @@
-import { useId } from 'react';
-import { pendingNotices, type Notice } from '../../ascent/notices';
+import { useEffect, useId } from 'react';
+import type { Notice } from '../../ascent/notices';
 import { QUEST_PUZZLES } from '../../ascent/quest';
-import { dismissNotice, useAscentProgress } from '../../ascent/store';
+import { collectNotices, dismissNotice, useAscentProgress } from '../../ascent/store';
 import { usePuzzleProgress } from '../../puzzles/store';
 import { RankBadge } from '../puzzles/PuzzleStats';
 
 /** The System's pop-ups. Each stays until you dismiss it, and never takes focus or covers a board you're playing on. */
 export function SystemNotices() {
-  const notices = pendingNotices(usePuzzleProgress(), useAscentProgress());
+  const puzzles = usePuzzleProgress();
+  const ascent = useAscentProgress();
+  useEffect(collectNotices, [puzzles, ascent]);
   return (
     // Always there, so screen readers announce what appears in it.
     <div className="system" role="status" aria-label="System">
-      {notices.map((notice) => (
+      {ascent.notices.map((notice) => (
         <SystemWindow key={notice.kind} notice={notice} />
       ))}
     </div>
@@ -24,7 +26,7 @@ function title(notice: Notice): string {
 }
 
 function detail(notice: Notice): string {
-  if (notice.kind === 'quest') return `${QUEST_PUZZLES} puzzles and a floor attempt, done today.`;
+  if (notice.kind === 'quest') return `${QUEST_PUZZLES} puzzles and a floor attempt, all in one day.`;
   return notice.from === null ? 'Your puzzle rating has settled, and it sets your rank.' : 'Your puzzle rating took you there.';
 }
 
@@ -42,7 +44,7 @@ function SystemWindow({ notice }: { notice: Notice }) {
           {detail(notice)}
         </p>
       </div>
-      <button type="button" className="btn btn--small" aria-describedby={titleId} onClick={() => dismissNotice(notice)}>
+      <button type="button" className="btn btn--small" aria-describedby={titleId} onClick={() => dismissNotice(notice.kind)}>
         Dismiss
       </button>
     </div>

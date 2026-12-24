@@ -1,4 +1,4 @@
-import type { Attempt } from '../puzzles/store';
+import type { PuzzleProgress } from '../puzzles/store';
 import { SKILLS, type SkillId } from './floors';
 
 export interface SkillLevel {
@@ -12,9 +12,8 @@ export interface SkillLevel {
 const totalFor = (level: number) => (5 * level * (level - 1)) / 2;
 
 /** Your level in a skill, from every solved puzzle with its theme, in the tower or the trainer. */
-export function skillLevel(history: readonly Attempt[], skill: SkillId): SkillLevel {
-  const { theme } = SKILLS[skill];
-  const total = history.filter((a) => a.solved && a.themes.includes(theme)).length;
+export function skillLevel({ solvedByTheme }: PuzzleProgress, skill: SkillId): SkillLevel {
+  const total = solvedByTheme[SKILLS[skill].theme] ?? 0;
   let level = 1;
   while (total >= totalFor(level + 1)) level++;
   return { level, solved: total - totalFor(level), needed: totalFor(level + 1) - totalFor(level) };

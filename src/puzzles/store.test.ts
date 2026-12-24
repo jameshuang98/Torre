@@ -102,6 +102,17 @@ describe('puzzle store', () => {
     expect(getPuzzleProgress().history).toHaveLength(HISTORY_CAP);
   });
 
+  it('never forgets a solve, even when the history does', () => {
+    const forks = Array.from({ length: HISTORY_CAP }, (_, i) => attempt(`p${i}`, i < 3, i)); // the 3 oldest are solved forks
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ rating: INITIAL_RATING, history: forks })); // saved before the counts existed
+    resetPuzzleProgressCache();
+    expect(getPuzzleProgress().solvedByTheme).toEqual({ fork: 3 });
+    for (let i = 0; i < 5; i++) recordAttempt({ id: `n${i}`, solved: i < 2, puzzleRating: 1000, themes: ['pin'], ms: 1 });
+    resetPuzzleProgressCache();
+    expect(getPuzzleProgress().history.some((a) => a.solved && a.themes.includes('fork'))).toBe(false);
+    expect(getPuzzleProgress().solvedByTheme).toEqual({ fork: 3, pin: 2 });
+  });
+
   it('doesn’t keep an out-of-date copy while no page is open', () => {
     const page = renderHook(() => usePuzzleProgress());
     expect(page.result.current.history).toHaveLength(0);

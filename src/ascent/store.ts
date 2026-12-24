@@ -1,9 +1,9 @@
 import { isNum, isRecord, isStringArray, parseRecord } from '../lib/guards';
 import { createLocalStore } from '../lib/localStore';
 import { isRank, type Rank } from '../puzzles/ranks';
-import { recordAttempt, type Attempt } from '../puzzles/store';
+import { getPuzzleProgress, recordAttempt, type Attempt } from '../puzzles/store';
 import { floorAt, FLOORS } from './floors';
-import { announce, type Notice } from './notices';
+import { newNotices, tell, type Notice, type SystemLog } from './notices';
 
 /** Your climb: the floors you've cleared and the gate run you're on, saved in localStorage. */
 export const STORAGE_KEY = 'torre:ascent:v1';
@@ -31,7 +31,9 @@ export interface AscentProgress {
   run: GateRun | null;
   /** When a gate run last ended, passed or failed (for the Daily Quest). */
   lastRunEndedAt: number | null;
-  /** What the System pop-ups have already shown. */
+  /** System pop-ups you haven't dismissed, at most one of each kind. */
+  notices: readonly Notice[];
+  /** The highest rank and the latest quest the System has told you about. */
   announced: { rank: Rank | null; questDay: string | null };
 }
 
@@ -39,6 +41,7 @@ export const EMPTY_ASCENT: AscentProgress = {
   cleared: [],
   run: null,
   lastRunEndedAt: null,
+  notices: [],
   announced: { rank: null, questDay: null },
 };
 
@@ -106,6 +109,14 @@ function parseRun(value: unknown, cleared: readonly number[]): GateRun | null {
   return status === 'running' ? { ...run, open: parseOpen(value.open) } : run;
 }
 
+function parseNotice(value: unknown): Notice | null {
+  if (!isRecord(value)) return null;
+  const { kind, rank, from, day } = value;
+  if (kind === 'quest' && typeof day === 'string') return { kind, day };
+  if (kind === 'rank' && isRank(rank) && (from === null || isRank(from))) return { kind, rank, from };
+  return null;
+}
+
 /** Reads whatever is stored, keeping every part that is still valid. */
 export function parseAscent(raw: string | null): AscentProgress {
   const data = parseRecord(raw);
@@ -116,10 +127,12 @@ export function parseAscent(raw: string | null): AscentProgress {
     cleared.push(score);
   }
   const announced = isRecord(data.announced) ? data.announced : {};
+  const notices = Array.isArray(data.notices) ? data.notices.map(parseNotice).filter((n): n is Notice => n !== null) : [];
   return {
     cleared,
     run: parseRun(data.run, cleared),
     lastRunEndedAt: isNum(data.lastRunEndedAt) ? data.lastRunEndedAt : null,
+    notices,
     announced: {
       rank: isRank(announced.rank) ? announced.rank : null,
       questDay: typeof announced.questDay === 'string' ? announced.questDay : null,
@@ -138,19 +151,19 @@ export const resetAscentCache = store.resetCache;
  * Settles the puzzle on the board: adds it to the run and rates it like any other puzzle.
  * Does nothing (null) unless `id` is the open one, so a puzzle can't be settled twice.
  */
-export function settlePuzzle(id: string, result: { solved: boolean; ms: number }): Attempt | null {
+export function settlePuzzle(id: string, result: { solved: boolean; ms: number; at?: number }): Attempt | null {
   const progress = store.get();
   const open = progress.run?.open;
   if (!open || open.id !== id) return null;
-  const at = Date.now();
+  const at = result.at ?? Date.now();
   store.set(settleOpen(progress, result.solved, at));
   return recordAttempt({ id, solved: result.solved, puzzleRating: open.puzzleRating, themes: open.themes, ms: result.ms, at });
 }
 
-/** Settles a puzzle you left on the board, if there is one, as a miss. */
+/** Settles a puzzle you left on the board, if there is one, as a miss. It counts for the day you left it, not today. */
 export function settleLeftPuzzle(): void {
   const open = store.get().run?.open;
-  if (open) settlePuzzle(open.id, { solved: false, ms: 0 }); // how long you spent isn't known
+  if (open) settlePuzzle(open.id, { solved: false, ms: 0, at: open.at }); // how long you spent isn't known
 }
 
 /** Starts a floor's gate from the first puzzle. Returns false if the floor is locked. */
@@ -174,8 +187,14 @@ export function openPuzzle(floor: number, index: number, puzzle: Omit<OpenPuzzle
   return true;
 }
 
-/** Marks a System pop-up as seen. */
-export function dismissNotice(notice: Notice): void {
+/** Saves the pop-ups that have become due. Does nothing when there's no news, so call it after any change. */
+export function collectNotices(): void {
   const progress = store.get();
-  store.set({ ...progress, announced: announce(progress.announced, notice) });
+  const news = newNotices(getPuzzleProgress(), progress);
+  if (news.length > 0) store.set({ ...progress, ...news.reduce<SystemLog>(tell, progress) });
+}
+
+export function dismissNotice(kind: Notice['kind']): void {
+  const progress = store.get();
+  store.set({ ...progress, notices: progress.notices.filter((n) => n.kind !== kind) });
 }

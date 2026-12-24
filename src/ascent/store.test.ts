@@ -4,8 +4,8 @@ import { getPuzzleProgress, resetPuzzleProgressCache } from '../puzzles/store';
 import { FLOORS } from './floors';
 import {
   asIfLeft,
+  collectNotices,
   currentFloor,
-  dismissNotice,
   EMPTY_ASCENT,
   getAscentProgress,
   isLocked,
@@ -231,6 +231,22 @@ describe('a result or a puzzle from an out-of-date page', () => {
   });
 });
 
+describe('a run left yesterday', () => {
+  it('counts for the day it was left, not the day it is found', () => {
+    vi.useFakeTimers({ now: 1000 });
+    startRun(1);
+    play('--');
+    deal();
+    vi.setSystemTime(5 * 24 * 3600_000);
+    expect(asIfLeft(getAscentProgress()).lastRunEndedAt).toBe(1000);
+    refresh();
+    settleLeftPuzzle();
+    expect(status()).toBe('failed');
+    expect(getAscentProgress().lastRunEndedAt).toBe(1000);
+    expect(getPuzzleProgress().history.at(-1)).toMatchObject({ solved: false, at: 1000 });
+  });
+});
+
 describe('parseAscent', () => {
   const open = { id: 'abc', puzzleRating: 700, themes: ['fork'], at: 5 };
 
@@ -239,9 +255,9 @@ describe('parseAscent', () => {
     startRun(3);
     play('+-');
     deal();
-    dismissNotice({ kind: 'rank', rank: 'C', from: null });
-    dismissNotice({ kind: 'quest', day: '2026-11-24' });
+    collectNotices(); // 18 puzzles and two finished runs: today's quest is done
     const saved = getAscentProgress();
+    expect(saved.notices).toMatchObject([{ kind: 'quest' }]);
     expect(saved.run!.open).not.toBeNull();
     refresh();
     expect(getAscentProgress()).toEqual(saved);
@@ -252,11 +268,12 @@ describe('parseAscent', () => {
   });
 
   it('keeps every valid part and drops the rest', () => {
-    save({ cleared: [8, 6, 'x', 7], run: { floor: 3, results: [true], open }, lastRunEndedAt: 'today', announced: { rank: 'Z', questDay: 'd' } });
+    save({ cleared: [8, 6, 'x', 7], run: { floor: 3, results: [true], open }, lastRunEndedAt: 'today', notices: [{ kind: 'rank', rank: 'B', from: 'C' }, { kind: 'rank', rank: 'Z', from: null }, 7], announced: { rank: 'Z', questDay: 'd' } });
     expect(getAscentProgress()).toEqual({
       cleared: [8, 6],
       run: { floor: 3, results: [true], open },
       lastRunEndedAt: null,
+      notices: [{ kind: 'rank', rank: 'B', from: 'C' }],
       announced: { rank: null, questDay: 'd' },
     });
     save({ cleared: 'all', run: { floor: 1, results: [], open: { id: 7 } }, lastRunEndedAt: 5, announced: { rank: 'B' } });
@@ -264,6 +281,7 @@ describe('parseAscent', () => {
       cleared: [],
       run: { floor: 1, results: [], open: null },
       lastRunEndedAt: 5,
+      notices: [],
       announced: { rank: 'B', questDay: null },
     });
   });

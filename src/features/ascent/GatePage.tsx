@@ -63,9 +63,20 @@ function Gate({ floor, loader }: { floor: Floor; loader: PuzzleLoader }) {
     settleLeftPuzzle();
     const requests = request;
     const onBoard = dealt;
-    return () => {
+    const leave = () => {
       requests.current++; // ignore a puzzle that's still loading
-      if (onBoard.current !== null) settlePuzzle(onBoard.current, { solved: false, ms: 0 });
+      return onBoard.current !== null && settlePuzzle(onBoard.current, { solved: false, ms: 0 }) !== null;
+    };
+    // The browser's Back can bring this page back as it was, from another site: that was leaving too.
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted || !leave()) return;
+      setCameBack(true);
+      setView({ kind: 'idle', focus: false });
+    };
+    window.addEventListener('pageshow', onShow);
+    return () => {
+      window.removeEventListener('pageshow', onShow);
+      leave();
     };
   }, []);
 

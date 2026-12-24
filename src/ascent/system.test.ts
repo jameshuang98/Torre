@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_PROGRESS, type Attempt, type PuzzleProgress } from '../puzzles/store';
-import { announce, pendingNotices } from './notices';
+import { EMPTY_PROGRESS, parseProgress, type Attempt, type PuzzleProgress } from '../puzzles/store';
+import { newNotices, tell } from './notices';
 import { dailyQuest } from './quest';
 import { skillLevel } from './skills';
 import { EMPTY_ASCENT, type AscentProgress } from './store';
@@ -21,6 +21,8 @@ const attempt = (patch: Partial<Attempt> = {}): Attempt => ({
   ...patch,
 });
 const attempts = (n: number, patch: Partial<Attempt> = {}) => Array.from({ length: n }, () => attempt(patch));
+/** A save from before solves were counted by theme: they come from its history. */
+const solvedBefore = (history: Attempt[]) => parseProgress(JSON.stringify({ history }));
 const tried = (history: Attempt[]): PuzzleProgress => ({ ...EMPTY_PROGRESS, history });
 const rated = (rating: number, rd = 80): PuzzleProgress => ({ ...EMPTY_PROGRESS, rating: { rating, rd, volatility: 0.06 } });
 const floorAt = (at: number): AscentProgress => ({ ...EMPTY_ASCENT, lastRunEndedAt: at });
@@ -44,7 +46,7 @@ describe('the Daily Quest', () => {
 
 describe('skill levels', () => {
   it('rise at 5, 15 and 30 solved puzzles', () => {
-    const level = (solved: number) => skillLevel(attempts(solved), 'fork');
+    const level = (solved: number) => skillLevel(solvedBefore(attempts(solved)), 'fork');
     expect(level(0)).toEqual({ level: 1, solved: 0, needed: 5 });
     expect(level(4)).toEqual({ level: 1, solved: 4, needed: 5 });
     expect(level(5)).toEqual({ level: 2, solved: 0, needed: 10 });
@@ -54,52 +56,59 @@ describe('skill levels', () => {
   });
 
   it('count only solved puzzles with the skill’s theme', () => {
-    const history = [
+    const progress = solvedBefore([
       ...attempts(3, { themes: ['mateIn1', 'mate'] }),
       ...attempts(2, { themes: ['mate', 'pin'] }),
       ...attempts(4, { themes: ['mate'], solved: false }),
       ...attempts(1, { themes: ['hangingPiece'] }),
-    ];
-    expect(skillLevel(history, 'mate')).toMatchObject({ level: 2, solved: 0 });
-    expect(skillLevel(history, 'pin')).toMatchObject({ level: 1, solved: 2 });
-    expect(skillLevel(history, 'hanging')).toMatchObject({ level: 1, solved: 1 });
-    expect(skillLevel(history, 'fork')).toMatchObject({ level: 1, solved: 0 });
+    ]);
+    expect(skillLevel(progress, 'mate')).toMatchObject({ level: 2, solved: 0 });
+    expect(skillLevel(progress, 'pin')).toMatchObject({ level: 1, solved: 2 });
+    expect(skillLevel(progress, 'hanging')).toMatchObject({ level: 1, solved: 1 });
+    expect(skillLevel(progress, 'fork')).toMatchObject({ level: 1, solved: 0 });
   });
 });
 
 describe('System pop-ups', () => {
-  const dismissAll = (puzzles: PuzzleProgress, ascent: AscentProgress, now = noon): AscentProgress =>
-    pendingNotices(puzzles, ascent, now).reduce((a, n) => ({ ...a, announced: announce(a.announced, n) }), ascent);
+  /** Everything due is told, and then dismissed. */
+  const dismissAll = (puzzles: PuzzleProgress, ascent: AscentProgress, now = noon): AscentProgress => ({
+    ...newNotices(puzzles, ascent, now).reduce((a, n) => ({ ...a, ...tell(a, n) }), ascent),
+    notices: [],
+  });
 
   it('announce the first rank once the rating settles, and not before', () => {
-    expect(pendingNotices(rated(1100, 111), EMPTY_ASCENT, noon)).toEqual([]);
-    expect(pendingNotices(rated(1100, 110), EMPTY_ASCENT, noon)).toEqual([{ kind: 'rank', rank: 'C', from: null }]);
-    expect(pendingNotices(rated(700), EMPTY_ASCENT, noon)).toEqual([{ kind: 'rank', rank: 'E', from: null }]);
+    expect(newNotices(rated(1100, 111), EMPTY_ASCENT, noon)).toEqual([]);
+    expect(newNotices(rated(1100, 110), EMPTY_ASCENT, noon)).toEqual([{ kind: 'rank', rank: 'C', from: null }]);
+    expect(newNotices(rated(700), EMPTY_ASCENT, noon)).toEqual([{ kind: 'rank', rank: 'E', from: null }]);
   });
 
   it('announce a rank once, even when the rating wobbles around it', () => {
     const c = dismissAll(rated(1199), EMPTY_ASCENT);
-    expect(pendingNotices(rated(1199), c, noon)).toEqual([]);
-    expect(pendingNotices(rated(1200), c, noon)).toEqual([{ kind: 'rank', rank: 'B', from: 'C' }]);
+    expect(newNotices(rated(1199), c, noon)).toEqual([]);
+    expect(newNotices(rated(1200), c, noon)).toEqual([{ kind: 'rank', rank: 'B', from: 'C' }]);
     const b = dismissAll(rated(1200), c);
-    for (const rating of [1200, 1190, 990, 1201]) expect(pendingNotices(rated(rating), b, noon), `at ${rating}`).toEqual([]);
-    expect(pendingNotices(rated(1400), b, noon)).toEqual([{ kind: 'rank', rank: 'A', from: 'B' }]);
+    for (const rating of [1200, 1190, 990, 1201]) expect(newNotices(rated(rating), b, noon), `at ${rating}`).toEqual([]);
+    expect(newNotices(rated(1400), b, noon)).toEqual([{ kind: 'rank', rank: 'A', from: 'B' }]);
   });
 
-  it('never forget a higher rank when a lower one is dismissed late', () => {
-    expect(announce({ rank: 'B', questDay: null }, { kind: 'rank', rank: 'C', from: null })).toEqual({ rank: 'B', questDay: null });
+  it('put two rank-ups you haven’t seen into one', () => {
+    const c = dismissAll(rated(1100), EMPTY_ASCENT);
+    const b = { ...c, ...tell(c, newNotices(rated(1200), c, noon)[0]!) };
+    const a = { ...b, ...tell(b, newNotices(rated(1400), b, noon)[0]!) };
+    expect(a.notices).toEqual([{ kind: 'rank', rank: 'A', from: 'C' }]);
+    expect(newNotices(rated(1400), a, noon)).toEqual([]);
   });
 
   it('announce a finished quest once a day', () => {
     const done = { ...rated(1100, 200), history: attempts(15) };
-    const [notice, ...rest] = pendingNotices(done, floorAt(noon), noon);
+    const [notice, ...rest] = newNotices(done, floorAt(noon), noon);
     expect(notice?.kind).toBe('quest');
     expect(rest).toEqual([]);
     const seen = dismissAll(done, floorAt(noon));
-    expect(pendingNotices(done, seen, noon)).toEqual([]);
+    expect(newNotices(done, seen, noon)).toEqual([]);
 
     const nextDay = { ...done, history: [...done.history, ...attempts(15, { at: earlyTomorrow })] };
-    expect(pendingNotices(nextDay, seen, earlyTomorrow)).toEqual([]); // no floor yet that day
-    expect(pendingNotices(nextDay, { ...seen, lastRunEndedAt: earlyTomorrow }, earlyTomorrow)).toHaveLength(1);
+    expect(newNotices(nextDay, seen, earlyTomorrow)).toEqual([]); // no floor yet that day
+    expect(newNotices(nextDay, { ...seen, lastRunEndedAt: earlyTomorrow }, earlyTomorrow)).toHaveLength(1);
   });
 });

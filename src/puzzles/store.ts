@@ -34,12 +34,15 @@ export interface PuzzleProgress {
   rating: RatingState;
   /** Oldest first. */
   history: readonly Attempt[];
+  /** Puzzles you've ever solved with each Lichess theme tag. The history forgets old ones, this doesn't. */
+  solvedByTheme: Readonly<Record<string, number>>;
   prefs: PuzzlePrefs;
 }
 
 export const EMPTY_PROGRESS: PuzzleProgress = {
   rating: INITIAL_RATING,
   history: [],
+  solvedByTheme: {},
   prefs: { difficulty: 'normal', theme: null },
 };
 
@@ -60,6 +63,18 @@ function sanitizeAttempt(value: unknown): Attempt | null {
   return { id, solved, at, puzzleRating, ratingBefore, ratingAfter, themes: tags, ms };
 }
 
+function countSolved(counts: Readonly<Record<string, number>>, attempts: readonly Attempt[]): Record<string, number> {
+  const next = { ...counts };
+  for (const { solved, themes } of attempts) if (solved) for (const theme of themes) next[theme] = (next[theme] ?? 0) + 1;
+  return next;
+}
+
+/** Progress saved before these counts existed gets them from its history. */
+function sanitizeCounts(value: unknown, history: readonly Attempt[]): Record<string, number> {
+  if (!isRecord(value)) return countSolved({}, history);
+  return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, number] => isNum(entry[1]) && entry[1] >= 0));
+}
+
 /** Reads whatever is stored, keeping every part that is still valid. */
 export function parseProgress(raw: string | null): PuzzleProgress {
   const data = parseRecord(raw);
@@ -71,6 +86,7 @@ export function parseProgress(raw: string | null): PuzzleProgress {
   return {
     rating: sanitizeRating(data.rating),
     history,
+    solvedByTheme: sanitizeCounts(data.solvedByTheme, history),
     prefs: {
       difficulty: isDifficulty(prefs.difficulty) ? prefs.difficulty : 'normal',
       theme: typeof prefs.theme === 'string' && prefs.theme !== '' ? prefs.theme : null,
@@ -110,7 +126,12 @@ export function recordAttempt(input: AttemptInput): Attempt {
     themes: [...input.themes],
     ms: Math.max(0, Math.round(input.ms)),
   };
-  store.set({ ...current, rating, history: [...current.history, attempt].slice(-HISTORY_CAP) });
+  store.set({
+    ...current,
+    rating,
+    history: [...current.history, attempt].slice(-HISTORY_CAP),
+    solvedByTheme: countSolved(current.solvedByTheme, [attempt]),
+  });
   return attempt;
 }
 
