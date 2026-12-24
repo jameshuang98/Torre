@@ -64,6 +64,7 @@
 [data-theme='citadel'] .eyebrow {
   font-family: var(--font-display);
   font-size: 0.85rem;
+  line-height: 1.125rem;
 }
 
 /* This heading shows moves. Cinzel's lowercase is small capitals, so "bxc4" and "Bxc4" would look alike. */
@@ -144,6 +145,7 @@
   font-family: var(--font-display);
   font-size: 0.95rem;
   font-weight: 600;
+  line-height: 1.5rem;
   letter-spacing: 0.02em;
   background: linear-gradient(#dcbc72, #b8913f);
   border-color: #6d5426;
@@ -154,6 +156,7 @@
 
 [data-theme='citadel'] .btn--primary:hover:not(:disabled) {
   background: linear-gradient(#e8cb85, #c69e49);
+  border-color: #6d5426;
 }
 
 [data-theme='citadel'] .btn--ghost {
@@ -165,6 +168,10 @@
 [data-theme='citadel'] .btn--ghost:hover:not(:disabled) {
   border-color: transparent;
   background-image: linear-gradient(var(--accent-strong) 0 0);
+}
+
+[data-theme='citadel'] .btn--ghost:active:not(:disabled) {
+  box-shadow: none;
 }
 
 /* ---------- Cards and tags ---------- */
@@ -243,16 +250,18 @@
 
 /* ---------- Small screens ---------- */
 
+/* A smaller keep, beside the title and above the line of text under it. */
+@media (max-width: 800px) {
+  [data-theme='citadel'] .hero::before {
+    background-position: right -2rem top 1rem;
+    background-size: auto 7.25rem;
+  }
+}
+
 @media (max-width: 600px) {
   [data-theme='citadel'] .topnav__link {
     font-size: 0.85rem;
     letter-spacing: 0;
-  }
-
-  /* Smaller, so it stays beside the title and clear of the text under it. */
-  [data-theme='citadel'] .hero::before {
-    background-position: right -2.5rem top 1.25rem;
-    background-size: auto 9rem;
   }
 }
 

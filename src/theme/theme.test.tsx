@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeToggle } from '../components/ThemeToggle';
 import indexHtml from '../../index.html?raw';
 import { applyTheme, currentTheme, readTheme, setTheme } from './theme';
@@ -16,12 +16,17 @@ function changeInAnotherTab(value: string | null) {
   act(() => void window.dispatchEvent(new StorageEvent('storage', { key: value === null ? null : KEY })));
 }
 
+const headScript = new Function(/<script>([\s\S]*?)<\/script>/.exec(indexHtml)![1]!);
+
 beforeEach(() => {
   document.head.innerHTML = '<meta name="theme-color" content="#121316">';
   localStorage.clear();
   applyTheme('classic');
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe('theme', () => {
   it('is Classic by default, with no attribute', () => {
@@ -46,20 +51,28 @@ describe('theme', () => {
     localStorage.setItem(KEY, value);
     expect(readTheme()).toBe('classic');
   });
+
+  it('still switches when storage is blocked', () => {
+    const blocked = () => {
+      throw new DOMException('blocked', 'SecurityError');
+    };
+    vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked });
+    expect(() => headScript()).not.toThrow();
+    expect(readTheme()).toBe('classic');
+    setTheme('citadel');
+    expect(currentTheme()).toBe('citadel');
+  });
 });
 
 describe('the script in index.html', () => {
-  const script = /<script>([\s\S]*?)<\/script>/.exec(indexHtml)![1]!;
-  const runScript = () => new Function(script)();
-
   it('puts a saved Citadel on the page before the app loads', () => {
     localStorage.setItem(KEY, 'citadel');
-    runScript();
+    headScript();
     expect(currentTheme()).toBe('citadel');
   });
 
   it('leaves Classic alone', () => {
-    runScript();
+    headScript();
     expect(root.hasAttribute('data-theme')).toBe(false);
   });
 });
