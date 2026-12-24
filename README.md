@@ -63,6 +63,8 @@ src/
     puzzles/          Puzzle trainer page
     board/            Free board
     ascent/           The tower, lesson and puzzle pages, and the System pop-ups
+  theme/            Which theme is on, saved in local storage
+  styles/           global.css (the Classic theme), and themes/ (Wayfarer and its artwork)
   content/openings/ One .pgn + one .ts file per opening
   content/lessons/  One .pgn per floor
 scripts/            Node scripts that build and verify the puzzle data (helpers in lib/)
@@ -100,7 +102,7 @@ data/raw/           The Lichess puzzle dump (git ignores it)
 
 ## Editing a floor
 
-A floor's puzzles are one row in `src/ascent/floors.ts`: the theme of each puzzle, the misses allowed and the puzzle rating to aim for. `npm test` checks that the data has enough puzzles for it.
+A floor's puzzles are one row in `src/ascent/floors.ts`: the theme of each puzzle, the misses allowed and the puzzle rating to aim for. `npm test` checks that the data has enough puzzles for it. The Wayfarer theme draws the floors on a map, so a new floor also needs a place there: add a `.tower__floor:nth-child(n)` rule in `src/styles/themes/wayfarer.css`, and draw the route to it in `art/map.svg`.
 
 Its lesson is `src/content/lessons/floor-NN.pgn`. Each game in the file is one step, where you play first and the last move is yours:
 
@@ -117,6 +119,17 @@ Its lesson is `src/content/lessons/floor-NN.pgn`. Each game in the file is one s
 `Claims0` states facts about the starting position, and `Claims3` about the position after three moves. `npm test` proves every claim on the board, along with every arrow, so a wrong count of defenders or a fork that isn't one makes it fail. The top of `src/features/ascent/lessons.test.ts` lists the claims you can use. When the text says something new about a position, add a claim for it.
 
 The tests don't check that your move is the best one. Check that yourself, for example on the Lichess analysis board, because the lesson turns every other move down.
+
+## Themes
+
+The button at the top right switches between two themes:
+
+- **Classic** is `src/styles/global.css`: dark and plain.
+- **Wayfarer** is `src/styles/themes/wayfarer.css`, on top of Classic: a sunset valley, silk banners, and the floors as a route on a map. Everything in it is inside one `[data-theme='wayfarer']` block, so it can't change Classic.
+
+All of Wayfarer's artwork in `src/styles/themes/art/` was made for Torre. Its fonts, Metamorphous and Alegreya Sans, are open source (SIL OFL) and come with the app.
+
+After you change a theme, look at it in `npm run build` and `npm run preview` too. The build rewrites the CSS, and that has broken a rule before.
 
 ## Puzzle data
 
