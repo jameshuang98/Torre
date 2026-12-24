@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createLocalStore } from '../lib/localStore';
 import { INITIAL_RATING, MAX_RD, ratePuzzle, type RatingState } from './rating';
 import { isDifficulty, type Difficulty } from './select';
 
@@ -87,51 +87,13 @@ export function parseProgress(raw: string | null): PuzzleProgress {
   };
 }
 
-const listeners = new Set<() => void>();
-let cache: PuzzleProgress | null = null;
+const store = createLocalStore({ key: STORAGE_KEY, parse: parseProgress });
 
-function storageGet(): string | null {
-  try {
-    return localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return null; // storage blocked
-  }
-}
-
-/** The current progress. The same object until something changes, as useSyncExternalStore needs. */
-export function getPuzzleProgress(): PuzzleProgress {
-  cache ??= parseProgress(storageGet());
-  return cache;
-}
-
-function write(next: PuzzleProgress) {
-  cache = next;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // Storage full or blocked (e.g. private mode): keep the in-memory copy.
-  }
-  for (const listener of listeners) listener();
-}
-
-/** Another tab changed (or cleared, key === null) storage: re-read on next access. */
-function onStorage(e: StorageEvent) {
-  if (e.key === STORAGE_KEY || e.key === null) {
-    cache = null;
-    for (const listener of listeners) listener();
-  }
-}
-
-// Listen for as long as the module is loaded, not only while a page is subscribed:
-// otherwise a page that comes back would see (and then save over) an out-of-date copy.
-if (typeof window !== 'undefined') window.addEventListener('storage', onStorage);
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
+/** The current progress. The same object until something changes. */
+export const getPuzzleProgress = store.get;
+export const usePuzzleProgress = store.use;
+/** Test helper: forget the cached value so the next read comes from localStorage. */
+export const resetPuzzleProgressCache = store.resetCache;
 
 export interface AttemptInput {
   id: string;
@@ -157,20 +119,11 @@ export function recordAttempt(input: AttemptInput): Attempt {
     themes: [...input.themes],
     ms: Math.max(0, Math.round(input.ms)),
   };
-  write({ ...current, rating, history: [...current.history, attempt].slice(-HISTORY_CAP) });
+  store.set({ ...current, rating, history: [...current.history, attempt].slice(-HISTORY_CAP) });
   return attempt;
 }
 
 export function setPuzzlePrefs(prefs: Partial<PuzzlePrefs>) {
   const current = getPuzzleProgress();
-  write({ ...current, prefs: { ...current.prefs, ...prefs } });
-}
-
-/** Test helper: forget the cached value so the next read comes from localStorage. */
-export function resetPuzzleProgressCache() {
-  cache = null;
-}
-
-export function usePuzzleProgress(): PuzzleProgress {
-  return useSyncExternalStore(subscribe, getPuzzleProgress, () => EMPTY_PROGRESS);
+  store.set({ ...current, prefs: { ...current.prefs, ...prefs } });
 }
