@@ -23,7 +23,7 @@ const attempt = (patch: Partial<Attempt> = {}): Attempt => ({
 const attempts = (n: number, patch: Partial<Attempt> = {}) => Array.from({ length: n }, () => attempt(patch));
 const tried = (history: Attempt[]): PuzzleProgress => ({ ...EMPTY_PROGRESS, history });
 const rated = (rating: number, rd = 80): PuzzleProgress => ({ ...EMPTY_PROGRESS, rating: { rating, rd, volatility: 0.06 } });
-const floorAt = (at: number): AscentProgress => ({ ...EMPTY_ASCENT, lastAttemptAt: at });
+const floorAt = (at: number): AscentProgress => ({ ...EMPTY_ASCENT, lastRunEndedAt: at });
 
 describe('the Daily Quest', () => {
   it('needs 15 puzzles, solved or missed, and one finished gate run', () => {
@@ -73,21 +73,21 @@ describe('System pop-ups', () => {
 
   it('announce the first rank once the rating settles, and not before', () => {
     expect(pendingNotices(rated(1100, 111), EMPTY_ASCENT, noon)).toEqual([]);
-    expect(pendingNotices(rated(1100, 110), EMPTY_ASCENT, noon)).toEqual([{ kind: 'rank', rank: 'C' }]);
-    expect(pendingNotices(rated(700), EMPTY_ASCENT, noon)).toEqual([{ kind: 'rank', rank: 'E' }]);
+    expect(pendingNotices(rated(1100, 110), EMPTY_ASCENT, noon)).toEqual([{ kind: 'rank', rank: 'C', from: null }]);
+    expect(pendingNotices(rated(700), EMPTY_ASCENT, noon)).toEqual([{ kind: 'rank', rank: 'E', from: null }]);
   });
 
   it('announce a rank once, even when the rating wobbles around it', () => {
     const c = dismissAll(rated(1199), EMPTY_ASCENT);
     expect(pendingNotices(rated(1199), c, noon)).toEqual([]);
-    expect(pendingNotices(rated(1200), c, noon)).toEqual([{ kind: 'rank', rank: 'B' }]);
+    expect(pendingNotices(rated(1200), c, noon)).toEqual([{ kind: 'rank', rank: 'B', from: 'C' }]);
     const b = dismissAll(rated(1200), c);
     for (const rating of [1200, 1190, 990, 1201]) expect(pendingNotices(rated(rating), b, noon), `at ${rating}`).toEqual([]);
-    expect(pendingNotices(rated(1400), b, noon)).toEqual([{ kind: 'rank', rank: 'A' }]);
+    expect(pendingNotices(rated(1400), b, noon)).toEqual([{ kind: 'rank', rank: 'A', from: 'B' }]);
   });
 
   it('never forget a higher rank when a lower one is dismissed late', () => {
-    expect(announce({ rank: 'B', questDay: null }, { kind: 'rank', rank: 'C' })).toEqual({ rank: 'B', questDay: null });
+    expect(announce({ rank: 'B', questDay: null }, { kind: 'rank', rank: 'C', from: null })).toEqual({ rank: 'B', questDay: null });
   });
 
   it('announce a finished quest once a day', () => {
@@ -100,6 +100,6 @@ describe('System pop-ups', () => {
 
     const nextDay = { ...done, history: [...done.history, ...attempts(15, { at: earlyTomorrow })] };
     expect(pendingNotices(nextDay, seen, earlyTomorrow)).toEqual([]); // no floor yet that day
-    expect(pendingNotices(nextDay, { ...seen, lastAttemptAt: earlyTomorrow }, earlyTomorrow)).toHaveLength(1);
+    expect(pendingNotices(nextDay, { ...seen, lastRunEndedAt: earlyTomorrow }, earlyTomorrow)).toHaveLength(1);
   });
 });

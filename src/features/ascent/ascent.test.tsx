@@ -305,13 +305,13 @@ describe('System pop-ups', () => {
       for (let i = 0; i < 15; i++) recordAttempt({ id: `t${i}`, solved: i % 2 === 0, puzzleRating: 1000, themes: [], ms: 1 });
     };
     act(try15);
-    expect(within(status).getByText(/^You are now rank [EDCBAS]$/)).toBeTruthy();
+    expect(within(status).getByText('You start at rank C')).toBeTruthy();
     unmount();
 
     render(<SystemNotices />); // a refresh doesn't lose it
-    expect(screen.getByText(/^You are now rank/)).toBeTruthy();
+    expect(screen.getByText('You start at rank C')).toBeTruthy();
     click('Dismiss');
-    expect(screen.queryByText(/^You are now rank/)).toBeNull();
+    expect(screen.queryByText('You start at rank C')).toBeNull();
     act(() => {
       startRun(1);
       play('---');
@@ -321,5 +321,16 @@ describe('System pop-ups', () => {
     cleanup();
     render(<SystemNotices />);
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('tell a rank-up from the rank you start at', () => {
+    render(<SystemNotices />);
+    const solveOne = (id: string, solved: boolean, puzzleRating: number) =>
+      act(() => void recordAttempt({ id, solved, puzzleRating, themes: [], ms: 1 }));
+    for (let i = 0; i < 15; i++) solveOne(`t${i}`, i % 2 === 0, 1000);
+    click('Dismiss');
+    for (let i = 0; i < 10 && !screen.queryByText(/^Rank up/); i++) solveOne(`u${i}`, true, 1200);
+    expect(screen.getByText('Rank up: C to B')).toBeTruthy();
+    expect(screen.queryByText(/^You start at/)).toBeNull();
   });
 });

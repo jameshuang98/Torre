@@ -18,6 +18,6 @@ export interface DailyQuest {
 export function dailyQuest(puzzles: PuzzleProgress, ascent: AscentProgress, now: number = Date.now()): DailyQuest {
   const day = dayKey(now);
   const tried = triedToday(puzzles.history, now);
-  const floorTried = ascent.lastAttemptAt !== null && dayKey(ascent.lastAttemptAt) === day;
+  const floorTried = ascent.lastRunEndedAt !== null && dayKey(ascent.lastRunEndedAt) === day;
   return { day, puzzles: tried, floorTried, complete: tried >= QUEST_PUZZLES && floorTried };
 }

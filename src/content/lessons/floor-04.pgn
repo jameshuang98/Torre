@@ -25,4 +25,4 @@
 [Claims5 "gained 6"]
 
 { Your knight would love to land on f7, but the king guards it. Can you force the king to stop guarding it? Look at every check and capture. [%cal Gg5f7,Re8f7] }
-1. Qxd8+ { An even trade, but the king has to take back, and that moves it away from f7. } 1... Kxd8 2. Nxf7+ { Now the square is free, and the knight attacks the king and the rook. [%cal Gf7d8,Gf7h8] } 2... Ke7 3. Nxh8 { A rook and a pawn. When a fork almost works, look for a forcing move that makes it work. } *
+1. Qxd8+ { An even trade, but the king has to take back, and that moves it away from f7. } 1... Kxd8 2. Nxf7+ { Now the square is free, and the knight attacks the king and the rook. [%cal Gf7d8,Gf7h8] } 2... Ke7 3. Nxh8 { A rook and a pawn. When a fork almost works, look for a forcing move, one that leaves them little choice, to make it work. } *

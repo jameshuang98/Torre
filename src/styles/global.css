@@ -1557,7 +1557,7 @@ a {
 
 /* ---------- System pop-ups ---------- */
 
-/* In the corner, below the side panel's buttons. The board is in the left column, so it's never covered. */
+/* In the corner, below the side panel's buttons. A board you play on is in the left column, so it's never covered. */
 .system {
   position: fixed;
   right: 1.5rem;

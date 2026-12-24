@@ -20,4 +20,4 @@
 [Claims1 "gained 5"]
 
 { You attack two black pieces. The knight on d5 is guarded by the pawn on e6. The rook on h5 is guarded by nobody. Take the one that costs you nothing. [%cal Ye6d5] }
-1. Bxh5+ { A free rook. Taking the knight would have cost you a rook for a knight after ...exd5. The question is always the same: if I take, what takes back? [%csl Gh5] } *
+1. Bxh5+ { A free rook. If you take the knight, ...exd5 takes your rook, so that capture has a price. The question is always the same: if I take, what takes back? [%csl Gh5] } *

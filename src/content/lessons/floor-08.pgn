@@ -3,7 +3,7 @@
 [Claims0 "flights g8 2"]
 [Claims1 "mate"]
 
-{ Black's king castled and never moved the pawns in front of it. They protect it, and they also trap it. Nothing guards Black's back rank. [%csl Yf7,Yg7,Yh7] }
+{ Black's king castled and never moved the pawns in front of it. They protect it, and they also trap it. Nothing guards Black's back rank, the row where the king stands. [%csl Yf7,Yg7,Yh7] }
 1. Rd8# { The rook covers the whole back rank, and the pawns block every other way out. Moving one of them earlier would have saved Black. } *
 
 [Step "A block only delays it"]

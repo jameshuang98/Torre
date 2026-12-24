@@ -5,7 +5,7 @@
 [Claims5 "gained 3"]
 
 { The knight is pinned to the king, but a pawn guards it, so taking it now would cost you a rook for a knight. Don't rush. It can't go anywhere, so attack it again with something cheap. [%cal Ge1e5,Rd6e5] }
-1. f4 { A pawn attacks it now, and the knight still can't move. [%cal Gf4e5] } 1... Kf8 2. fxe5 dxe5 3. Rxe5 { You won a knight. First pin it, then attack it again. Pawns do this best, because they are the cheapest attackers. } *
+1. f4 { A pawn attacks it now, and the knight can't run. Black can step out of the pin, but that uses up the move. [%cal Gf4e5] } 1... Kf8 2. fxe5 dxe5 3. Rxe5 { You won a knight. First pin it, then attack it again. Pawns do this best, because they are the cheapest attackers. } *
 
 [Step "Pinned to the queen"]
 [FEN "4q1k1/pp3ppp/4b3/8/5P2/8/PP4PP/4R1K1 w - - 0 1"]

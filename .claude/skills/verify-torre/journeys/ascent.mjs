@@ -100,7 +100,7 @@ export default async function (t) {
     if (i < 15) await t.click('button', 'Next puzzle');
   }
   await t.expectText('Daily Quest complete', '.system');
-  await t.expectText('You are now rank', '.system');
+  await t.expectText('You start at rank', '.system');
   await t.snap('8-pop-ups');
   await t.reload();
   await t.expectText('Daily Quest complete', '.system');

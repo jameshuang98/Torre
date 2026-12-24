@@ -134,15 +134,15 @@ describe('a gate run', () => {
     vi.useFakeTimers({ now: 5000 });
     startRun(1);
     play('--');
-    expect(getAscentProgress().lastAttemptAt).toBeNull();
+    expect(getAscentProgress().lastRunEndedAt).toBeNull();
     play('-');
-    expect(getAscentProgress().lastAttemptAt).toBe(5000);
+    expect(getAscentProgress().lastRunEndedAt).toBe(5000);
     vi.setSystemTime(9000);
     startRun(1);
     play('+++++++');
-    expect(getAscentProgress().lastAttemptAt).toBe(5000);
+    expect(getAscentProgress().lastRunEndedAt).toBe(5000);
     play('+');
-    expect(getAscentProgress().lastAttemptAt).toBe(9000);
+    expect(getAscentProgress().lastRunEndedAt).toBe(9000);
   });
 });
 
@@ -239,7 +239,7 @@ describe('parseAscent', () => {
     startRun(3);
     play('+-');
     deal();
-    dismissNotice({ kind: 'rank', rank: 'C' });
+    dismissNotice({ kind: 'rank', rank: 'C', from: null });
     dismissNotice({ kind: 'quest', day: '2026-11-24' });
     const saved = getAscentProgress();
     expect(saved.run!.open).not.toBeNull();
@@ -252,18 +252,18 @@ describe('parseAscent', () => {
   });
 
   it('keeps every valid part and drops the rest', () => {
-    save({ cleared: [8, 6, 'x', 7], run: { floor: 3, results: [true], open }, lastAttemptAt: 'today', announced: { rank: 'Z', questDay: 'd' } });
+    save({ cleared: [8, 6, 'x', 7], run: { floor: 3, results: [true], open }, lastRunEndedAt: 'today', announced: { rank: 'Z', questDay: 'd' } });
     expect(getAscentProgress()).toEqual({
       cleared: [8, 6],
       run: { floor: 3, results: [true], open },
-      lastAttemptAt: null,
+      lastRunEndedAt: null,
       announced: { rank: null, questDay: 'd' },
     });
-    save({ cleared: 'all', run: { floor: 1, results: [], open: { id: 7 } }, lastAttemptAt: 5, announced: { rank: 'B' } });
+    save({ cleared: 'all', run: { floor: 1, results: [], open: { id: 7 } }, lastRunEndedAt: 5, announced: { rank: 'B' } });
     expect(getAscentProgress()).toEqual({
       cleared: [],
       run: { floor: 1, results: [], open: null },
-      lastAttemptAt: 5,
+      lastRunEndedAt: 5,
       announced: { rank: 'B', questDay: null },
     });
   });

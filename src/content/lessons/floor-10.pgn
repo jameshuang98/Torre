@@ -11,5 +11,5 @@
 [Claims0 "attackers d5 w 2; defenders d5 b 0; blunder Rxd5 Re1#"]
 [Claims1 "gained 3"]
 
-{ The knight on d5 is loose, and two of your pieces can take it. Before you do, look at what each of them is guarding now. One miss ends your attempt here, so check your move before you play it. [%cal Yc3d5,Yd1d5] }
+{ The knight on d5 is loose, and two of your pieces can take it. Before you do, look at what each of them is guarding now. In the puzzles on this floor one miss ends your attempt, so check every move before you play it. [%cal Yc3d5,Yd1d5] }
 1. Nxd5 { Right. Your rook has to stay and guard the back rank. If the rook takes, Black plays ...Re1 and it's mate. } *

@@ -19,5 +19,5 @@
 [Claims0 "attackers d5 w 2; defenders d5 b 2; attackers h5 w 1; defenders h5 b 0"]
 [Claims1 "gained 3"]
 
-{ You attack the pawn on d5 twice, but two pawns guard it, so taking there costs you a knight for a pawn. Count again somewhere else on the board. [%cal Rc6d5,Re6d5] }
+{ You attack the pawn on d5 twice, but two pawns guard it, so a knight that takes there is lost for a pawn. Count again somewhere else on the board. [%cal Rc6d5,Re6d5] }
 1. Bxh5 { One attacker, no defenders. The best capture was on the other side of the board. [%cal Ge2h5] } *

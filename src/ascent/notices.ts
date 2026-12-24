@@ -4,8 +4,8 @@ import type { PuzzleProgress } from '../puzzles/store';
 import { dailyQuest } from './quest';
 import type { AscentProgress } from './store';
 
-/** Something for the System to tell you. */
-export type Notice = { kind: 'rank'; rank: Rank } | { kind: 'quest'; day: string };
+/** Something for the System to tell you. `from` is the rank it last told you, or null for your first one. */
+export type Notice = { kind: 'rank'; rank: Rank; from: Rank | null } | { kind: 'quest'; day: string };
 
 type Announced = AscentProgress['announced'];
 
@@ -13,7 +13,8 @@ type Announced = AscentProgress['announced'];
 export function pendingNotices(puzzles: PuzzleProgress, ascent: AscentProgress, now: number = Date.now()): Notice[] {
   const notices: Notice[] = [];
   const rank = rankFor(puzzles.rating.rating);
-  if (!isProvisional(puzzles.rating) && isHigherRank(rank, ascent.announced.rank)) notices.push({ kind: 'rank', rank });
+  const from = ascent.announced.rank;
+  if (!isProvisional(puzzles.rating) && isHigherRank(rank, from)) notices.push({ kind: 'rank', rank, from });
   const quest = dailyQuest(puzzles, ascent, now);
   if (quest.complete && ascent.announced.questDay !== quest.day) notices.push({ kind: 'quest', day: quest.day });
   return notices;

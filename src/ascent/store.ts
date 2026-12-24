@@ -30,7 +30,7 @@ export interface AscentProgress {
   /** The current or last gate run. Its status is derived (runState), never stored. */
   run: GateRun | null;
   /** When a gate run last ended, passed or failed (for the Daily Quest). */
-  lastAttemptAt: number | null;
+  lastRunEndedAt: number | null;
   /** What the System pop-ups have already shown. */
   announced: { rank: Rank | null; questDay: string | null };
 }
@@ -38,7 +38,7 @@ export interface AscentProgress {
 export const EMPTY_ASCENT: AscentProgress = {
   cleared: [],
   run: null,
-  lastAttemptAt: null,
+  lastRunEndedAt: null,
   announced: { rank: null, questDay: null },
 };
 
@@ -78,7 +78,7 @@ function settleOpen(progress: AscentProgress, solved: boolean, at: number): Asce
   if (status === 'running') return { ...progress, run };
   const cleared = [...progress.cleared];
   if (status === 'passed') cleared[run.floor - 1] = Math.max(cleared[run.floor - 1] ?? 0, score);
-  return { ...progress, run, cleared, lastAttemptAt: at };
+  return { ...progress, run, cleared, lastRunEndedAt: at };
 }
 
 /** How things stand if the open puzzle was abandoned, which counts as a miss. For pages that only look. */
@@ -119,7 +119,7 @@ export function parseAscent(raw: string | null): AscentProgress {
   return {
     cleared,
     run: parseRun(data.run, cleared),
-    lastAttemptAt: isNum(data.lastAttemptAt) ? data.lastAttemptAt : null,
+    lastRunEndedAt: isNum(data.lastRunEndedAt) ? data.lastRunEndedAt : null,
     announced: {
       rank: isRank(announced.rank) ? announced.rank : null,
       questDay: typeof announced.questDay === 'string' ? announced.questDay : null,

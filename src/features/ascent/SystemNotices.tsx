@@ -5,7 +5,7 @@ import { dismissNotice, useAscentProgress } from '../../ascent/store';
 import { usePuzzleProgress } from '../../puzzles/store';
 import { RankBadge } from '../puzzles/PuzzleStats';
 
-/** The System's pop-ups. Each stays until you dismiss it, and never takes focus or covers the board. */
+/** The System's pop-ups. Each stays until you dismiss it, and never takes focus or covers a board you're playing on. */
 export function SystemNotices() {
   const notices = pendingNotices(usePuzzleProgress(), useAscentProgress());
   return (
@@ -18,6 +18,16 @@ export function SystemNotices() {
   );
 }
 
+function title(notice: Notice): string {
+  if (notice.kind === 'quest') return 'Daily Quest complete';
+  return notice.from === null ? `You start at rank ${notice.rank}` : `Rank up: ${notice.from} to ${notice.rank}`;
+}
+
+function detail(notice: Notice): string {
+  if (notice.kind === 'quest') return `${QUEST_PUZZLES} puzzles and a floor attempt, done today.`;
+  return notice.from === null ? 'Your puzzle rating has settled, and it sets your rank.' : 'Your puzzle rating took you there.';
+}
+
 function SystemWindow({ notice }: { notice: Notice }) {
   const titleId = useId();
   return (
@@ -26,10 +36,10 @@ function SystemWindow({ notice }: { notice: Notice }) {
       <div className="system__text">
         <p className="system__label">System</p>
         <p className="system__title" id={titleId}>
-          {notice.kind === 'rank' ? `You are now rank ${notice.rank}` : 'Daily Quest complete'}
+          {title(notice)}
         </p>
         <p className="system__detail">
-          {notice.kind === 'rank' ? 'Your puzzle rating sets it.' : `${QUEST_PUZZLES} puzzles and a floor attempt, done today.`}
+          {detail(notice)}
         </p>
       </div>
       <button type="button" className="btn btn--small" aria-describedby={titleId} onClick={() => dismissNotice(notice)}>

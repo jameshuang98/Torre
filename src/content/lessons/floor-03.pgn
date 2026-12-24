@@ -3,7 +3,7 @@
 [Claims1 "check; forks e7 g8 c8"]
 [Claims3 "gained 5"]
 
-{ A fork is one piece attacking two targets at once. Your opponent has one move, so one target is lost. Find a square where your knight attacks both the king and the rook. [%csl Rg8,Rc8] }
+{ A fork is one piece attacking two targets at once. Your opponent has one move, so one target is usually lost. Find a square where your knight attacks both the king and the rook. [%csl Rg8,Rc8] }
 1. Ne7+ { The knight attacks g8 and c8. The king has to answer the check, so the rook has no time to run. [%cal Ge7g8,Ge7c8] } 1... Kf8 2. Nxc8 { A free rook. Knights fork well because only another knight can hit back from where their targets stand. [%csl Gc8] } *
 
 [Step "The pawn fork"]
@@ -11,7 +11,7 @@
 [Claims1 "forks d4 c5 e5; attackers d4 b 0"]
 [Claims3 "gained 3"]
 
-{ Pawns fork too. A pawn attacks the two squares diagonally in front of it, and here two black pieces stand one file apart. [%csl Rc5,Re5] }
+{ Pawns fork too. A pawn attacks the two squares diagonally in front of it, and here two black pieces stand side by side with one empty square between them. [%csl Rc5,Re5] }
 1. d4 { Even a guarded piece has to run from a pawn, because the trade is so good for you. [%cal Gd4c5,Gd4e5] } 1... Rc2 2. dxe5 { The rook ran, so the knight fell. } *
 
 [Step "The queen fork"]
@@ -21,4 +21,4 @@
 [Claims3 "gained 5; check"]
 
 { The queen sees far in every direction, but she is too valuable to trade for a guarded piece. She needs loose targets. The rook on a8 and the knight on h4 are both loose. [%csl Ra8,Rh4] }
-1. Qe4 { One move, two loose pieces under attack. [%cal Ge4a8,Ge4h4] } 1... Ng6 2. Qxa8+ { The knight got away, so the rook didn't. When you see two loose pieces, look for the square that attacks both. } *
+1. Qe4 { One move, two loose pieces under attack. [%cal Ge4a8,Ge4h4] } 1... Ng6 2. Qxa8+ { The knight got away, so the rook didn't. Black should have saved the rook, because it is worth more. When you see two loose pieces, look for the square that attacks both. } *

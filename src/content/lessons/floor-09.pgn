@@ -4,7 +4,7 @@
 [Claims1 "check; replies 3"]
 [Claims3 "mate"]
 
-{ A mate in two is a check, a forced reply and a mate. Your rook on a6 already covers the sixth rank, so a check from your other rook on the seventh pushes the king to the edge. [%csl Ya6] }
+{ A mate in two means you mate on your second move, whatever Black replies. In real games it nearly always starts with a check. Your rook on a6 already covers the sixth rank, so a check from your other rook on the seventh pushes the king to the edge. [%csl Ya6] }
 1. Rb7+ { The king has three squares, all on the back rank. The same move mates against each of them. } 1... Ke8 2. Ra8# { The rooks took turns. One holds a rank while the other gives check. } *
 
 [Step "Give up the queen"]
@@ -15,4 +15,4 @@
 [Claims3 "mate"]
 
 { Look at every check, even the ones that lose material. Your knight on e7 covers g8 and g6. If the king came out to h7, where could it go? [%cal Ge7g8,Ge7g6] }
-1. Qxh7+ { The king must take. Now nothing stands between it and h3. } 1... Kxh7 2. Rh3# { The rook covers the h-file, and the knight covers g8 and g6. Checks and captures first, because they leave the fewest replies to work out. [%cal Gh3h7,Ge7g8,Ge7g6] } *
+1. Qxh7+ { The king must take. Then nothing stands between it and h3. } 1... Kxh7 2. Rh3# { The rook covers the h-file, and the knight covers g8 and g6. Look at checks first, because they leave the fewest replies to work out. Captures come next. [%cal Gh3h7,Ge7g8,Ge7g6] } *

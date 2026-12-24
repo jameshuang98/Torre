@@ -46,7 +46,7 @@ export const FLOORS: readonly Floor[] = [
     skill: 'fork',
     gate: eight('fork', 750),
   },
-  { number: 5, name: 'Pinned to the king', teaser: 'A piece that isn’t allowed to move.', skill: 'pin', gate: eight('pin', 750) },
+  { number: 5, name: 'Pinned to the king', teaser: 'A piece that isn’t allowed to leave its line.', skill: 'pin', gate: eight('pin', 750) },
   {
     number: 6,
     name: 'Attack the pinned piece',
