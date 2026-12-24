@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from 'react';
+import { isNum, isRecord, parseRecord } from '../lib/guards';
+import { createLocalStore } from '../lib/localStore';
 import { INITIAL_RATING, MAX_RD, ratePuzzle, type RatingState } from './rating';
 import { isDifficulty, type Difficulty } from './select';
 
@@ -33,18 +34,17 @@ export interface PuzzleProgress {
   rating: RatingState;
   /** Oldest first. */
   history: readonly Attempt[];
+  /** Puzzles you've ever solved with each Lichess theme tag. The history forgets old ones, this doesn't. */
+  solvedByTheme: Readonly<Record<string, number>>;
   prefs: PuzzlePrefs;
 }
 
 export const EMPTY_PROGRESS: PuzzleProgress = {
   rating: INITIAL_RATING,
   history: [],
+  solvedByTheme: {},
   prefs: { difficulty: 'normal', theme: null },
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-const isNum = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 function sanitizeRating(value: unknown): RatingState {
   if (!isRecord(value)) return INITIAL_RATING;
@@ -63,16 +63,22 @@ function sanitizeAttempt(value: unknown): Attempt | null {
   return { id, solved, at, puzzleRating, ratingBefore, ratingAfter, themes: tags, ms };
 }
 
+function countSolved(counts: Readonly<Record<string, number>>, attempts: readonly Attempt[]): Record<string, number> {
+  const next = { ...counts };
+  for (const { solved, themes } of attempts) if (solved) for (const theme of themes) next[theme] = (next[theme] ?? 0) + 1;
+  return next;
+}
+
+/** Progress saved before these counts existed gets them from its history. */
+function sanitizeCounts(value: unknown, history: readonly Attempt[]): Record<string, number> {
+  if (!isRecord(value)) return countSolved({}, history);
+  return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, number] => isNum(entry[1]) && entry[1] >= 0));
+}
+
 /** Reads whatever is stored, keeping every part that is still valid. */
 export function parseProgress(raw: string | null): PuzzleProgress {
-  if (raw === null) return EMPTY_PROGRESS;
-  let data: unknown;
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    return EMPTY_PROGRESS;
-  }
-  if (!isRecord(data)) return EMPTY_PROGRESS;
+  const data = parseRecord(raw);
+  if (!data) return EMPTY_PROGRESS;
   const history = Array.isArray(data.history)
     ? data.history.map(sanitizeAttempt).filter((a): a is Attempt => a !== null).slice(-HISTORY_CAP)
     : [];
@@ -80,6 +86,7 @@ export function parseProgress(raw: string | null): PuzzleProgress {
   return {
     rating: sanitizeRating(data.rating),
     history,
+    solvedByTheme: sanitizeCounts(data.solvedByTheme, history),
     prefs: {
       difficulty: isDifficulty(prefs.difficulty) ? prefs.difficulty : 'normal',
       theme: typeof prefs.theme === 'string' && prefs.theme !== '' ? prefs.theme : null,
@@ -87,51 +94,13 @@ export function parseProgress(raw: string | null): PuzzleProgress {
   };
 }
 
-const listeners = new Set<() => void>();
-let cache: PuzzleProgress | null = null;
+const store = createLocalStore({ key: STORAGE_KEY, parse: parseProgress });
 
-function storageGet(): string | null {
-  try {
-    return localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return null; // storage blocked
-  }
-}
-
-/** The current progress. The same object until something changes, as useSyncExternalStore needs. */
-export function getPuzzleProgress(): PuzzleProgress {
-  cache ??= parseProgress(storageGet());
-  return cache;
-}
-
-function write(next: PuzzleProgress) {
-  cache = next;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // Storage full or blocked (e.g. private mode): keep the in-memory copy.
-  }
-  for (const listener of listeners) listener();
-}
-
-/** Another tab changed (or cleared, key === null) storage: re-read on next access. */
-function onStorage(e: StorageEvent) {
-  if (e.key === STORAGE_KEY || e.key === null) {
-    cache = null;
-    for (const listener of listeners) listener();
-  }
-}
-
-// Listen for as long as the module is loaded, not only while a page is subscribed:
-// otherwise a page that comes back would see (and then save over) an out-of-date copy.
-if (typeof window !== 'undefined') window.addEventListener('storage', onStorage);
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
+/** The current progress. The same object until something changes. */
+export const getPuzzleProgress = store.get;
+export const usePuzzleProgress = store.use;
+/** Test helper: forget the cached value so the next read comes from localStorage. */
+export const resetPuzzleProgressCache = store.resetCache;
 
 export interface AttemptInput {
   id: string;
@@ -157,20 +126,16 @@ export function recordAttempt(input: AttemptInput): Attempt {
     themes: [...input.themes],
     ms: Math.max(0, Math.round(input.ms)),
   };
-  write({ ...current, rating, history: [...current.history, attempt].slice(-HISTORY_CAP) });
+  store.set({
+    ...current,
+    rating,
+    history: [...current.history, attempt].slice(-HISTORY_CAP),
+    solvedByTheme: countSolved(current.solvedByTheme, [attempt]),
+  });
   return attempt;
 }
 
 export function setPuzzlePrefs(prefs: Partial<PuzzlePrefs>) {
   const current = getPuzzleProgress();
-  write({ ...current, prefs: { ...current.prefs, ...prefs } });
-}
-
-/** Test helper: forget the cached value so the next read comes from localStorage. */
-export function resetPuzzleProgressCache() {
-  cache = null;
-}
-
-export function usePuzzleProgress(): PuzzleProgress {
-  return useSyncExternalStore(subscribe, getPuzzleProgress, () => EMPTY_PROGRESS);
+  store.set({ ...current, prefs: { ...current.prefs, ...prefs } });
 }

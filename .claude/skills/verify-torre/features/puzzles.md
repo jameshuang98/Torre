@@ -14,7 +14,6 @@ Rated tactics puzzles picked near the user's rating. Each result changes the rat
 ## How to get to it (user POV)
 
 - Choose `Puzzles` in the top navigation, or the `Puzzles` card on the home page.
-- Choose `Train puzzles` on the Ascent page.
 - Open `/puzzles`.
 
 ## Driving it with drive.mjs

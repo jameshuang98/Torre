@@ -2,11 +2,14 @@ import { lazy, Suspense } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ThemeToggle } from './components/ThemeToggle';
-import AscentPage from './features/ascent/AscentPage';
+import { SystemNotices } from './features/ascent/SystemNotices';
 import BoardPage from './features/board/BoardPage';
 import HomePage from './features/home/HomePage';
 
-// The Library (and all its opening content) loads only when you open it.
+// These load only when you open them, with their content.
+const AscentPage = lazy(() => import('./features/ascent/AscentPage'));
+const LessonPage = lazy(() => import('./features/ascent/LessonPage'));
+const GatePage = lazy(() => import('./features/ascent/GatePage'));
 const LibraryPage = lazy(() => import('./features/library/LibraryPage'));
 const OpeningPage = lazy(() => import('./features/library/OpeningPage'));
 const PuzzlesPage = lazy(() => import('./features/puzzles/PuzzlesPage'));
@@ -37,6 +40,8 @@ export default function App() {
         <ThemeToggle />
       </header>
 
+      <SystemNotices />
+
       <main className="main">
         {/* Keyed by path, so leaving a crashed page clears the error. */}
         <ErrorBoundary key={pathname}>
@@ -44,6 +49,8 @@ export default function App() {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/ascent" element={<AscentPage />} />
+              <Route path="/ascent/:floor" element={<LessonPage />} />
+              <Route path="/ascent/:floor/gate" element={<GatePage />} />
               <Route path="/puzzles" element={<PuzzlesPage />} />
               <Route path="/library" element={<LibraryPage />} />
               <Route path="/library/:slug" element={<OpeningPage />} />

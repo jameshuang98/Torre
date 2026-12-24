@@ -1,0 +1,17 @@
+[Step "Hit it with a pawn"]
+[FEN "4k3/pp3ppp/3p4/4n3/8/8/PP3PPP/4R1K1 w - - 0 1"]
+[Claims0 "pinned e5 e8; frozen e5; attackers e5 w 1; defenders e5 b 1"]
+[Claims1 "attackers e5 w 2; frozen e5"]
+[Claims5 "gained 3"]
+
+{ The knight is pinned to the king, but a pawn guards it, so taking it now would cost you a rook for a knight. Don't rush. It can't go anywhere, so attack it again with something cheap. [%cal Ge1e5,Rd6e5] }
+1. f4 { A pawn attacks it now, and the knight can't run. Black can step out of the pin, but that uses up the move. [%cal Gf4e5] } 1... Kf8 2. fxe5 dxe5 3. Rxe5 { You won a knight. First pin it, then attack it again. Pawns do this best, because they are the cheapest attackers. } *
+
+[Step "Pinned to the queen"]
+[FEN "4q1k1/pp3ppp/4b3/8/5P2/8/PP4PP/4R1K1 w - - 0 1"]
+[Claims0 "shields e6 e8; attackers e6 w 1; defenders e8 b 0"]
+[Claims1 "attackers e6 w 2; shields e6 e8"]
+[Claims3 "mate"]
+
+{ A piece can also be pinned to something other than the king. This bishop is allowed to move, but then your rook takes the queen behind it. Attack it again. [%cal Ge1e6] [%csl Re6,Ye8] }
+1. f5 { The bishop is attacked by a pawn. If it stays, you take it. [%cal Gf5e6] } 1... Bxf5 2. Rxe8# { It moved, and the queen fell with mate. Black should have saved the queen and given up the bishop. } *

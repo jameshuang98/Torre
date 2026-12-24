@@ -1,0 +1,25 @@
+[Step "Frozen in place"]
+[FEN "6k1/pp4pp/8/3r4/8/3B4/PP3PPP/6K1 w - - 0 1"]
+[Claims0 "attackers d3 b 1; defenders d3 w 0"]
+[Claims1 "pinned d5 g8; frozen d5"]
+[Claims3 "gained 5"]
+
+{ Black's rook attacks your bishop. You could just move away, but there is something better. A piece that stands between an attacker and its own king is pinned. It isn't allowed to leave that line. [%cal Rd5d3] }
+1. Bc4 { The rook stands between your bishop and the king. Rooks don't move diagonally, so this one can't move at all. [%cal Gc4d5] [%csl Rd5,Yg8] } 1... Kf8 2. Bxd5 { Black stepped out of the pin, but it was your move, and the rook was still there. } *
+
+[Step "Pin the queen"]
+[FEN "r3k2r/pp3ppp/2q5/8/8/2N5/PP3PPP/5BK1 w - - 0 1"]
+[Claims0 "attackers b5 w 2"]
+[Claims1 "pinned c6 e8; defenders b5 w 1"]
+[Claims3 "gained 6"]
+
+{ The black queen and king stand on the same diagonal, with nothing between them. Lines like that are where pins come from. [%csl Rc6,Ye8] }
+1. Bb5 { The queen can't leave the diagonal. She can take the bishop, but your knight guards it. [%cal Gb5c6,Gc3b5] } 1... Qxb5 2. Nxb5 { A queen for a bishop. } *
+
+[Step "A pinned piece is a bad guard"]
+[FEN "5rk1/pp3ppp/7n/8/8/4B1R1/PP3P1P/6K1 w - - 0 1"]
+[Claims0 "pinned g7 g8; attackers h6 b 1; attackers h6 w 1; defenders h6 b 0"]
+[Claims1 "gained 3"]
+
+{ The pawn on g7 seems to guard the knight on h6. But look at the g-file. Who does that pawn have to protect? [%cal Rg7h6,Gg3g7] }
+1. Bxh6 { The pawn can't take back, because that would open the g-file and leave the king in check from your rook. The knight had no real guard. } *

@@ -1,6 +1,6 @@
 ---
 name: verify-torre
-description: Drives the running Torre web app (board, library, practice mode, puzzle trainer) in headless Chrome the way a user does, and saves screenshots and text as proof. Use to prove a UI or behavior change works, to reproduce a bug in the real app, or when asked to "verify in the app".
+description: Drives the running Torre web app (board, library, practice mode, puzzle trainer, Ascent) in headless Chrome the way a user does, and saves screenshots and text as proof. Use to prove a UI or behavior change works, to reproduce a bug in the real app, or when asked to "verify in the app".
 ---
 
 # Verify Torre
@@ -48,6 +48,7 @@ export default async function (t) {
 | Call | Does |
 |---|---|
 | `t.goto(route)`, `t.reload()` | Opens a route or reloads, and waits for it to render |
+| `t.resize(width, height)` | Sets the viewport, for example 375 by 812 for a phone. Each journey starts at 1280 by 1000 |
 | `t.click(role, name)` | Clicks by ARIA role and exact accessible name, once it's enabled |
 | `t.fill(role, name, value)`, `t.press(key)` | Types into a field; presses `ArrowLeft`, `ArrowRight`, `Escape`, `Tab` or `Enter` |
 | `t.move(from, to)`, `t.drag(from, to)` | Plays a move by clicking two squares, or by dragging |
@@ -83,3 +84,4 @@ If `drive.mjs` itself is killed, its browser can be left running. Find it by the
 
 - `drive.mjs`: the driver above. It needs Node 22+, and Chrome or Edge (set `TORRE_BROWSER` to use another path). It has no packages to install.
 - `journeys/*.mjs`: runnable recipes for the features in the map.
+- `puzzle-board.mjs`: names the puzzle on the board and solves or misses it, for journeys that meet puzzles.

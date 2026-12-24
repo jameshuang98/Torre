@@ -1,0 +1,23 @@
+[Step "Nobody is guarding it"]
+[FEN "r1bqkb1r/pppp1ppp/2n5/8/4n3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 0 1"]
+[Claims0 "attackers e4 w 1; defenders e4 b 0"]
+[Claims1 "gained 3"]
+
+{ A piece is loose when nothing defends it. Black's knight on e4 is loose: no black piece or pawn could take back there. Your knight on c3 attacks it. [%cal Gc3e4] [%csl Re4] }
+1. Nxe4 { A whole knight for nothing. Look for loose pieces on every move, yours as well as theirs. [%csl Ge4] } *
+
+[Step "Look along the lines"]
+[FEN "4k3/pp3ppp/8/3b4/8/8/PP3PPP/3R2K1 w - - 0 1"]
+[Claims0 "attackers d5 w 1; defenders d5 b 0"]
+[Claims1 "gained 3"]
+
+{ Long-range pieces attack from far away, which makes their targets easy to miss. Follow each of your lines to the end. What does your rook on d1 see? }
+1. Rxd5 { The d-file was open all the way to d5, and nothing guarded the bishop. [%cal Gd1d5] } *
+
+[Step "Protected or not?"]
+[FEN "4k3/pp4pp/4p3/3n1p1r/8/8/PP2BPPP/3R2K1 w - - 0 1"]
+[Claims0 "attackers d5 w 1; defenders d5 b 1; attackers h5 w 1; defenders h5 b 0"]
+[Claims1 "gained 5"]
+
+{ You attack two black pieces. The knight on d5 is guarded by the pawn on e6. The rook on h5 is guarded by nobody. Take the one that costs you nothing. [%cal Ye6d5] }
+1. Bxh5+ { A free rook. If you take the knight, ...exd5 takes your rook, so that capture has a price. The question is always the same: if I take, what takes back? [%csl Gh5] } *

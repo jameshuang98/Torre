@@ -16,6 +16,8 @@ export interface BoardProps {
   /** Return true to accept the move, false to snap the piece back. */
   onPieceDrop?: (from: string, to: string) => boolean;
   onSquareClick?: (square: string) => void;
+  /** The file letters and rank numbers. Off for a small picture of a position. */
+  showNotation?: boolean;
   /** Rendered over the board, e.g. the promotion picker. */
   overlay?: ReactNode;
 }
@@ -34,7 +36,7 @@ const NO_STYLES: Record<string, CSSProperties> = {};
  * only refreshed when a drag starts), so the board always calls the latest
  * props through a ref instead of passing them straight through.
  */
-export function Board({ id, fen, orientation = 'white', arrows, squareStyles, overlay, ...handlers }: BoardProps) {
+export function Board({ id, fen, orientation = 'white', arrows, squareStyles, showNotation = true, overlay, ...handlers }: BoardProps) {
   const latest = useRef<Handlers>(handlers);
   useLayoutEffect(() => {
     latest.current = handlers;
@@ -68,6 +70,7 @@ export function Board({ id, fen, orientation = 'white', arrows, squareStyles, ov
           squareStyles: squareStyles ?? NO_STYLES,
           lightSquareStyle: LIGHT,
           darkSquareStyle: DARK,
+          showNotation,
           allowDragging: true,
           allowDrawingArrows: true,
           // A tap that wobbles a pixel or two should still count as a tap, not a drag.

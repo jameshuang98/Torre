@@ -1,0 +1,28 @@
+[Step "A check can't be ignored"]
+[FEN "4k3/pp3ppp/8/7n/8/3Q1P2/PP4PP/6K1 w - - 0 1"]
+[Claims0 "defenders h5 b 0; attackers h5 w 0"]
+[Claims1 "check; forks b5 e8 h5"]
+[Claims3 "gained 3"]
+
+{ The strongest forks give check. Your opponent must deal with the check first, and your other target waits. The knight on h5 is loose. Find a check that also attacks it. [%csl Rh5] }
+1. Qb5+ { Check along one line, and the knight along another. [%cal Gb5e8,Gb5h5] } 1... Kf8 2. Qxh5 { No king move could save the knight. } *
+
+[Step "Check in one direction, capture in the other"]
+[FEN "1b4k1/pp3pp1/7p/8/8/8/PP3PPP/3R2K1 w - - 0 1"]
+[Claims0 "defenders b8 b 0; attackers b8 w 0"]
+[Claims1 "check; no-mate; forks d8 g8 b8"]
+[Claims3 "gained 3"]
+
+{ A rook on an open rank looks both ways. Black's king has a way out on h7, so there is no mate here. There is something else. [%csl Rb8] }
+1. Rd8+ { The king is on one side of the rook and the bishop is on the other. [%cal Gd8g8,Gd8b8] } 1... Kh7 2. Rxb8 { The king escaped. The bishop couldn't. } *
+
+[Step "Trade first, then fork"]
+[FEN "3qk2r/pp3pp1/8/6N1/8/8/PP3PPP/3Q2K1 w - - 0 1"]
+[Claims0 "attackers f7 w 1; defenders f7 b 1"]
+[Claims1 "check; replies 1"]
+[Claims2 "defenders f7 b 0"]
+[Claims3 "check; forks f7 d8 h8"]
+[Claims5 "gained 6"]
+
+{ Your knight would love to land on f7, but the king guards it. Can you force the king to stop guarding it? Look at every check and capture. [%cal Gg5f7,Re8f7] }
+1. Qxd8+ { An even trade, but the king has to take back, and that moves it away from f7. } 1... Kxd8 2. Nxf7+ { Now the square is free, and the knight attacks the king and the rook. [%cal Gf7d8,Gf7h8] } 2... Ke7 3. Nxh8 { A rook and a pawn. When a fork almost works, look for a forcing move, one that leaves them little choice, to make it work. } *

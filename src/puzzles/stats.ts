@@ -22,7 +22,8 @@ export function currentStreak(history: readonly Attempt[]): number {
   return streak;
 }
 
-const dayKey = (ms: number) => {
+/** Names the local calendar day. Two times on the same day give the same key. */
+export const dayKey = (ms: number) => {
   const d = new Date(ms);
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 };
@@ -31,6 +32,12 @@ const dayKey = (ms: number) => {
 export function solvedToday(history: readonly Attempt[], now: number = Date.now()): number {
   const today = dayKey(now);
   return history.filter((a) => a.solved && dayKey(a.at) === today).length;
+}
+
+/** Puzzles tried since local midnight, solved or missed. */
+export function triedToday(history: readonly Attempt[], now: number = Date.now()): number {
+  const today = dayKey(now);
+  return history.filter((a) => dayKey(a.at) === today).length;
 }
 
 /** The last `n` attempts, oldest first. */

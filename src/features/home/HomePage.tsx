@@ -4,8 +4,8 @@ const MODES = [
   {
     to: '/ascent',
     name: 'Ascent',
-    status: 'Under construction',
-    text: 'Climb the tower one floor at a time: puzzles, lessons, endgames and boss floors. Earn your rank from E to S.',
+    status: 'Open',
+    text: 'Climb the tower one floor at a time. Each floor is a short lesson, then puzzles you must pass to open the next one.',
   },
   {
     to: '/puzzles',

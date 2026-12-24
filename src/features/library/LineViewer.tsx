@@ -1,14 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
-import type { Arrow } from 'react-chessboard';
 import { Board, type Orientation } from '../../components/Board';
 import { MoveList, type MoveListItem } from '../../components/MoveList';
 import { NavControls } from '../../components/NavControls';
 import { PromotionPicker } from '../../components/PromotionPicker';
-import { MARK_COLORS } from '../../chess/annotations';
 import { checkedKingSquare, colorName, type Color } from '../../chess/game';
 import type { LineMove } from '../../chess/pgn';
-import { buildSquareStyles, MARK, type SquareMark } from '../../chess/squareStyles';
+import { buildSquareStyles, MARK, noteArrows, noteMarks, type SquareMark } from '../../chess/squareStyles';
 import { useMoveInput } from '../../chess/useMoveInput';
 import { isPracticable, type Opening, type OpeningLine } from './model';
 import { useLineSession, type LineSession } from './useLineSession';
@@ -43,16 +41,12 @@ export function LineViewer({ opening, line }: LineViewerProps) {
   const marks: SquareMark[] = [];
   if (last) marks.push({ square: last.from, layer: MARK.lastMove }, { square: last.to, layer: MARK.lastMove });
   if (checkSquare) marks.push({ square: checkSquare, layer: MARK.check });
-  if (showNoteMarks) {
-    for (const h of note.highlights) marks.push({ square: h.square, ring: MARK_COLORS[h.color].ring });
-  }
+  if (showNoteMarks) marks.push(...noteMarks(note));
   if (session.hint && next) marks.push({ square: next.from, ring: HINT_RING });
   if (session.feedback?.kind === 'wrong') marks.push({ square: session.feedback.square, layer: MARK.wrong });
   marks.push(...input.marks);
 
-  const arrows: Arrow[] = showNoteMarks
-    ? note.arrows.map((a) => ({ startSquare: a.from, endSquare: a.to, color: MARK_COLORS[a.color].arrow }))
-    : [];
+  const arrows = showNoteMarks ? noteArrows(note) : [];
 
   const moves = line.parsed.moves;
   const moveList: MoveListItem[] = (practicing ? moves.slice(0, session.cursor) : moves).map((m) => ({
