@@ -1,4 +1,4 @@
-import { rankFor } from '../../puzzles/ranks';
+import { rankFor, type Rank } from '../../puzzles/ranks';
 import { displayRating, isProvisional, puzzlesUntilSettled } from '../../puzzles/rating';
 import { currentStreak, lastResults, solvedToday } from '../../puzzles/stats';
 import type { PuzzleProgress } from '../../puzzles/store';
@@ -14,21 +14,7 @@ export function PuzzleStats({ progress }: { progress: PuzzleProgress }) {
 
   return (
     <section className="puzzle-stats" aria-label="Your puzzle stats">
-      <div
-        className={`rank-badge rank-badge--${rank}${provisional ? ' rank-badge--provisional' : ''}`}
-        title={provisional ? `Rank ${rank} (provisional)` : `Rank ${rank}`}
-      >
-        <span className="visually-hidden">Rank </span>
-        {rank}
-        {provisional ? (
-          <>
-            <span className="rank-badge__mark" aria-hidden="true">
-              ?
-            </span>
-            <span className="visually-hidden"> (provisional)</span>
-          </>
-        ) : null}
-      </div>
+      <RankBadge rank={rank} provisional={provisional} />
       <div className="puzzle-stats__item">
         <span className="puzzle-stats__value">
           <RatingValue rating={rating.rating} provisional={provisional} />
@@ -83,5 +69,26 @@ export function RatingValue({ rating, provisional }: { rating: number; provision
         </>
       ) : null}
     </>
+  );
+}
+
+/** Your rank as a badge, with a "?" while the rating behind it is provisional. */
+export function RankBadge({ rank, provisional = false }: { rank: Rank; provisional?: boolean }) {
+  return (
+    <div
+      className={`rank-badge rank-badge--${rank}${provisional ? ' rank-badge--provisional' : ''}`}
+      title={provisional ? `Rank ${rank} (provisional)` : `Rank ${rank}`}
+    >
+      <span className="visually-hidden">Rank </span>
+      {rank}
+      {provisional ? (
+        <>
+          <span className="rank-badge__mark" aria-hidden="true">
+            ?
+          </span>
+          <span className="visually-hidden"> (provisional)</span>
+        </>
+      ) : null}
+    </div>
   );
 }

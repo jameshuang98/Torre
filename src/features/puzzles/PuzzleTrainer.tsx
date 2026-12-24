@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, type ReactNode, type RefObject } from 'react';
+import { useId, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import { Chess } from 'chess.js';
 import type { Arrow } from 'react-chessboard';
 import { Board } from '../../components/Board';
@@ -8,6 +8,7 @@ import { PromotionPicker } from '../../components/PromotionPicker';
 import { checkedKingSquare, colorName } from '../../chess/game';
 import { buildSquareStyles, MARK, type SquareMark } from '../../chess/squareStyles';
 import { useMoveInput } from '../../chess/useMoveInput';
+import { useArrivalFocus } from '../../lib/useArrivalFocus';
 import type { PuzzleLine, PuzzlePly } from '../../puzzles/line';
 import { formatRatingChange } from '../../puzzles/rating';
 import type { Attempt } from '../../puzzles/store';
@@ -38,28 +39,19 @@ interface PuzzleTrainerProps {
   provisional?: boolean;
   /** Move focus here when the puzzle appears (after "Next puzzle"), bringing the board into view. */
   autoFocus?: boolean;
+  /** The button that goes on after the result. "Next puzzle" unless something else follows. */
+  nextLabel?: string;
   /** The filters, given whether the puzzle is under way (then changes wait for the next one). */
-  renderControls: (touched: boolean) => ReactNode;
+  renderControls?: (touched: boolean) => ReactNode;
 }
 
 /** One puzzle on the board, with its status and actions. Give it a `key` per puzzle. */
 export function PuzzleTrainer(props: PuzzleTrainerProps) {
-  const { line, attempt, onResult, onNext, loadingNext, repeat = false, provisional = false, autoFocus = false } = props;
+  const { line, attempt, onResult, onNext, loadingNext, repeat = false, provisional = false } = props;
   const session = usePuzzleSession(line, { onResult });
   const boardRef = useRef<HTMLElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
-
-  // A new puzzle after "Next": the keyed remount would drop focus to the page, so focus the
-  // status heading (read out by screen readers). If you'd scrolled down past the board
-  // (on a phone, to reach the buttons), scroll back up so the new board is on screen.
-  useEffect(() => {
-    if (!autoFocus) return;
-    headingRef.current?.focus({ preventScroll: true });
-    const board = boardRef.current;
-    if (!board) return;
-    const clearance = parseFloat(getComputedStyle(board).scrollMarginTop) || 0; // the sticky top bar
-    if (board.getBoundingClientRect().top < clearance) board.scrollIntoView({ block: 'start' });
-  }, [autoFocus]);
+  useArrivalFocus(props.autoFocus ?? false, headingRef, boardRef);
 
   const input = useMoveInput({ fen: session.fen, enabled: session.yourTurn && !loadingNext, onMove: session.playMove });
   const checkSquare = useMemo(() => checkedKingSquare(new Chess(session.fen)), [session.fen]);
@@ -107,11 +99,11 @@ export function PuzzleTrainer(props: PuzzleTrainerProps) {
         <PuzzleStatus session={session} headingRef={headingRef} />
         {repeat && !over ? (
           <p className="hint puzzle__repeat">
-            You’ve tried every puzzle near your rating here recently, so this one comes round again.
+            You’ve tried every puzzle that fits here recently, so this one comes round again.
           </p>
         ) : null}
         {/* The actions come before the result details, so on a phone they're right under the board. */}
-        <PuzzleActions session={session} onNext={onNext} loadingNext={loadingNext} />
+        <PuzzleActions session={session} onNext={onNext} nextLabel={props.nextLabel ?? 'Next puzzle'} loadingNext={loadingNext} />
         {over && attempt ? <PuzzleOutcomeDetails session={session} attempt={attempt} provisional={provisional} /> : null}
         {solution ? (
           <MoveList
@@ -120,7 +112,7 @@ export function PuzzleTrainer(props: PuzzleTrainerProps) {
             onSelect={session.goTo}
           />
         ) : null}
-        {props.renderControls(session.touched)}
+        {props.renderControls?.(session.touched)}
       </aside>
     </div>
   );
@@ -220,10 +212,11 @@ function PuzzleOutcomeDetails({ session, attempt, provisional }: { session: Puzz
 interface PuzzleActionsProps {
   session: PuzzleSession;
   onNext: () => void;
+  nextLabel: string;
   loadingNext: boolean;
 }
 
-function PuzzleActions({ session, onNext, loadingNext }: PuzzleActionsProps) {
+function PuzzleActions({ session, onNext, nextLabel, loadingNext }: PuzzleActionsProps) {
   const { mode, ended, outcome } = session;
   const settled = outcome !== null;
   const running = !ended && mode !== 'solution';
@@ -234,7 +227,7 @@ function PuzzleActions({ session, onNext, loadingNext }: PuzzleActionsProps) {
       <div className="panel__actions">
         {settled ? (
           <button type="button" className="btn btn--primary" onClick={onNext} disabled={loadingNext}>
-            {loadingNext ? 'Loading…' : 'Next puzzle'}
+            {loadingNext ? 'Loading…' : nextLabel}
           </button>
         ) : null}
         {running ? (

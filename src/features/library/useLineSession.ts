@@ -22,11 +22,16 @@ export const OPPONENT_DELAY_MS = 600;
  * find yours. A note is shown only after you play its move, so it can't give
  * the answer away.
  *
- * Use a fresh instance (a React `key`) per line.
+ * Use a fresh instance (a React `key`) per line. It starts in `initialMode`.
  */
-export function useLineSession(line: ParsedLine, you: Color, opponentDelayMs = OPPONENT_DELAY_MS) {
+export function useLineSession(
+  line: ParsedLine,
+  you: Color,
+  initialMode: Mode = 'study',
+  opponentDelayMs = OPPONENT_DELAY_MS,
+) {
   const moves = line.moves;
-  const [mode, setMode] = useState<Mode>('study');
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [cursor, setCursor] = useState(0);
   const [misses, setMisses] = useState<ReadonlySet<number>>(() => new Set());
   const [feedback, setFeedback] = useState<Feedback | null>(null);

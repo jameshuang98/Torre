@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { MARK_COLORS, type Annotation } from './annotations';
 
 /**
  * A visual mark on one square. Marks stack: a square can show a last-move tint,
@@ -47,4 +48,14 @@ export function buildSquareStyles(marks: readonly SquareMark[]): Record<string, 
     styles[square] = style;
   }
   return styles;
+}
+
+/** The squares a note highlights. */
+export function noteMarks(note: Annotation): SquareMark[] {
+  return note.highlights.map((h) => ({ square: h.square, ring: MARK_COLORS[h.color].ring }));
+}
+
+/** The arrows a note draws, as react-chessboard takes them. */
+export function noteArrows(note: Annotation): { startSquare: string; endSquare: string; color: string }[] {
+  return note.arrows.map((a) => ({ startSquare: a.from, endSquare: a.to, color: MARK_COLORS[a.color].arrow }));
 }

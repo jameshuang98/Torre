@@ -262,7 +262,7 @@
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
 }
 
-/* ---------- Short pages: Ascent, 404, errors ---------- */
+/* ---------- Short pages: locked floors, 404, errors ---------- */
 
 /* The plaque reaches into the page margin, so the text stays where Classic has it. */
 [data-theme='citadel'] .page--narrow {
@@ -294,7 +294,7 @@
 /* ---------- Ranks ---------- */
 
 /* A heraldic shield: a metal rim, a painted field and the letter in front. */
-[data-theme='citadel'] :is(.ranks__rank, .rank-badge) {
+[data-theme='citadel'] .rank-badge {
   --rim: linear-gradient(135deg, #9a9fa5, #555a61);
   --field: linear-gradient(#2b2e35, #1c1e24);
   position: relative;
@@ -305,8 +305,8 @@
   font-weight: 600;
 }
 
-[data-theme='citadel'] :is(.ranks__rank, .rank-badge)::before,
-[data-theme='citadel'] :is(.ranks__rank, .rank-badge)::after {
+[data-theme='citadel'] .rank-badge::before,
+[data-theme='citadel'] .rank-badge::after {
   content: '';
   position: absolute;
   inset: -1px;
@@ -315,37 +315,33 @@
   mask: var(--shield) center / 100% 100% no-repeat;
 }
 
-[data-theme='citadel'] :is(.ranks__rank, .rank-badge)::after {
+[data-theme='citadel'] .rank-badge::after {
   inset: 2px;
   background: var(--field);
 }
 
-[data-theme='citadel'] .ranks__rank:nth-child(1) {
-  color: var(--rank-e);
-}
-
-[data-theme='citadel'] :is(.ranks__rank:nth-child(2), .rank-badge--D) {
+[data-theme='citadel'] .rank-badge--D {
   --rim: linear-gradient(135deg, #cf9763, #74492a);
   color: var(--rank-d);
 }
 
-[data-theme='citadel'] :is(.ranks__rank:nth-child(3), .rank-badge--C) {
+[data-theme='citadel'] .rank-badge--C {
   --rim: linear-gradient(135deg, #f0f3f6, #8b9199);
   color: var(--rank-c);
 }
 
-[data-theme='citadel'] :is(.ranks__rank:nth-child(4), .rank-badge--B) {
+[data-theme='citadel'] .rank-badge--B {
   --rim: linear-gradient(135deg, #f0d48c, #97712a);
   color: var(--rank-b);
 }
 
-[data-theme='citadel'] :is(.ranks__rank:nth-child(5), .rank-badge--A) {
+[data-theme='citadel'] .rank-badge--A {
   --rim: linear-gradient(135deg, #f0f3f6, #8b9199);
   --field: linear-gradient(#31548f, #203a68);
   color: var(--rank-a);
 }
 
-[data-theme='citadel'] :is(.ranks__rank:nth-child(6), .rank-badge--S) {
+[data-theme='citadel'] .rank-badge--S {
   --rim: linear-gradient(135deg, #f0d48c, #97712a);
   --field: linear-gradient(#8f2c2c, #651c1c);
   color: var(--rank-s);

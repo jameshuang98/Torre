@@ -245,33 +245,6 @@ a {
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
-/* ---------- Ascent placeholder ---------- */
-
-.ranks {
-  display: flex;
-  gap: 0.5rem;
-  list-style: none;
-  padding: 0;
-  margin: 1.5rem 0 0;
-}
-
-.ranks__rank {
-  width: 3rem;
-  height: 3rem;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-small);
-  font-family: var(--font-display);
-  font-size: 1.3rem;
-  color: var(--faint);
-}
-
-.ranks__rank:last-child {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
 /* ---------- Buttons ---------- */
 
 .btn {

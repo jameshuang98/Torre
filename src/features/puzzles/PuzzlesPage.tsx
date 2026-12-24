@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Board } from '../../components/Board';
 import type { PuzzleLine } from '../../puzzles/line';
 import { puzzleLoader, type PuzzleLoader } from '../../puzzles/loader';
 import { nextPuzzle } from '../../puzzles/next';
@@ -16,10 +15,9 @@ import {
 import type { PuzzleManifest } from '../../puzzles/types';
 import type { PuzzleResult } from '../../puzzles/usePuzzleSession';
 import { PuzzleControls } from './PuzzleControls';
+import { PuzzlePlaceholder, type PlaceholderStatus } from './PuzzlePlaceholder';
 import { PuzzleStats } from './PuzzleStats';
 import { PuzzleTrainer } from './PuzzleTrainer';
-
-const EMPTY_BOARD = '8/8/8/8/8/8/8/8 w - - 0 1';
 
 interface Current {
   key: number;
@@ -29,7 +27,7 @@ interface Current {
   focus: boolean;
 }
 
-type Status = { kind: 'loading' } | { kind: 'ready' } | { kind: 'none' } | { kind: 'error'; message: string };
+type Status = PlaceholderStatus | { kind: 'ready' };
 
 /** The puzzle trainer: rated puzzles near your rating, one after another. */
 export default function PuzzlesPage({ loader = puzzleLoader }: { loader?: PuzzleLoader }) {
@@ -147,16 +145,13 @@ export default function PuzzlesPage({ loader = puzzleLoader }: { loader?: Puzzle
       />
     );
   } else {
+    const none = themeInUse
+      ? 'There are no puzzles with this theme near your rating. Pick another theme or difficulty.'
+      : 'There are no puzzles near your rating in the puzzle data. Try another difficulty.';
     body = (
-      <div className="study puzzle">
-        <section className="study__board" aria-label="Chessboard">
-          <Board id="puzzle-placeholder" fen={EMPTY_BOARD} />
-        </section>
-        <aside className="study__panel panel">
-          <PlaceholderStatus status={status} theme={themeInUse} onRetry={tryAgain} />
-          {controls(false)}
-        </aside>
-      </div>
+      <PuzzlePlaceholder status={status.kind === 'ready' ? { kind: 'loading' } : status} noneText={none} onRetry={tryAgain}>
+        {controls(false)}
+      </PuzzlePlaceholder>
     );
   }
 
@@ -174,42 +169,6 @@ export default function PuzzlesPage({ loader = puzzleLoader }: { loader?: Puzzle
         </a>{' '}
         (CC0).
       </p>
-    </div>
-  );
-}
-
-function PlaceholderStatus({ status, theme, onRetry }: { status: Status; theme: string | null; onRetry: () => void }) {
-  if (status.kind === 'error') {
-    return (
-      <div className="panel__header" role="alert">
-        <p className="eyebrow">Puzzles</p>
-        <h2 className="panel__subtitle">Couldn’t load the puzzles</h2>
-        <p className="practice-detail practice-detail--bad">{status.message}</p>
-        <div className="panel__actions">
-          <button type="button" className="btn btn--primary" onClick={onRetry}>
-            Try again
-          </button>
-        </div>
-      </div>
-    );
-  }
-  if (status.kind === 'none') {
-    return (
-      <div className="panel__header" role="status">
-        <p className="eyebrow">Puzzles</p>
-        <h2 className="panel__subtitle">No puzzles here</h2>
-        <p className="practice-detail">
-          {theme
-            ? 'There are no puzzles with this theme near your rating. Pick another theme or difficulty.'
-            : 'There are no puzzles near your rating in the puzzle data. Try another difficulty.'}
-        </p>
-      </div>
-    );
-  }
-  return (
-    <div className="panel__header" role="status">
-      <p className="eyebrow">Puzzles</p>
-      <h2 className="panel__subtitle">Loading puzzles…</h2>
     </div>
   );
 }

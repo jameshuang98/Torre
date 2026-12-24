@@ -1,28 +1,268 @@
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { FLOORS, floorAt, SKILLS, type Floor, type SkillId } from '../../ascent/floors';
+import { dailyQuest, QUEST_PUZZLES } from '../../ascent/quest';
+import { skillLevel } from '../../ascent/skills';
+import { asIfLeft, currentFloor, isLocked, runState, useAscentProgress, type AscentProgress } from '../../ascent/store';
+import { buildSquareStyles, MARK, noteArrows, noteMarks } from '../../chess/squareStyles';
+import { Board } from '../../components/Board';
+import { nextRank, rankFor } from '../../puzzles/ranks';
+import { displayRating, isProvisional, puzzlesUntilSettled } from '../../puzzles/rating';
+import { usePuzzleProgress, type PuzzleProgress } from '../../puzzles/store';
+import { RankBadge, RatingValue } from '../puzzles/PuzzleStats';
+import { unlockText } from './FloorPage';
+import { CheckIcon, CrownIcon, LockIcon } from './icons';
+import { lessonFor, type LessonStep } from './lessons';
 
-const RANKS = ['E', 'D', 'C', 'B', 'A', 'S'] as const;
+type FloorStatus = 'cleared' | 'open' | 'locked';
 
-/** Placeholder until the floors exist (Phase 3 in ROADMAP.md). */
+function floorStatus(progress: AscentProgress, floor: Floor): FloorStatus {
+  if (floor.number <= progress.cleared.length) return 'cleared';
+  return isLocked(progress, floor.number) ? 'locked' : 'open';
+}
+
+/** The tower: every floor on a strip, the chosen one on a card, and your rank, quest and skills under it. */
 export default function AscentPage() {
+  const saved = useAscentProgress();
+  const puzzles = usePuzzleProgress();
+  // This page only looks: a puzzle still open may be on the board in another tab, so it's shown as a miss, not settled.
+  const progress = asIfLeft(saved);
+  const [selected, setSelected] = useState<number | null>(null);
+  const floor = floorAt(selected ?? currentFloor(progress))!;
+
   return (
-    <div className="page page--narrow">
-      <p className="eyebrow">Ascent</p>
-      <h1>The tower is under construction</h1>
-      <p className="muted">
-        The floors come next. Each floor will be a lesson plus a puzzle gate, every tenth floor a boss, and your rank
-        will climb from E to S with your puzzle rating.
-      </p>
-      <p className="muted">The puzzle trainer is already open, and the rating you earn there sets your rank.</p>
-      <Link to="/puzzles" className="btn btn--primary">
-        Train puzzles
-      </Link>
-      <ol className="ranks" aria-label="Ranks">
-        {RANKS.map((rank) => (
-          <li key={rank} className="ranks__rank">
-            {rank}
-          </li>
-        ))}
-      </ol>
+    <div className="page ascent">
+      <h1 className="visually-hidden">Ascent</h1>
+      <Tower progress={progress} selected={floor.number} onSelect={setSelected} />
+      <div className="ascent__main">
+        <FloorCard floor={floor} progress={progress} left={saved.run?.open != null && saved.run.floor === floor.number} />
+        <div className="ascent__stats">
+          <RankCard progress={puzzles} />
+          <QuestCard puzzles={puzzles} ascent={saved} />
+          <SkillsCard progress={puzzles} />
+        </div>
+      </div>
     </div>
+  );
+}
+
+interface TowerProps {
+  progress: AscentProgress;
+  selected: number;
+  onSelect: (floor: number) => void;
+}
+
+function Tower({ progress, selected, onSelect }: TowerProps) {
+  return (
+    <ol className="tower" aria-label="Floors">
+      {FLOORS.map((floor) => {
+        const status = floorStatus(progress, floor);
+        const boss = floor.skill === null;
+        return (
+          <li key={floor.number} className="tower__floor">
+            <button
+              type="button"
+              className={`rung rung--${status}${boss ? ' rung--boss' : ''}`}
+              aria-pressed={floor.number === selected}
+              aria-label={`Floor ${floor.number}, ${floor.name}${boss ? ', boss' : ''}, ${status}`}
+              title={floor.name}
+              onClick={() => onSelect(floor.number)}
+            >
+              <span className="rung__number">{boss ? <CrownIcon /> : floor.number}</span>
+              {status === 'cleared' ? <CheckIcon /> : status === 'locked' ? <LockIcon /> : null}
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+interface FloorCardProps {
+  floor: Floor;
+  progress: AscentProgress;
+  /** This floor's run was left with a puzzle on the board. */
+  left: boolean;
+}
+
+function FloorCard({ floor, progress, left }: FloorCardProps) {
+  const { number, name, teaser, skill, gate } = floor;
+  const status = floorStatus(progress, floor);
+  const run = progress.run?.floor === number ? runState(progress.run) : null;
+  const running = run?.status === 'running';
+  const above = floorAt(number + 1);
+  const preview = lessonFor(number)[0];
+  const lesson = `/ascent/${number}`;
+
+  return (
+    <section className="card floor-card" aria-label={`Floor ${number}`}>
+      <div className="floor-card__text">
+        <p className="eyebrow">
+          Floor {number} of {FLOORS.length} · {skill ? SKILLS[skill].name : 'Boss'}
+        </p>
+        <h2 className="floor-card__name">{name}</h2>
+        <p className="muted">{teaser}</p>
+        <ul className="floor-card__rules">
+          <li>
+            <strong>{gate.deck.length}</strong> puzzles after a short lesson
+          </li>
+          <li>
+            <strong>{gate.maxMisses === 0 ? 'No' : gate.maxMisses}</strong> {gate.maxMisses === 1 ? 'miss' : 'misses'} allowed
+          </li>
+          {above && status !== 'cleared' ? (
+            <li>
+              Opens <strong>floor {above.number}</strong>: {above.name}
+            </li>
+          ) : null}
+          {status === 'cleared' ? (
+            <li className="floor-card__best">
+              <CheckIcon /> Cleared. Best score: {progress.cleared[number - 1]} of {gate.deck.length}
+            </li>
+          ) : null}
+        </ul>
+        {status === 'locked' ? (
+          <p className="floor-card__lock">
+            <LockIcon /> {unlockText(floor)}
+          </p>
+        ) : null}
+        {run && (running || left) ? (
+          <p className="floor-card__run">
+            {running ? `${run.solved + run.misses} of ${run.total} done, ${run.misses} missed.` : null}{' '}
+            {left ? 'You left a puzzle on the board, so it counts as a miss.' : null}{' '}
+            {left && run.status === 'failed' ? 'That was one too many, so this try is over.' : null}
+          </p>
+        ) : null}
+        {status === 'locked' ? null : (
+          <div className="floor-card__actions">
+            {running ? (
+              <>
+                <Link to={`${lesson}/gate`} className="btn btn--primary">
+                  Continue
+                </Link>
+                <Link to={lesson} className="btn">
+                  Review the lesson
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link to={lesson} className="btn btn--primary">
+                  Start the lesson
+                </Link>
+                <Link to={`${lesson}/gate`} className="btn">
+                  Skip to the puzzles
+                </Link>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+      {preview ? <Preview key={number} step={preview} /> : null}
+    </section>
+  );
+}
+
+/** Where the lesson's first step ends. Only a picture: it can't be focused or played on. */
+function Preview({ step }: { step: LessonStep }) {
+  const last = step.line.moves.at(-1);
+  const moved = last ? [last.from, last.to].map((square) => ({ square, layer: MARK.lastMove })) : [];
+  return (
+    <div className="floor-card__board" inert>
+      <Board
+        id="preview"
+        fen={last?.fenAfter ?? step.line.startFen}
+        orientation={step.you === 'w' ? 'white' : 'black'}
+        arrows={last?.note ? noteArrows(last.note) : []}
+        squareStyles={buildSquareStyles([...moved, ...(last?.note ? noteMarks(last.note) : [])])}
+      />
+    </div>
+  );
+}
+
+/** Every rank is this many rating points wide. E goes on down, so its bar stays empty below 600. */
+const RANK_WIDTH = 200;
+
+function RankCard({ progress }: { progress: PuzzleProgress }) {
+  const { rating } = progress;
+  const rank = rankFor(rating.rating);
+  const next = nextRank(rating.rating);
+  const provisional = isProvisional(rating);
+  const shown = displayRating(rating.rating);
+  const settle = provisional ? puzzlesUntilSettled(rating) : 0;
+  return (
+    <section className="card stat-card" aria-label="Rank">
+      <div className="stat-card__rank">
+        <RankBadge rank={rank} provisional={provisional} />
+        <div>
+          <p className="stat-card__rating">
+            <RatingValue rating={rating.rating} provisional={provisional} />
+          </p>
+          <p className="stat-card__note">{next ? `${next.at - shown} to rank ${next.rank}` : 'The highest rank'}</p>
+        </div>
+      </div>
+      <Meter value={next ? 1 - (next.at - shown) / RANK_WIDTH : 1} />
+      {provisional ? (
+        <p className="stat-card__note">
+          Provisional (?): it settles after about {settle} more {settle === 1 ? 'puzzle' : 'puzzles'}.
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+function QuestCard({ puzzles, ascent }: { puzzles: PuzzleProgress; ascent: AscentProgress }) {
+  const quest = dailyQuest(puzzles, ascent);
+  return (
+    <section className="card stat-card" aria-label="Daily Quest">
+      <h2 className="eyebrow">Daily Quest</h2>
+      <Goal name={`Try ${QUEST_PUZZLES} puzzles`} done={Math.min(quest.puzzles, QUEST_PUZZLES)} goal={QUEST_PUZZLES} />
+      <Goal name="Attempt a floor" done={quest.floorTried ? 1 : 0} goal={1} />
+      {quest.complete ? <p className="stat-card__note">Complete. A new one starts tomorrow.</p> : null}
+    </section>
+  );
+}
+
+function Goal({ name, done, goal }: { name: string; done: number; goal: number }) {
+  return (
+    <StatRow name={name} value={done / goal}>
+      {done >= goal ? <CheckIcon /> : null} {done} / {goal}
+    </StatRow>
+  );
+}
+
+function SkillsCard({ progress }: { progress: PuzzleProgress }) {
+  return (
+    <section className="card stat-card" aria-label="Skills">
+      <h2 className="eyebrow">Skills</h2>
+      {(Object.keys(SKILLS) as SkillId[]).map((id) => {
+        const { level, solved, needed } = skillLevel(progress.history, id);
+        return (
+          <StatRow key={id} name={SKILLS[id].name} value={solved / needed}>
+            <span className="stat-row__count">
+              {solved} / {needed}
+            </span>{' '}
+            Lv {level}
+          </StatRow>
+        );
+      })}
+    </section>
+  );
+}
+
+function StatRow({ name, value, children }: { name: string; value: number; children: ReactNode }) {
+  return (
+    <div className="stat-row">
+      <span>{name}</span>
+      <span className="stat-row__value">{children}</span>
+      <Meter value={value} />
+    </div>
+  );
+}
+
+/** A bar filled from 0 to 1. The numbers are always written next to it. */
+function Meter({ value }: { value: number }) {
+  return (
+    <span className="meter" aria-hidden="true">
+      <span className="meter__fill" style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} />
+    </span>
   );
 }
