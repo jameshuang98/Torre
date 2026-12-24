@@ -6,27 +6,29 @@ export const THEMES = {
 
 export type Theme = keyof typeof THEMES;
 
-/** index.html reads this key too, to set the theme before the first paint. */
+/** index.html has this key and this default too, to set the theme before the first paint. */
 const KEY = 'torre:theme:v1';
+const DEFAULT: Theme = 'wayfarer';
 const listeners = new Set<() => void>();
 
-function parseTheme(value: string | null | undefined): Theme {
-  if (value === 'citadel') return 'wayfarer'; // the theme it replaced, still saved in some browsers
-  return value != null && Object.hasOwn(THEMES, value) ? (value as Theme) : 'classic';
+function isTheme(value: string | null | undefined): value is Theme {
+  return value != null && Object.hasOwn(THEMES, value);
 }
 
-/** The saved theme. */
+/** The saved theme, or the default. */
 export function readTheme(): Theme {
   try {
-    return parseTheme(localStorage.getItem(KEY));
+    const saved = localStorage.getItem(KEY);
+    return isTheme(saved) ? saved : DEFAULT;
   } catch {
-    return 'classic';
+    return DEFAULT;
   }
 }
 
 /** The theme on screen. The attribute holds it, so it still works when storage is blocked. */
 export function currentTheme(): Theme {
-  return parseTheme(document.documentElement.dataset.theme);
+  const shown = document.documentElement.dataset.theme;
+  return isTheme(shown) ? shown : 'classic';
 }
 
 /** Puts a theme on screen without saving it. Classic is the page with no attribute. */

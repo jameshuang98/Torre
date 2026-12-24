@@ -124,8 +124,8 @@ The tests don't check that your move is the best one. Check that yourself, for e
 
 The button at the top right switches between two themes:
 
+- **Wayfarer**, the default, is `src/styles/themes/wayfarer.css`, on top of Classic: a sunset valley, silk banners, and the floors as a route on a map. Everything in it is inside one `[data-theme='wayfarer']` block, so it can't change Classic.
 - **Classic** is `src/styles/global.css`: dark and plain.
-- **Wayfarer** is `src/styles/themes/wayfarer.css`, on top of Classic: a sunset valley, silk banners, and the floors as a route on a map. Everything in it is inside one `[data-theme='wayfarer']` block, so it can't change Classic.
 
 All of Wayfarer's artwork in `src/styles/themes/art/` was made for Torre. Its fonts, Metamorphous and Alegreya Sans, are open source (SIL OFL) and come with the app.
 

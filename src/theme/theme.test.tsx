@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeToggle } from '../components/ThemeToggle';
 import indexHtml from '../../index.html?raw';
-import { applyTheme, currentTheme, readTheme, setTheme } from './theme';
+import { applyTheme, currentTheme, readTheme, setTheme, THEMES } from './theme';
 
 const KEY = 'torre:theme:v1';
 const root = document.documentElement;
@@ -29,10 +29,10 @@ afterEach(() => {
 });
 
 describe('theme', () => {
-  it('is Classic by default, with no attribute', () => {
+  it('is Wayfarer by default', () => {
     applyTheme(readTheme());
-    expect(currentTheme()).toBe('classic');
-    expect(root.hasAttribute('data-theme')).toBe(false);
+    expect(currentTheme()).toBe('wayfarer');
+    expect(root.dataset.theme).toBe('wayfarer');
   });
 
   it('saves the theme you set and puts it on the page', () => {
@@ -47,13 +47,9 @@ describe('theme', () => {
     expect(themeColor()).toBe('#121316');
   });
 
-  it.each(['dungeon', '', 'toString'])('falls back to Classic for the saved value "%s"', (value) => {
+  // 'citadel' is a theme that Wayfarer replaced. Some browsers still have it saved.
+  it.each(['citadel', 'dungeon', '', 'toString'])('falls back to Wayfarer for the saved value "%s"', (value) => {
     localStorage.setItem(KEY, value);
-    expect(readTheme()).toBe('classic');
-  });
-
-  it('reads a saved Citadel as Wayfarer, which replaced it', () => {
-    localStorage.setItem(KEY, 'citadel');
     expect(readTheme()).toBe('wayfarer');
   });
 
@@ -63,22 +59,22 @@ describe('theme', () => {
     };
     vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked });
     expect(() => headScript()).not.toThrow();
-    expect(readTheme()).toBe('classic');
-    setTheme('wayfarer');
     expect(currentTheme()).toBe('wayfarer');
+    expect(readTheme()).toBe('wayfarer');
+    setTheme('classic');
+    expect(currentTheme()).toBe('classic');
   });
 });
 
 describe('the script in index.html', () => {
-  it.each(['wayfarer', 'citadel'])('puts Wayfarer on the page before the app loads for a saved "%s"', (value) => {
-    localStorage.setItem(KEY, value);
+  it.each([null, 'wayfarer', 'classic', 'citadel', 'dungeon'])('picks the same theme as the app when "%s" is saved', (value) => {
+    if (value !== null) localStorage.setItem(KEY, value);
     headScript();
-    expect(currentTheme()).toBe('wayfarer');
+    expect(currentTheme()).toBe(readTheme());
   });
 
-  it('leaves Classic alone', () => {
-    headScript();
-    expect(root.hasAttribute('data-theme')).toBe(false);
+  it('comes with the default theme’s color', () => {
+    expect(indexHtml).toContain(`<meta name="theme-color" content="${THEMES[readTheme()].color}" />`);
   });
 });
 
@@ -98,7 +94,9 @@ describe('ThemeToggle', () => {
     changeInAnotherTab('wayfarer');
     expect(screen.getByRole('button').textContent).toBe('Theme: Wayfarer');
     expect(root.dataset.theme).toBe('wayfarer');
-    changeInAnotherTab(null);
+    changeInAnotherTab('classic');
     expect(screen.getByRole('button').textContent).toBe('Theme: Classic');
+    changeInAnotherTab(null);
+    expect(screen.getByRole('button').textContent).toBe('Theme: Wayfarer');
   });
 });

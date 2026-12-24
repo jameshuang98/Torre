@@ -4,16 +4,18 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#121316" />
+    <meta name="theme-color" content="#3a2a38" />
     <meta name="description" content="Torre: climb the tower, learn the openings." />
     <title>Torre</title>
-    <!-- Sets a saved theme before the first paint. Same key as src/theme/theme.ts. -->
+    <!-- Sets the theme before the first paint. Same key and default as src/theme/theme.ts. -->
     <script>
-      try {
-        const saved = localStorage.getItem('torre:theme:v1');
-        // Wayfarer replaced Citadel, so a saved 'citadel' means it too.
-        if (saved === 'wayfarer' || saved === 'citadel') document.documentElement.dataset.theme = 'wayfarer';
-      } catch {}
+      {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('torre:theme:v1');
+        } catch {}
+        if (saved !== 'classic') document.documentElement.dataset.theme = 'wayfarer';
+      }
     </script>
   </head>
   <body>
