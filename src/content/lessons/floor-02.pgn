@@ -1,0 +1,23 @@
+[Step "Two against one"]
+[FEN "6k1/pp3pp1/5n1p/3b4/8/2N5/PP3PPP/3R2K1 w - - 0 1"]
+[Claims0 "attackers d5 w 2; defenders d5 b 1"]
+[Claims3 "gained 3"]
+
+{ The bishop on d5 is guarded, but only once, by the knight on f6. You attack it twice, with the knight and the rook. More attackers than defenders usually means you can take. [%cal Gc3d5,Gd1d5,Rf6d5] }
+1. Nxd5 { Now if Black takes back, your rook is still waiting. } 1... Nxd5 2. Rxd5 { You took two pieces and gave up one. [%csl Gd5] } *
+
+[Step "Cheapest piece first"]
+[FEN "8/pp2kppp/4p3/3r4/4P3/8/PP3PPP/3R2K1 w - - 0 1"]
+[Claims0 "attackers d5 w 2; defenders d5 b 1"]
+[Claims3 "gained 5"]
+
+{ Two of your pieces can take the rook on d5, and the pawn on e6 will take back. Whatever you capture with first is what you lose. Choose well. [%cal Re6d5] }
+1. exd5 { The pawn goes first, so a pawn is all Black gets back. } 1... exd5 2. Rxd5 { You won a whole rook. Taking with your rook first would have won only a pawn. } *
+
+[Step "When not to take"]
+[FEN "6k1/pp3ppp/2p1p3/3p3n/8/2N5/PP2BPPP/3R2K1 w - - 0 1"]
+[Claims0 "attackers d5 w 2; defenders d5 b 2; attackers h5 w 1; defenders h5 b 0"]
+[Claims1 "gained 3"]
+
+{ You attack the pawn on d5 twice, but two pawns guard it, so taking there costs you a knight for a pawn. Count again somewhere else on the board. [%cal Rc6d5,Re6d5] }
+1. Bxh5 { One attacker, no defenders. The best capture was on the other side of the board. [%cal Ge2h5] } *

@@ -1,0 +1,24 @@
+[Step "Shut in by its own pawns"]
+[FEN "6k1/pp3ppp/8/8/8/8/PP3PPP/3R2K1 w - - 0 1"]
+[Claims0 "flights g8 2"]
+[Claims1 "mate"]
+
+{ Black's king castled and never moved the pawns in front of it. They protect it, and they also trap it. Nothing guards Black's back rank. [%csl Yf7,Yg7,Yh7] }
+1. Rd8# { The rook covers the whole back rank, and the pawns block every other way out. Moving one of them earlier would have saved Black. } *
+
+[Step "A block only delays it"]
+[FEN "6k1/pp1n1ppp/8/8/8/B7/PP3PPP/4R1K1 w - - 0 1"]
+[Claims1 "check; no-mate; replies 1"]
+[Claims3 "mate"]
+
+{ This time Black can block the check. That matters only if the block holds. Your bishop on a3 looks a long way down its diagonal. [%cal Ga3f8] }
+1. Re8+ { The king has no safe square, so the knight has to block. } 1... Nf8 2. Rxf8# { Your bishop guards the rook, so the king can't take back. Black's one block wasn't enough. } *
+
+[Step "Too many to stop"]
+[FEN "3r2k1/pp3ppp/8/8/8/8/PP2QPPP/4R1K1 w - - 0 1"]
+[Claims0 "defenders e8 b 1"]
+[Claims1 "check; replies 1"]
+[Claims3 "mate"]
+
+{ A rook guards Black's back rank. But one rook can stop only one attacker, and you have two lined up on the e-file. Your queen may go first. [%cal Rd8e8] }
+1. Qe8+ { Giving up the queen is fine when you can see mate behind it. Black has only one legal move. } 1... Rxe8 2. Rxe8# { The guard is gone, and the back rank is yours. } *
