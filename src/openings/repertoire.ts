@@ -1,66 +1,29 @@
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback } from 'react';
+import { createLocalStore } from '../lib/localStore';
 
-/**
- * The openings you've added to your repertoire, saved in localStorage.
- * Later the drills and Ascent's opening floors will read from this.
- */
-const KEY = 'torre:repertoire:v1';
-const EMPTY: readonly string[] = [];
-const listeners = new Set<() => void>();
-let cache: readonly string[] | null = null;
+/** The slugs of the openings you've added to your repertoire, oldest first, saved in localStorage. */
+export const STORAGE_KEY = 'torre:repertoire:v1';
 
-function read(): readonly string[] {
-  if (cache) return cache;
+function parse(raw: string | null): readonly string[] {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]');
-    cache = Array.isArray(parsed) ? parsed.filter((s): s is string => typeof s === 'string') : EMPTY;
+    const data: unknown = JSON.parse(raw ?? '[]');
+    return Array.isArray(data) ? data.filter((s): s is string => typeof s === 'string') : [];
   } catch {
-    cache = EMPTY;
-  }
-  return cache;
-}
-
-function notify() {
-  for (const listener of listeners) listener();
-}
-
-function write(next: readonly string[]) {
-  cache = next;
-  try {
-    localStorage.setItem(KEY, JSON.stringify(next));
-  } catch {
-    // Storage full or blocked (e.g. private mode): keep the in-memory copy.
-  }
-  notify();
-}
-
-/** Another tab changed (or cleared, key === null) storage: re-read on next access. */
-function onStorage(e: StorageEvent) {
-  if (e.key === KEY || e.key === null) {
-    cache = null;
-    notify();
+    return [];
   }
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  if (listeners.size === 1) window.addEventListener('storage', onStorage);
-  return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0) window.removeEventListener('storage', onStorage);
-  };
-}
+const store = createLocalStore({ key: STORAGE_KEY, parse });
 
+export const getRepertoire = store.get;
 /** Test helper: forget the cached value so the next read comes from localStorage. */
-export function resetRepertoireCache() {
-  cache = null;
-}
+export const resetRepertoireCache = store.resetCache;
 
 export function useRepertoire() {
-  const slugs = useSyncExternalStore(subscribe, read, () => EMPTY);
+  const slugs = store.use();
   const toggle = useCallback((slug: string) => {
-    const current = read();
-    write(current.includes(slug) ? current.filter((s) => s !== slug) : [...current, slug]);
+    const current = store.get();
+    store.set(current.includes(slug) ? current.filter((s) => s !== slug) : [...current, slug]);
   }, []);
   const has = useCallback((slug: string) => slugs.includes(slug), [slugs]);
   return { slugs, has, toggle };
