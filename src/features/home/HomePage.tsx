@@ -29,7 +29,7 @@ const MODES = [
 
 export default function HomePage() {
   return (
-    <div className="page">
+    <div className="page home">
       <section className="hero">
         <p className="eyebrow">Chess training</p>
         <h1 className="hero__title">Torre</h1>
