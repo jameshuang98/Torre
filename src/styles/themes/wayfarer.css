@@ -238,7 +238,7 @@
 
   .btn--ghost {
     border-width: 16px 4px;
-    border-image: none;
+    border-image-source: none; /* the build turns `border-image: none` into an empty value */
     color: #7d1a12;
     text-decoration: underline;
     text-underline-offset: 4px;
