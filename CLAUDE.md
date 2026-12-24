@@ -12,9 +12,11 @@ Torre is a personal chess trainer for an ~800–1200 rated player. It has two pa
 - Solo project: don't open PRs unless asked. Commit small fixes to main. Do bigger work on a branch, and merge it with `--no-ff` once `npm run check` passes.
 - Keep `src/chess/` free of page code. Pages compose `useChessGame` / `useMoveInput` / `Board`.
 - The same goes for `src/puzzles/`. Pages compose `usePuzzleSession`, the loader and the store, and Ascent should reuse them rather than fork them.
+- And for `src/ascent/`: the tower's rules live there, and floors are data in `floors.ts`. A run's status is worked out from its results, never stored.
 - `public/puzzles/` is generated: never edit it by hand. Rebuild it, then run `npm run puzzles:verify` and `npm run check`. `npm test` replays only a sample.
 - `Board` calls handlers through a ref because react-chessboard caches some callbacks. Don't pass handlers to `Chessboard` directly.
 - Opening content lives in `src/content/openings/*.pgn` + `*.ts`. Each line is its own PGN game. `npm test` replays every move and validates the headers.
+- Lessons live in `src/content/lessons/floor-NN.pgn`. State each fact about a position in a `[Claims<n>]` header, and `npm test` proves it (see README, "Editing a floor").
 - Chess explanations must be true. When writing annotations, double-check concrete claims (what a move attacks or defends). Phase 5 adds an engine check.
 
 ## Environment notes

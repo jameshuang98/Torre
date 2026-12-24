@@ -22,18 +22,22 @@ Each phase ends with something usable. After each phase, a code review pass chec
 - Glicko-2 puzzle rating, shown as provisional ("1000?") until it settles. Your rank (E to S) comes from that rating. You can pick easier, normal or harder, and one theme. The last 200 puzzles you've seen are skipped.
 - Progress is saved in local storage (not IndexedDB: it's small enough) and synced across tabs. The solving logic lives in `src/puzzles/`, so Ascent can reuse it.
 
-## Next
+### Phase 3: Ascent, first version ✅
+- 10 floors: hanging pieces (1 and 2), forks (3 and 4), pins (5 and 6) and mates (7 to 9). Floor 10 is a boss that mixes them all.
+- Each floor is a short lesson on the board, then 8 puzzles, and 6 solved opens the next floor. The boss is 5 harder puzzles with no mistakes allowed.
+- Leaving with a puzzle on the board counts as a miss, also when you close or refresh the tab. Between puzzles you can leave and come back.
+- Floor puzzles are rated like any others, so they move your rating, your rank (E to S), your skills and the Daily Quest.
+- Daily Quest: 15 puzzles tried and 1 floor attempt finished. Opening reviews join it in Phase 4.
+- A skill level per tactic, from the puzzles you've solved, and "System" pop-ups for rank-ups (once your rating settles) and finished quests.
+- What the lessons say is checked by tests, claim by claim.
 
-### Phase 3: Ascent, first version
-- Floors: a short lesson plus a puzzle gate. Every 10th floor is a boss floor.
-- Ranks E → S based on puzzle rating (E < 800, D 800–1000, C 1000–1200, B 1200–1400, A 1400–1600, S 1600+).
-- Daily Quest: for example 15 puzzles, 10 opening reviews and 1 floor attempt.
-- "System" pop-ups for quest completions and rank-ups, and skill levels per theme.
+## Next
 
 ### Phase 4: Repertoire drills
 - Every position in your repertoire lines where it's your move becomes a card, scheduled with FSRS (`ts-fsrs`).
 - Opening floors in Ascent are drawn from the Library.
 - Mastery per opening: Seen → Studied → Drilled → Mastered.
+- Add 10 opening reviews to the Daily Quest.
 
 ### Phase 5: Stockfish
 - Stockfish WASM in a Web Worker (single-threaded build, since GitHub Pages can't set the headers multi-threading needs).
@@ -52,10 +56,10 @@ Each phase ends with something usable. After each phase, a code review pass chec
 - Expand Lichess Study variations into their own lines automatically, instead of requiring separate chapters.
 
 ## Puzzle follow-ups (from the review)
-- Leaving a puzzle halfway isn't rated. Decide whether an Ascent gate should count that as a miss.
+- Leaving a puzzle halfway in the trainer isn't rated. (On a floor it counts as a miss.)
 - An attempt's time includes the opponent's reply delays. Subtract them if time ever counts toward a score.
 
 ## Content backlog
 - More Library openings: 1...e5 for Black (Ruy Lopez and Scotch from Black's side), Scandinavian, French, King's Indian, Torre Attack.
 - "What you'll actually face": the most common replies at 1000–1600 from the Lichess opening explorer, cached.
-- Lessons for Ascent: blunder-check habit, basic mates, tactical motifs, opening principles, key endgames.
+- More floors and lessons for Ascent: blunder-check habit, skewers and discovered attacks, opening principles, key endgames.

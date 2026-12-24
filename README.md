@@ -2,12 +2,12 @@
 
 A personal chess trainer for players around 800–1200. Two parts:
 
-- **Ascent**: climb a tower one floor at a time (puzzles, lessons, endgames, boss floors) and earn ranks from E to S. *Under construction.*
+- **Ascent**: climb a tower one floor at a time. Each floor is a short lesson, then a set of puzzles you must pass to open the next one. The first 10 floors cover hanging pieces, forks, pins and basic mates, and floor 10 is a boss that allows no mistakes. There's a Daily Quest, a skill level per tactic, and ranks from E to S.
 - **Library**: browse openings at your own pace. Every opening has an annotated main line, variations and traps, written plans for both sides, and a practice mode where the app plays your opponent's moves and you find yours.
 
 There's also a **Puzzle trainer**, with about 28,000 Lichess puzzles rated 600–1799. It picks puzzles near your rating (easier, normal or harder, and optionally one theme such as forks or pins). Your puzzle rating sets your rank. And there's a free **Board** for playing out positions.
 
-Everything runs in the browser. There is no backend, and your repertoire and puzzle progress are saved in the browser's local storage.
+Everything runs in the browser. There is no backend, and your repertoire, puzzle progress and tower progress are saved in the browser's local storage.
 
 ## Quick start
 
@@ -50,14 +50,21 @@ src/
     ranks.ts          Ranks E to S
     select.ts         Picks a puzzle by rating, difficulty and theme
     store.ts          Progress in local storage, synced across tabs
-    usePuzzleSession.ts  Solving state machine (Ascent will reuse it)
+    usePuzzleSession.ts  Solving state machine (Ascent uses it too)
+  ascent/           Tower rules, independent of any page
+    floors.ts         The 10 floors: tactic, puzzles, misses allowed, puzzle rating
+    store.ts          Cleared floors and the current run, in local storage
+    quest.ts          Daily Quest, worked out from the puzzle history
+    skills.ts         Skill level per tactic, from every puzzle you've solved
+    notices.ts        Which System pop-ups are due
   components/       Board, MoveList, NavControls, PromotionPicker, ErrorBoundary
   features/
     library/          Library catalog, opening page, line viewer + practice mode
     puzzles/          Puzzle trainer page
     board/            Free board
-    ascent/           Placeholder for the tower
+    ascent/           The tower, lesson and puzzle pages, and the System pop-ups
   content/openings/ One .pgn + one .ts file per opening
+  content/lessons/  One .pgn per floor
 scripts/            Node scripts that build and verify the puzzle data (helpers in lib/)
 public/puzzles/     Generated puzzle data: a manifest (index.json) plus one file per rating band
 data/raw/           The Lichess puzzle dump (git ignores it)
@@ -90,6 +97,26 @@ data/raw/           The Lichess puzzle dump (git ignores it)
    - Keep the explanations true: the tests check that every move is legal, but not whether the reasoning is right.
 2. Create `src/content/openings/<slug>.ts` with the metadata (name, ECO, side, role, style, plans, structure). Copy an existing one as a template.
 3. Run `npm test`. Every move is replayed, so a typo or illegal move fails with the opening and line named.
+
+## Editing a floor
+
+A floor's puzzles are one row in `src/ascent/floors.ts`: the theme of each puzzle, the misses allowed and the puzzle rating to aim for. `npm test` checks that the data has enough puzzles for it.
+
+Its lesson is `src/content/lessons/floor-NN.pgn`. Each game in the file is one step, where you play first and the last move is yours:
+
+```pgn
+[Step "Two against one"]
+[FEN "6k1/pp3pp1/5n1p/3b4/8/2N5/PP3PPP/3R2K1 w - - 0 1"]
+[Claims0 "attackers d5 w 2; defenders d5 b 1"]
+[Claims3 "gained 3"]
+
+{ Shown before your move. [%cal Gc3d5,Gd1d5] }
+1. Nxd5 { Shown after it. } 1... Nxd5 2. Rxd5 { What you won. } *
+```
+
+`Claims0` states facts about the starting position, and `Claims3` about the position after three moves. `npm test` proves every claim on the board, along with every arrow, so a wrong count of defenders or a fork that isn't one makes it fail. The top of `src/features/ascent/lessons.test.ts` lists the claims you can use. When the text says something new about a position, add a claim for it.
+
+The tests don't check that your move is the best one. Check that yourself, for example on the Lichess analysis board, because the lesson turns every other move down.
 
 ## Puzzle data
 
