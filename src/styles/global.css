@@ -337,6 +337,11 @@ a {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 
+/* Inline SVGs leave line space below the bottom row, so focusing a piece there scrolls the board. */
+.board [data-piece] svg {
+  display: block;
+}
+
 .board-overlay {
   position: absolute;
   inset: 0;
