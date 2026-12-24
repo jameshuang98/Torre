@@ -20,9 +20,9 @@ const tint = (color: string) => `linear-gradient(${color}, ${color})`;
 export const MARK = {
   lastMove: tint('rgba(212, 162, 76, 0.42)'),
   selected: tint('rgba(212, 162, 76, 0.62)'),
-  wrong: tint('rgba(214, 69, 65, 0.55)'),
-  legalDot: 'radial-gradient(circle, rgba(18, 19, 22, 0.32) 18%, transparent 19%)',
-  legalCapture: 'radial-gradient(circle, transparent 60%, rgba(18, 19, 22, 0.32) 61%)',
+  wrong: tint('var(--mark-wrong)'),
+  legalDot: 'radial-gradient(circle, var(--mark-legal) 18%, transparent 19%)',
+  legalCapture: 'radial-gradient(circle, transparent 60%, var(--mark-legal) 61%)',
   check: 'radial-gradient(circle, rgba(235, 64, 52, 0.95) 0%, rgba(235, 64, 52, 0.5) 38%, transparent 72%)',
 } as const;
 

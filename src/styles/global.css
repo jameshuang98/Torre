@@ -16,6 +16,8 @@
 
   --sq-light: #e9dcc5;
   --sq-dark: #a88a6a;
+  --mark-legal: rgba(18, 19, 22, 0.32);
+  --mark-wrong: rgba(214, 69, 65, 0.55);
   --board-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   --overlay: rgba(10, 10, 12, 0.55);
   --piece-ink: #1b1b1b;
