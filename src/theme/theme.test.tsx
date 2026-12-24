@@ -36,10 +36,10 @@ describe('theme', () => {
   });
 
   it('saves the theme you set and puts it on the page', () => {
-    setTheme('citadel');
-    expect(readTheme()).toBe('citadel');
-    expect(root.dataset.theme).toBe('citadel');
-    expect(themeColor()).toBe('#14161b');
+    setTheme('wayfarer');
+    expect(readTheme()).toBe('wayfarer');
+    expect(root.dataset.theme).toBe('wayfarer');
+    expect(themeColor()).toBe('#3a2a38');
 
     setTheme('classic');
     expect(readTheme()).toBe('classic');
@@ -52,6 +52,11 @@ describe('theme', () => {
     expect(readTheme()).toBe('classic');
   });
 
+  it('reads a saved Citadel as Wayfarer, which replaced it', () => {
+    localStorage.setItem(KEY, 'citadel');
+    expect(readTheme()).toBe('wayfarer');
+  });
+
   it('still switches when storage is blocked', () => {
     const blocked = () => {
       throw new DOMException('blocked', 'SecurityError');
@@ -59,16 +64,16 @@ describe('theme', () => {
     vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked });
     expect(() => headScript()).not.toThrow();
     expect(readTheme()).toBe('classic');
-    setTheme('citadel');
-    expect(currentTheme()).toBe('citadel');
+    setTheme('wayfarer');
+    expect(currentTheme()).toBe('wayfarer');
   });
 });
 
 describe('the script in index.html', () => {
-  it('puts a saved Citadel on the page before the app loads', () => {
-    localStorage.setItem(KEY, 'citadel');
+  it.each(['wayfarer', 'citadel'])('puts Wayfarer on the page before the app loads for a saved "%s"', (value) => {
+    localStorage.setItem(KEY, value);
     headScript();
-    expect(currentTheme()).toBe('citadel');
+    expect(currentTheme()).toBe('wayfarer');
   });
 
   it('leaves Classic alone', () => {
@@ -80,19 +85,19 @@ describe('the script in index.html', () => {
 describe('ThemeToggle', () => {
   it('switches the theme and names the current one', () => {
     render(<ThemeToggle />);
-    const button = screen.getByRole('button', { name: 'Theme: Classic. Switch to Citadel.' });
+    const button = screen.getByRole('button', { name: 'Theme: Classic. Switch to Wayfarer.' });
     fireEvent.click(button);
-    expect(button.getAttribute('aria-label')).toBe('Theme: Citadel. Switch to Classic.');
-    expect(button.textContent).toBe('Theme: Citadel');
-    expect(readTheme()).toBe('citadel');
-    expect(root.dataset.theme).toBe('citadel');
+    expect(button.getAttribute('aria-label')).toBe('Theme: Wayfarer. Switch to Classic.');
+    expect(button.textContent).toBe('Theme: Wayfarer');
+    expect(readTheme()).toBe('wayfarer');
+    expect(root.dataset.theme).toBe('wayfarer');
   });
 
   it('follows a change made in another tab', () => {
     render(<ThemeToggle />);
-    changeInAnotherTab('citadel');
-    expect(screen.getByRole('button').textContent).toBe('Theme: Citadel');
-    expect(root.dataset.theme).toBe('citadel');
+    changeInAnotherTab('wayfarer');
+    expect(screen.getByRole('button').textContent).toBe('Theme: Wayfarer');
+    expect(root.dataset.theme).toBe('wayfarer');
     changeInAnotherTab(null);
     expect(screen.getByRole('button').textContent).toBe('Theme: Classic');
   });

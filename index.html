@@ -10,7 +10,9 @@
     <!-- Sets a saved theme before the first paint. Same key as src/theme/theme.ts. -->
     <script>
       try {
-        if (localStorage.getItem('torre:theme:v1') === 'citadel') document.documentElement.dataset.theme = 'citadel';
+        const saved = localStorage.getItem('torre:theme:v1');
+        // Wayfarer replaced Citadel, so a saved 'citadel' means it too.
+        if (saved === 'wayfarer' || saved === 'citadel') document.documentElement.dataset.theme = 'wayfarer';
       } catch {}
     </script>
   </head>

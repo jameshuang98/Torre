@@ -1,0 +1,1447 @@
+/* Wayfarer: a sunset valley, silk banners, and Ascent's floors as a route on a map.
+   Everything sits inside one block for the theme's attribute, so Classic never sees it. */
+
+[data-theme='wayfarer'] {
+  --bg: #3a2a38; /* seen only until the valley has loaded */
+  --surface: #f5e8c8;
+  --surface-2: #ecdab0;
+  --border: #b88f4c;
+  --text: #2b1c10;
+  --muted: #54402a;
+  --faint: #5f4a2e;
+  --accent: #9e2219;
+  --accent-strong: #b92c20;
+  --accent-ink: #fff4dc;
+  --good: #2c5a26;
+  --bad: #a32418;
+  --info: #24487f;
+
+  --sq-light: #f3e4c1;
+  --sq-dark: #a9794f;
+  --mark-legal: rgba(40, 22, 8, 0.42);
+  --board-shadow: none;
+  --overlay: rgba(44, 20, 34, 0.5);
+
+  --radius: 0;
+  --radius-small: 0;
+  --font: 'Alegreya Sans', system-ui, sans-serif;
+  --font-display: 'Metamorphous', Georgia, serif;
+
+  --cream: #fff8e8;
+  --paper: #fff8e4;
+  --paper-edge: #a27d42;
+  --gold: #edc063;
+  --gilt: linear-gradient(145deg, #fff2c0, #dba745 45%, #8a5718);
+  --wood: linear-gradient(#c08a4e, #8a5527 40%, #45240d);
+  --enamel: linear-gradient(#ce3a2c, #931a13);
+  --crimson: #b3261f;
+  --blue: #2454a8;
+  --green: #165234;
+
+  /* Vite inlines the small pictures, so each is named here once instead of copied into every rule. */
+  --valley: url('./art/valley.webp');
+  --parchment: url('./art/parchment.webp');
+  --silk: url('./art/silk.webp');
+  --knob: url('./art/knob.svg');
+  --gilt-frame: url('./art/frame-gilt.webp');
+  --ivory-button: url('./art/btn-ivory.webp');
+  --ivory-button-down: url('./art/btn-ivory-down.webp');
+  --crimson-button: url('./art/btn-crimson.webp');
+  --crimson-button-down: url('./art/btn-crimson-down.webp');
+
+  color-scheme: light;
+  font-size: 17px;
+  font-variant-numeric: lining-nums;
+  font-synthesis-weight: none; /* Metamorphous has one weight */
+
+  /* ---------- The valley ---------- */
+
+  /* Blurred behind the pages you read, sharp on Home. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: -14px;
+    z-index: -1;
+    background: var(--valley) 50% 12% / cover;
+    filter: blur(3px);
+  }
+
+  body:has(.home)::before {
+    inset: 0;
+    background:
+      radial-gradient(ellipse 46% 52% at 12% 20%, rgba(44, 20, 34, 0.68), rgba(44, 20, 34, 0.34) 55%, transparent),
+      var(--valley) 64% 22% / cover;
+    filter: none;
+  }
+
+  /* What heads a page is on a silk ribbon: green in the Library, like its banner on Home, and blue elsewhere. */
+  :is(.puzzle-stats, .library__header, .opening__header, .floor-header) {
+    --text: var(--cream);
+    --muted: #f1e6cd;
+    --faint: #e9dcc0;
+    --accent: #ffd67c;
+    padding: 0.9rem 4rem 0.9rem 1.3rem;
+    color: var(--text);
+    text-shadow: 0 1px 2px rgba(4, 12, 34, 0.65);
+    border: 0;
+    background:
+      linear-gradient(rgba(255, 255, 255, 0.12), transparent 45%, rgba(6, 14, 40, 0.3)),
+      linear-gradient(
+        transparent 5px,
+        var(--gold) 5px 8px,
+        transparent 8px calc(100% - 8px),
+        var(--gold) calc(100% - 8px) calc(100% - 5px),
+        transparent calc(100% - 5px)
+      ),
+      var(--cloth, var(--blue));
+    clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 50%, 100% 100%, 0 100%);
+  }
+
+  :is(.library__header, .opening__header) {
+    --cloth: var(--green);
+  }
+
+  :is(.library__header, .opening__header, .floor-header) :is(.input, .segmented, .tag) {
+    text-shadow: none;
+  }
+
+  /* One line on its own: a slip of parchment. */
+  :is(.main, .page:not(.page--narrow)) > .muted,
+  .opening > .backlink,
+  .gate__note,
+  .puzzles__credit {
+    width: fit-content;
+    padding: 0.3rem 0.8rem;
+    background: rgba(250, 238, 208, 0.92);
+  }
+
+  /* ---------- Type ---------- */
+
+  h1 {
+    font-weight: 400;
+  }
+
+  .eyebrow {
+    font: 400 1rem/1.3 var(--font-display);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  :is(.puzzle-stats__label, .puzzle-controls__label, .puzzle-outcome__numbers dt, .linetab__kind) {
+    font: 700 0.95rem/1.2 var(--font);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  :is(
+    .puzzle-stats__value,
+    .puzzle-outcome__numbers dd,
+    .stat-row__value,
+    .movelist,
+    .opening-card__moves,
+    .opening__moves
+  ) {
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  /* ---------- Top bar ---------- */
+
+  /* Polished walnut, with a pennant over the page you're on. */
+  .topbar {
+    padding-block: 0.7rem;
+    border: 0;
+    background:
+      linear-gradient(rgba(255, 214, 150, 0.14), transparent 45%, rgba(0, 0, 0, 0.25)),
+      url('./art/walnut.webp') 0 0 / 1000px 100%;
+    box-shadow:
+      inset 0 -1px 0 #3a1d0b,
+      inset 0 -4px 0 #d9a94c,
+      inset 0 -5px 0 #6b430f,
+      0 6px 16px rgba(4, 14, 30, 0.4);
+  }
+
+  .wordmark {
+    font-size: 1.5rem;
+    color: #ffe6ab;
+  }
+
+  .topnav__link {
+    position: relative;
+    isolation: isolate;
+    font: 400 1.02rem/1.4 var(--font-display);
+    color: #f7e6c4;
+  }
+
+  .topnav__link:is(:hover, .active) {
+    color: #fff;
+    background: none;
+  }
+
+  .topnav__link.active::before {
+    content: '';
+    position: absolute;
+    inset: -0.7rem -0.1rem -1.7rem;
+    z-index: -1;
+    background:
+      var(--silk) center / 170% 100%,
+      #b52a20;
+    background-blend-mode: multiply;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 13px), 0 100%);
+  }
+
+  /* ---------- Buttons ---------- */
+
+  /* Clean enamel in a gold rim. The rim is wide, so the label reaches into it. */
+  .btn {
+    min-height: 46px;
+    padding: 0 0.35rem;
+    font: 700 1.02rem/1.3 var(--font);
+    color: #2b1c10;
+    background: none;
+    border: 16px solid transparent;
+    border-image: var(--ivory-button) 32 fill stretch;
+    border-radius: 0;
+    filter: drop-shadow(0 2px 3px rgba(20, 10, 4, 0.35));
+    text-shadow: none;
+    transition: filter 0.15s;
+  }
+
+  .btn > * {
+    margin-block: -6px;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: none;
+    border-color: transparent;
+    filter: brightness(1.07) drop-shadow(0 3px 5px rgba(20, 10, 4, 0.45));
+  }
+
+  .btn:active:not(:disabled, .btn--ghost) {
+    border-image-source: var(--ivory-button-down);
+  }
+
+  .btn:disabled {
+    color: #76664f;
+    opacity: 1;
+    filter: saturate(0.4) brightness(0.9);
+  }
+
+  .btn--primary {
+    color: var(--cream);
+    border-image-source: var(--crimson-button);
+    text-shadow: 0 1px 1px rgba(60, 6, 4, 0.7);
+  }
+
+  .btn--primary:disabled {
+    color: var(--cream);
+  }
+
+  .btn--primary:active:not(:disabled) {
+    border-image-source: var(--crimson-button-down);
+  }
+
+  .btn--ghost {
+    border-width: 16px 4px;
+    border-image-source: none; /* the build turns `border-image: none` into an empty value */
+    color: #7d1a12;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    filter: none;
+  }
+
+  .btn--ghost:hover:not(:disabled) {
+    color: var(--accent-strong);
+    text-decoration-thickness: 2px;
+    filter: none;
+  }
+
+  .btn--small {
+    min-height: 38px;
+    border-width: 13px;
+    padding: 0 0.3rem;
+    font-size: 0.95rem;
+  }
+
+  .btn--small.btn--ghost {
+    border-width: 13px 4px;
+  }
+
+  .theme-toggle {
+    min-height: 0;
+    margin: -6px 0 -6px auto;
+  }
+
+  /* ---------- Parchment ---------- */
+
+  /* In a slim gold frame. */
+  :is(
+    .panel,
+    .practice-bar,
+    .promotion,
+    .stat-card,
+    .gate-card,
+    .guide__card,
+    .opening-card,
+    .page--narrow,
+    .system__window
+  ) {
+    background: var(--parchment) center / 700px var(--surface);
+    background-clip: padding-box;
+    border: 9px solid #d9a94c;
+    border-image: var(--gilt-frame) 18 stretch;
+    box-shadow: 0 12px 26px rgba(6, 16, 34, 0.42);
+  }
+
+  /* Parchment, also on a ribbon, so it takes the page's own colors back. */
+  .tag {
+    --accent: #9e2219;
+    --good: #2c5a26;
+    --bad: #a32418;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #4b2f16;
+    background: #f0dcac;
+    border-color: #b88f4c;
+  }
+
+  .tag--accent {
+    color: var(--accent);
+  }
+
+  .tag--good {
+    color: var(--good);
+  }
+
+  .tag--bad {
+    color: var(--bad);
+  }
+
+  .input {
+    color: #2b1c10;
+    background: var(--paper);
+    border-color: var(--paper-edge);
+  }
+
+  .input::placeholder {
+    color: #54402a;
+    opacity: 1;
+  }
+
+  .segmented {
+    background: var(--paper);
+    border-color: var(--paper-edge);
+  }
+
+  .segmented__option {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #3f2c18;
+  }
+
+  .segmented__option:hover {
+    background: #f6e4b8;
+  }
+
+  .segmented__option + .segmented__option {
+    border-color: #d0b071;
+  }
+
+  .segmented__option.is-active {
+    color: var(--cream);
+    background: var(--enamel);
+  }
+
+  /* ---------- Home ---------- */
+
+  .main:has(.home) {
+    max-width: none;
+    padding: 0;
+  }
+
+  .home {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: max(660px, calc(100dvh - 62px)); /* the rest of the window under the top bar */
+    padding: 0 clamp(16px, 3.4vw, 64px);
+    overflow: clip;
+  }
+
+  /* The near ridge the banners stand on. */
+  .home::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    z-index: -2;
+    height: 36%;
+    background: url('./art/ridge.svg') left bottom / 100% 100% no-repeat;
+    filter: sepia(0.42) saturate(1.05) hue-rotate(-14deg) brightness(0.8);
+  }
+
+  .home::before {
+    content: '';
+    position: absolute;
+    left: clamp(4px, 1.6vw, 36px);
+    bottom: 3.5%;
+    z-index: -1;
+    width: clamp(190px, 18.5vw, 300px);
+    aspect-ratio: 280 / 360;
+    background: url('./art/adventurer.svg') center / contain no-repeat;
+    filter: sepia(0.18) brightness(0.95);
+  }
+
+  .hero {
+    padding: clamp(1rem, 4.4vh, 2.8rem) 0 1rem;
+    color: #fff8e6;
+  }
+
+  .hero .eyebrow {
+    margin: 0 0 0.2rem;
+    font-size: 1.1rem;
+    color: #ffe09a;
+    text-shadow:
+      0 1px 3px rgba(6, 14, 34, 0.9),
+      0 0 12px rgba(6, 14, 34, 0.6);
+  }
+
+  .hero__title {
+    margin: 0;
+    font-size: clamp(3.6rem, 8.4vw, 6.6rem);
+    line-height: 1;
+    text-shadow:
+      0 2px 0 rgba(20, 24, 46, 0.55),
+      0 6px 22px rgba(6, 14, 34, 0.6);
+  }
+
+  .hero__lede {
+    margin: 0.2rem 0 0;
+    font-size: 1.4rem;
+    font-weight: 500;
+    color: inherit;
+    text-shadow:
+      0 1px 2px rgba(6, 14, 34, 0.8),
+      0 2px 12px rgba(6, 14, 34, 0.7);
+  }
+
+  /* Silk standards, planted in the grass. */
+  .home .cards {
+    grid-template-columns: repeat(4, minmax(0, 212px));
+    justify-content: space-evenly;
+    gap: 0 clamp(14px, 2.4vw, 40px);
+    margin: 0 0 clamp(10px, 2.4vh, 30px) clamp(190px, 19vw, 320px);
+  }
+
+  .home .card {
+    --cloth: var(--crimson);
+    --charge: url('./art/charge-tower.svg');
+    --stripes: linear-gradient(
+      90deg,
+      transparent 7px,
+      var(--gold) 7px 11px,
+      transparent 11px calc(100% - 11px),
+      var(--gold) calc(100% - 11px) calc(100% - 7px),
+      transparent calc(100% - 7px)
+    );
+    position: relative;
+    isolation: isolate;
+    display: block;
+    min-height: 318px;
+    margin-top: 46px;
+    padding: 104px 20px 68px;
+    text-align: center;
+    background: none;
+    border: 0;
+    transition: transform 0.2s;
+  }
+
+  .home .card[href$='/puzzles'] {
+    --cloth: var(--blue);
+    --charge: url('./art/charge-knight.svg');
+  }
+
+  .home .card[href$='/library'] {
+    --cloth: #227a49;
+    --charge: url('./art/charge-book.svg');
+  }
+
+  .home .card[href$='/board'] {
+    --cloth: #6a3391;
+    --charge: url('./art/charge-board.svg');
+  }
+
+  /* The pole and crossbar. */
+  .home .card::after {
+    content: '';
+    position: absolute;
+    inset: -46px -9px -20px;
+    z-index: -2;
+    background:
+      var(--knob) 0 41px / 16px no-repeat,
+      var(--knob) 100% 41px / 16px no-repeat,
+      url('./art/finial.svg') 50% 0 / 32px 45px no-repeat,
+      linear-gradient(#b98046, #7a4a22 50%, #48270f) 0 44px / 100% 10px no-repeat,
+      linear-gradient(90deg, #a56d38, #7a4a22 45%, #41220c) 50% 40px / 10px 100% no-repeat;
+  }
+
+  /* The cloth. */
+  .home .card::before {
+    content: '';
+    position: absolute;
+    inset: 7px 6px 26px;
+    z-index: -1;
+    background:
+      var(--silk) center / 100% 100%,
+      var(--stripes),
+      var(--cloth);
+    background-blend-mode: multiply, normal, normal;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 38px), 0 100%);
+    transform-origin: 50% 0;
+    transition: filter 0.2s;
+  }
+
+  .home .card__head {
+    display: block;
+    margin: 0 0 0.25rem;
+  }
+
+  .home .card__head::before {
+    content: '';
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    width: 72px;
+    height: 72px;
+    margin-left: -36px;
+    background: linear-gradient(140deg, #fff2c4, #edbd5a 50%, #b57a28);
+    mask: var(--charge) center / contain no-repeat;
+  }
+
+  .home .card__title {
+    font-size: 1.45rem;
+    line-height: 1.15;
+    color: #ffecbe;
+    text-shadow: 0 1px 2px rgba(20, 6, 4, 0.8);
+  }
+
+  .home .card__text {
+    font-size: 0.98rem;
+    font-weight: 500;
+    line-height: 1.3;
+    color: #fffaf0;
+    text-shadow: 0 1px 2px rgba(20, 6, 4, 0.75);
+  }
+
+  /* Every mode says "Open", so it's left to screen readers. */
+  .home .tag {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .home .card:is(:hover, :focus-visible) {
+    transform: translateY(-6px);
+  }
+
+  .home .card:is(:hover, :focus-visible)::before {
+    filter: brightness(1.16);
+  }
+
+  /* ---------- Library ---------- */
+
+  .library__group > :is(.library__group-title, .muted) {
+    width: min(100%, 36rem);
+    margin: 0;
+    padding: 0.55rem 1.1rem 0;
+    background: var(--parchment) center / 700px var(--surface);
+    border-left: 4px solid var(--gold);
+  }
+
+  .library__group > .muted {
+    margin-bottom: 1rem;
+    padding-block: 0 0.65rem;
+  }
+
+  .opening-card:hover {
+    filter: brightness(1.04);
+  }
+
+  .opening__summary {
+    padding: 0.85rem 1.1rem;
+    color: var(--text);
+    background: var(--parchment) center / 700px var(--surface);
+    border-left: 4px solid var(--gold);
+  }
+
+  /* Each tab is an ivory plate; the open one is crimson. */
+  .linetabs {
+    padding: 0.3rem 0.2rem 0.5rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold) rgba(44, 20, 34, 0.72);
+  }
+
+  .linetab {
+    padding: 0 0.3rem;
+    color: #2b1c10;
+    background: none;
+    border: 16px solid transparent;
+    border-image: var(--ivory-button) 32 fill stretch;
+  }
+
+  .linetab > * {
+    margin-block: -3px;
+  }
+
+  .linetab:hover {
+    filter: brightness(1.07);
+  }
+
+  .linetab.is-active {
+    color: var(--cream);
+    border-image-source: var(--crimson-button);
+  }
+
+  .linetab__kind {
+    font-size: 0.85rem;
+  }
+
+  .linetab.is-active .linetab__kind {
+    color: #fff0c4;
+  }
+
+  .linetab__name {
+    font-weight: 700;
+  }
+
+  .note {
+    background: rgba(255, 248, 228, 0.8);
+    border-left-color: var(--crimson);
+  }
+
+  .guide__title {
+    font-size: 1.35rem;
+    font-weight: 400;
+  }
+
+  .traps__item .btn {
+    white-space: nowrap;
+  }
+
+  .practice-detail {
+    font-weight: 700;
+  }
+
+  /* A light ledger. */
+  .movelist {
+    background: var(--paper);
+    border-color: var(--paper-edge);
+    scrollbar-width: thin;
+    scrollbar-color: var(--paper-edge) transparent;
+  }
+
+  .movelist__row {
+    box-shadow: inset 0 -1px 0 #ead9b0;
+  }
+
+  .movelist__move:not(.movelist__move--static, .movelist__move--empty):hover {
+    background: #f0dcac;
+  }
+
+  .movelist__move.is-active,
+  .movelist__move.is-active:not(.movelist__move--static):hover {
+    color: var(--cream);
+    background: var(--enamel);
+  }
+
+  /* ---------- Board ---------- */
+
+  /* A walnut frame around the board, which keeps the size it has in Classic. */
+  .study {
+    grid-template-columns: minmax(0, 664px) minmax(300px, 1fr);
+    gap: 2.2rem;
+  }
+
+  .study__board {
+    --frame: 32px;
+    position: relative;
+    z-index: 1; /* above the side panel, so a piece dragged off the board stays in view */
+    padding: var(--frame);
+  }
+
+  .study__board::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    aspect-ratio: 1;
+    border: var(--frame) solid;
+    border-image: url('./art/frame-walnut.webp') 64 stretch;
+    box-shadow: 0 18px 34px rgba(6, 16, 34, 0.5);
+  }
+
+  /* The buttons or the practice bar below the frame, as wide as it is. */
+  .study__board > .board + * {
+    margin: var(--frame) calc(-1 * var(--frame)) calc(-1 * var(--frame));
+  }
+
+  /* The square names, which are styled inline. */
+  .board [data-square] > span {
+    color: #5a3a1c !important;
+    font-weight: 700;
+  }
+
+  .board [data-square][style*='sq-dark'] > span {
+    color: #fff3d6 !important;
+  }
+
+  .promotion__piece {
+    border-color: var(--paper-edge);
+  }
+
+  .promotion__piece:is(:hover, :focus-visible) {
+    background: var(--gold);
+  }
+
+  .panel {
+    padding: 1.3rem 1.4rem;
+  }
+
+  .panel__subtitle {
+    font-size: 1.95rem;
+    font-weight: 400;
+  }
+
+  /* ---------- Puzzles ---------- */
+
+  .puzzle-stats {
+    --good: #a9e07a;
+    --bad: #ff9583;
+    padding-block: 0.55rem;
+  }
+
+  :is(.puzzle-stats__value, .puzzle-outcome__numbers dd) {
+    font-size: 1.55rem;
+    font-weight: 400;
+  }
+
+  :is(.puzzle-stats__rd, .puzzle-stats__note) {
+    font-size: 0.95rem;
+  }
+
+  /* A crimson shield with a gold rim, drawn behind the letter so the "?" of a provisional rank can stick out. */
+  .rank-badge {
+    position: relative;
+    isolation: isolate;
+    width: 3.2rem;
+    height: 3.7rem;
+    padding-bottom: 0.5rem;
+    font: 400 1.6rem/1 var(--font-display);
+    color: #fff1cf;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .rank-badge::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(150deg, #cf3a2c, #8c1712) center / calc(100% - 8px) calc(100% - 8px) no-repeat,
+      var(--gilt);
+    clip-path: polygon(0 0, 100% 0, 100% 55%, 88% 76%, 50% 100%, 12% 76%, 0 55%);
+  }
+
+  .rank-badge__mark {
+    color: #4a3a26;
+    text-shadow: none;
+    background: #fbeecb;
+    border-color: #8f7a58;
+  }
+
+  /* ---------- Ascent: the map ---------- */
+
+  .ascent {
+    grid-template: auto auto / minmax(0, 1fr) 330px;
+    gap: 1.9rem 2rem;
+  }
+
+  .ascent__main {
+    display: contents;
+  }
+
+  /* The list of floors lies on a scroll, each floor at its place on the drawn route. */
+  .tower {
+    position: relative;
+    display: block;
+    aspect-ratio: 780 / 554;
+    margin: 13px 8px;
+    background:
+      radial-gradient(ellipse at center, transparent 60%, rgba(150, 96, 36, 0.3)),
+      url('./art/map.svg') center / 100% 100% no-repeat,
+      var(--parchment) center / 760px var(--surface);
+    box-shadow: 0 16px 30px rgba(6, 16, 34, 0.45);
+  }
+
+  .tower::before,
+  .tower::after {
+    content: '';
+    position: absolute;
+    inset: -13px -20px auto;
+    height: 24px;
+    background:
+      var(--knob) 0 50% / 24px no-repeat,
+      var(--knob) 100% 50% / 24px no-repeat,
+      var(--wood) 12px 50% / calc(100% - 24px) 18px no-repeat;
+    filter: drop-shadow(0 5px 5px rgba(20, 10, 2, 0.45));
+  }
+
+  .tower::after {
+    inset-block: auto -13px;
+  }
+
+  .tower__floor {
+    position: absolute;
+  }
+
+  /* Where the route in map.svg has each floor's stop. */
+  .tower__floor:nth-child(1) { left: 11.79%; top: 87.36%; }
+  .tower__floor:nth-child(2) { left: 25.13%; top: 74.01%; }
+  .tower__floor:nth-child(3) { left: 16.92%; top: 56.68%; }
+  .tower__floor:nth-child(4) { left: 32.05%; top: 45.13%; }
+  .tower__floor:nth-child(5) { left: 46.92%; top: 59.93%; }
+  .tower__floor:nth-child(6) { left: 60.26%; top: 78.34%; }
+  .tower__floor:nth-child(7) { left: 76.41%; top: 73.29%; }
+  .tower__floor:nth-child(8) { left: 71.79%; top: 51.26%; }
+  .tower__floor:nth-child(9) { left: 85.64%; top: 36.46%; }
+  .tower__floor:nth-child(10) { left: 77.44%; top: 17.69%; }
+
+  /* A painted medallion in a gold ring. */
+  .rung {
+    --face: var(--crimson);
+    --size: 48px;
+    position: absolute;
+    width: var(--size);
+    height: var(--size);
+    margin: calc(var(--size) / -2);
+    scroll-margin-top: 7rem; /* the route climbs, so Tab scrolls up, toward the top bar */
+    padding: 0;
+    font: 400 1.2rem/1 var(--font-display);
+    color: var(--cream);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    background: var(--gilt);
+    border: 0;
+    border-radius: 50%;
+    box-shadow:
+      0 3px 7px rgba(50, 26, 6, 0.55),
+      0 0 0 1px #6b430f;
+    transition: transform 0.15s;
+  }
+
+  .rung::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    background: radial-gradient(circle at 45% 32%, color-mix(in srgb, var(--face) 86%, #fff), var(--face) 62%);
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgba(40, 20, 6, 0.55);
+  }
+
+  .rung__number {
+    position: relative;
+  }
+
+  .rung:hover {
+    transform: scale(1.1);
+  }
+
+  .rung--cleared {
+    --face: #235a1f;
+  }
+
+  .rung--locked {
+    --face: #5f574e;
+    color: #fff;
+    background: linear-gradient(145deg, #f2ede2, #b9b1a4 45%, #6f685d);
+  }
+
+  .rung--boss .rung__number {
+    font-size: 1.45rem;
+    color: #ffe9a8;
+  }
+
+  /* A cleared floor flies a flag in place of its check mark. */
+  .rung--cleared > .icon {
+    position: absolute;
+    top: -31px;
+    right: -21px;
+    width: 38px;
+    height: 42px;
+    background: url('./art/flag.svg') center / contain no-repeat;
+  }
+
+  .rung--cleared > .icon * {
+    display: none;
+  }
+
+  .rung--locked > .icon {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    width: 21px;
+    height: 21px;
+    padding: 4px;
+    color: #4a3a26;
+    background: #fbeecb;
+    border-radius: 50%;
+    box-shadow:
+      0 1px 3px rgba(40, 20, 4, 0.6),
+      0 0 0 1px #8f7a58;
+  }
+
+  .rung[aria-pressed='true'] {
+    --size: 62px;
+    z-index: 2;
+    font-size: 1.6rem;
+    color: var(--cream);
+    background: linear-gradient(145deg, #fff7d6, #f0bb4c 45%, #8a5718);
+    box-shadow:
+      0 0 0 4px rgba(255, 246, 214, 0.95),
+      0 0 0 6px var(--crimson),
+      0 6px 14px rgba(50, 26, 6, 0.6);
+  }
+
+  .rung[aria-pressed='true'] .rung__number {
+    color: inherit;
+    background: none;
+  }
+
+  .rung[aria-pressed='true']::after {
+    display: none;
+  }
+
+  /* ---------- Ascent: the chosen floor, on a banner ---------- */
+
+  .floor-card {
+    --text: var(--cream);
+    --muted: #f1e6cd;
+    --accent: #ffd67c;
+    --good: #c9ee9c;
+    position: relative;
+    isolation: isolate;
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.7rem;
+    min-height: 100%;
+    padding: 2rem 2.1rem 5rem;
+    text-align: center;
+    color: var(--text);
+    text-shadow: 0 1px 2px rgba(4, 12, 34, 0.65);
+    background: none;
+    border: 0;
+  }
+
+  .floor-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 5px;
+    z-index: -1;
+    background:
+      var(--silk) center / 100% 100%,
+      linear-gradient(
+        90deg,
+        transparent 9px,
+        var(--gold) 9px 13px,
+        transparent 13px calc(100% - 13px),
+        var(--gold) calc(100% - 13px) calc(100% - 9px),
+        transparent calc(100% - 9px)
+      ),
+      var(--blue);
+    background-blend-mode: multiply, normal, normal;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 46px), 0 100%);
+  }
+
+  .floor-card::after {
+    content: '';
+    position: absolute;
+    inset: -13px -9px auto;
+    height: 24px;
+    background:
+      var(--knob) 0 50% / 22px no-repeat,
+      var(--knob) 100% 50% / 22px no-repeat,
+      var(--wood) 11px 50% / calc(100% - 22px) 13px no-repeat;
+  }
+
+  /* The board goes between the teaser and the rules, which share a box with the title. */
+  .floor-card__text {
+    display: contents;
+  }
+
+  .floor-card__text > * {
+    order: 1;
+    margin: 0;
+  }
+
+  .floor-card__board {
+    order: 2;
+    width: 100%;
+    max-width: 246px;
+    margin: 0.15rem auto;
+    border: 9px solid;
+    border-image: var(--gilt-frame) 18 stretch;
+  }
+
+  .floor-card__text > :is(.floor-card__rules, .floor-card__lock, .floor-card__run, .floor-card__actions) {
+    order: 3;
+  }
+
+  .floor-card__name {
+    font-size: 1.95rem;
+    font-weight: 400;
+    line-height: 1.08;
+  }
+
+  .floor-card .muted {
+    font-size: 1.08rem;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  .floor-card__rules {
+    gap: 0.15rem;
+    font-weight: 500;
+  }
+
+  .floor-card__actions {
+    flex-direction: column;
+  }
+
+  /* ---------- Ascent: rank, quest and skills ---------- */
+
+  .ascent__stats {
+    grid-template-columns: 1fr 1fr 1.25fr;
+    align-items: stretch;
+  }
+
+  .stat-card {
+    align-content: start;
+    gap: 0.55rem;
+    padding: 0.7rem 0.9rem;
+  }
+
+  .stat-card .eyebrow {
+    font-size: 1.1rem;
+    color: #8f1d14;
+  }
+
+  .stat-row {
+    gap: 0.1rem 0.5rem;
+  }
+
+  .stat-card__rating {
+    font-size: 1.6rem;
+    font-weight: 400;
+  }
+
+  .meter {
+    height: 9px;
+    background: #d8bd87;
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 1px #a27d42;
+  }
+
+  .meter__fill {
+    background: linear-gradient(#d8483a, #97190f);
+    border-radius: 5px;
+  }
+
+  /* ---------- Ascent: lesson and gate ---------- */
+
+  .floor-header .backlink:hover {
+    color: #fff;
+  }
+
+  .pip {
+    color: var(--cream);
+    background: rgba(255, 248, 228, 0.16);
+    border-color: #d8c39a;
+  }
+
+  .pip--solved {
+    background: #2f7029;
+    border-color: var(--gold);
+  }
+
+  .pip--missed {
+    background: var(--crimson);
+    border-color: var(--gold);
+  }
+
+  .pip--current {
+    background: var(--cream);
+    border-color: var(--gold);
+  }
+
+  .gate-score {
+    flex-wrap: wrap;
+    gap: 0.2rem 0.75rem;
+  }
+
+  .gate__note {
+    margin-top: 0;
+  }
+
+  :is(.lesson__title, .gate-card__title) {
+    font-size: 1.95rem;
+    font-weight: 400;
+    line-height: 1.1;
+  }
+
+  /* ---------- Short pages: locked floors, 404, errors ---------- */
+
+  .page--narrow {
+    margin: clamp(0.5rem, 5vh, 3rem) auto;
+    padding: 1.6rem 1.8rem;
+  }
+
+  .error-details {
+    font-size: 0.9rem;
+    background: var(--paper);
+    border-color: var(--paper-edge);
+    overflow-wrap: anywhere;
+  }
+
+  /* ---------- System pop-ups ---------- */
+
+  /* Above the page, as on Classic's small screens. In the corner they'd cover floors, or the banner's buttons. */
+  .system {
+    position: static;
+    z-index: auto;
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 1rem 1.5rem 0;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  }
+
+  .system:empty {
+    padding: 0;
+  }
+
+  /* With room beside the board, they keep Classic's corner, so a board you're playing on never moves. */
+  @media (min-width: 1101px) {
+    body:not(:has(.tower)) .system {
+      position: fixed;
+      z-index: 20;
+      width: 350px;
+      margin: 0;
+      padding: 0;
+      grid-template-columns: none;
+    }
+  }
+
+  .system__window {
+    padding: 0.7rem 0.8rem;
+  }
+
+  .system__text .system__label {
+    font: 400 1rem/1.3 var(--font-display);
+    letter-spacing: 0;
+    text-transform: none;
+    color: #8f1d14;
+  }
+
+  .system__detail {
+    font-size: 0.92rem;
+    line-height: 1.3;
+  }
+
+  /* ---------- Focus ---------- */
+
+  /* Navy with cream inside it, so one of the two shows on any surface.
+     Headings and other places that only take focus from a script get none, as in Classic. */
+  :focus-visible:where(:not([tabindex='-1'])) {
+    outline: 3px solid #0d2f6e;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--cream);
+  }
+
+  /* These sit in boxes that clip, so their rings go inside. */
+  :is(.segmented__option, .movelist__move, .board [data-square] *):focus-visible {
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 5px var(--cream);
+  }
+
+  .linetab:focus-visible {
+    outline-offset: -8px;
+    box-shadow: none;
+  }
+
+  .linetab.is-active:focus-visible {
+    outline-color: var(--cream);
+  }
+
+  .rung[aria-pressed='true']:focus-visible {
+    outline-offset: 7px;
+  }
+
+  /* ---------- Small screens ---------- */
+
+  @media (max-width: 1100px) {
+    .ascent {
+      grid-template-columns: minmax(0, 1fr) 290px;
+    }
+
+    .floor-card {
+      padding-inline: 1.7rem;
+    }
+
+    .ascent__stats {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .stat-card:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 980px) {
+    .topbar {
+      gap: 0.9rem;
+      padding-inline: 0.9rem;
+    }
+
+    .topnav {
+      gap: 0;
+    }
+
+    .topnav__link {
+      font-size: 0.95rem;
+      padding-inline: 0.6rem;
+    }
+
+    .theme-toggle {
+      padding: 0;
+      border-width: 10px;
+    }
+
+    .theme-toggle__label {
+      display: none;
+    }
+
+    /* The castle stands above the banners, which lie on their sides, one per row. */
+    body:has(.home)::before {
+      background:
+        linear-gradient(rgba(44, 20, 34, 0.74), rgba(44, 20, 34, 0.5) 24%, transparent 44%),
+        var(--valley) 68% 0 / auto 78% no-repeat,
+        #3f4a2c;
+    }
+
+    .home {
+      justify-content: flex-start;
+      padding-bottom: 24px;
+    }
+
+    .home::before {
+      inset: 66px 6px auto auto;
+      width: 128px;
+    }
+
+    .home::after {
+      height: 62%;
+      background-size: 1100px 100%;
+    }
+
+    .hero {
+      padding-bottom: 6.5rem;
+    }
+
+    .hero__lede {
+      max-width: 13em;
+      font-size: 1.2rem;
+    }
+
+    .home .cards {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      margin: 0;
+    }
+
+    .home .card {
+      --stripes: linear-gradient(
+        transparent 5px,
+        var(--gold) 5px 8px,
+        transparent 8px calc(100% - 8px),
+        var(--gold) calc(100% - 8px) calc(100% - 5px),
+        transparent calc(100% - 5px)
+      );
+      min-height: 0;
+      margin: 0;
+      padding: 14px 40px 14px 84px;
+      text-align: left;
+    }
+
+    .home .card::before {
+      inset: 0;
+      clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 50%, 100% 100%, 0 100%);
+    }
+
+    .home .card::after {
+      display: none;
+    }
+
+    .home .card__head::before {
+      top: 50%;
+      left: 20px;
+      width: 48px;
+      height: 48px;
+      margin: -24px 0 0;
+    }
+
+    .ascent {
+      grid-template: auto / minmax(0, 1fr);
+    }
+
+    .floor-card {
+      grid-area: auto;
+      min-height: 0;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .study {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.2rem;
+    }
+
+    .study__board {
+      --frame: 18px;
+    }
+
+    :is(.puzzle-stats, .library__header, .opening__header, .floor-header) {
+      padding-right: 2.4rem;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .system:not(:empty) {
+      padding: 0.75rem 0.75rem 0;
+    }
+
+    .rung {
+      --size: 32px;
+      font-size: 0.95rem;
+    }
+
+    .rung::before {
+      inset: 4px;
+    }
+
+    /* A bigger target than the medallion. */
+    .rung::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+    }
+
+    .rung[aria-pressed='true'] {
+      --size: 40px;
+      font-size: 1.15rem;
+    }
+
+    .rung--locked > .icon {
+      width: 16px;
+      height: 16px;
+      padding: 3px;
+    }
+
+    .rung--cleared > .icon {
+      top: -19px;
+      right: -14px;
+      width: 24px;
+      height: 27px;
+    }
+
+    .ascent__stats {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .puzzle-stats .rank-badge {
+      width: 2.6rem;
+      height: 3rem;
+      font-size: 1.3rem;
+      padding-bottom: 0.4rem;
+    }
+  }
+
+  @media (max-width: 540px) {
+    .topbar {
+      gap: 0.35rem;
+      padding-inline: 0.5rem;
+    }
+
+    .wordmark span {
+      display: none;
+    }
+
+    /* Metamorphous is too fine to read at the size that would fit here. */
+    .topnav__link {
+      padding-inline: 0.4rem;
+      font: 700 1rem/1.4 var(--font);
+    }
+
+    .theme-toggle {
+      border-width: 8px;
+    }
+  }
+
+  /* ---------- Motion ---------- */
+
+  @media (prefers-reduced-motion: no-preference) and (min-width: 981px) {
+    .home .card::before {
+      animation: wayfarer-sway 6s ease-in-out infinite alternate;
+    }
+
+    .home .card:nth-child(even)::before {
+      animation-delay: -3.2s;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .rung {
+      border: 2px solid;
+    }
+
+    .rung[aria-pressed='true'] {
+      border-width: 6px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :is(.btn, .rung, .home .card),
+    .home .card::before {
+      transition: none;
+    }
+
+    :is(.rung, .card--link, .home .card):is(:hover, :focus-visible) {
+      transform: none;
+    }
+  }
+}
+
+@keyframes wayfarer-sway {
+  from {
+    transform: skewX(-0.7deg);
+  }
+
+  to {
+    transform: skewX(0.9deg);
+  }
+}

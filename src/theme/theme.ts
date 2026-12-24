@@ -1,7 +1,7 @@
 /** Each theme's name in the UI, and its `<meta name="theme-color">`, which matches the page background. */
 export const THEMES = {
   classic: { label: 'Classic', color: '#121316' },
-  citadel: { label: 'Citadel', color: '#14161b' },
+  wayfarer: { label: 'Wayfarer', color: '#3a2a38' },
 } as const;
 
 export type Theme = keyof typeof THEMES;
@@ -11,6 +11,7 @@ const KEY = 'torre:theme:v1';
 const listeners = new Set<() => void>();
 
 function parseTheme(value: string | null | undefined): Theme {
+  if (value === 'citadel') return 'wayfarer'; // the theme it replaced, still saved in some browsers
   return value != null && Object.hasOwn(THEMES, value) ? (value as Theme) : 'classic';
 }
 

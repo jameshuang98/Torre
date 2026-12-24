@@ -4,7 +4,7 @@ import { useTheme } from '../theme/useTheme';
 /** Switches between the two themes. On small screens only the icon shows. */
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
-  const other = theme === 'classic' ? 'citadel' : 'classic';
+  const other = theme === 'classic' ? 'wayfarer' : 'classic';
   const current = `Theme: ${THEMES[theme].label}`;
   return (
     <button
