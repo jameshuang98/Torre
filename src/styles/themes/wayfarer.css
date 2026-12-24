@@ -1,0 +1,6 @@
+/* Wayfarer: a sunset valley, silk banners, and Ascent's floors as a route on a map.
+   Everything here is scoped to the theme's attribute, so Classic never sees it. */
+
+:root[data-theme='wayfarer'] {
+  --bg: #3a2a38;
+}
