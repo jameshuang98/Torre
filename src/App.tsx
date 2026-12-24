@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ThemeToggle } from './components/ThemeToggle';
 import AscentPage from './features/ascent/AscentPage';
 import BoardPage from './features/board/BoardPage';
 import HomePage from './features/home/HomePage';
@@ -33,6 +34,7 @@ export default function App() {
             </NavLink>
           ))}
         </nav>
+        <ThemeToggle />
       </header>
 
       <main className="main">

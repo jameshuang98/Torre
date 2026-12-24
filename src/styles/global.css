@@ -151,6 +151,11 @@ a {
   background: var(--surface-2);
 }
 
+.theme-toggle {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
 .main {
   flex: 1;
   width: 100%;
@@ -901,6 +906,16 @@ a {
 
 /* ---------- Small screens ---------- */
 
+@media (max-width: 720px) {
+  .theme-toggle {
+    padding: 0.45rem;
+  }
+
+  .theme-toggle__label {
+    display: none;
+  }
+}
+
 @media (max-width: 600px) {
   .topbar {
     gap: 1rem;
@@ -1162,6 +1177,32 @@ a {
 
   .topnav__link {
     padding: 0.4rem 0.45rem;
+  }
+}
+
+/* Just above and well below that width, the theme toggle fits only with tighter gaps. */
+@media (min-width: 421px) and (max-width: 460px) {
+  .topbar {
+    gap: 0.5rem;
+  }
+
+  .topnav__link {
+    padding: 0.4rem 0.35rem;
+  }
+}
+
+@media (max-width: 374px) {
+  .topbar {
+    gap: 0.35rem;
+    padding: 0.6rem 0.5rem;
+  }
+
+  .topnav {
+    gap: 0;
+  }
+
+  .topnav__link {
+    padding: 0.4rem 0.3rem;
   }
 }
 
