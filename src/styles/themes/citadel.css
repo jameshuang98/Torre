@@ -42,8 +42,8 @@
   --radius-small: 3px;
   --font-display: 'Cinzel', Georgia, serif;
 
-  /* Four L-shaped brass brackets, for the corners of a plaque. */
   --shield: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 44' preserveAspectRatio='none'%3E%3Cpath d='M1 1h38v21c0 10-7 16-19 21C8 38 1 32 1 22z'/%3E%3C/svg%3E");
+  /* Four L-shaped brass brackets, for the corners of a plaque. */
   --brackets:
     linear-gradient(var(--trim-bright) 0 0) 0 0 / 14px 1px, linear-gradient(var(--trim-bright) 0 0) 0 0 / 1px 14px,
     linear-gradient(var(--trim-bright) 0 0) 100% 0 / 14px 1px, linear-gradient(var(--trim-bright) 0 0) 100% 0 / 1px 14px,
@@ -365,7 +365,7 @@
 /* An oak frame drawn outside the board, so the board keeps its size and place. */
 [data-theme='citadel'] .study__board {
   position: relative;
-  isolation: isolate;
+  z-index: 1; /* above the side panel, so a piece dragged off the board stays in view */
 }
 
 [data-theme='citadel'] .study__board::before {
@@ -508,6 +508,10 @@
   [data-theme='citadel'] .page--narrow {
     --reach-x: 0.7rem;
     --reach-y: 0.9rem;
+  }
+
+  [data-theme='citadel'] .opening__summary {
+    font-size: 1.1rem;
   }
 
   [data-theme='citadel'] .topnav__link {
