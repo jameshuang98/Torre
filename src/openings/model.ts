@@ -1,4 +1,4 @@
-import { formatMoves, parseLine, PgnError, splitGames, type PgnGame, type ParsedLine } from '../../chess/pgn';
+import { formatMoves, parseLine, PgnError, splitGames, type PgnGame, type ParsedLine } from '../chess/pgn';
 
 export type Side = 'white' | 'black';
 /** "play": part of your repertoire. "face": an opening you meet and need an answer to. */

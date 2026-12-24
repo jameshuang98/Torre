@@ -9,7 +9,7 @@ import { Board } from '../../components/Board';
 import { PromotionPicker } from '../../components/PromotionPicker';
 import { useArrivalFocus } from '../../lib/useArrivalFocus';
 import { moveLabel } from '../library/LineViewer';
-import { useLineSession, type LineSession } from '../library/useLineSession';
+import { useLineSession, type LineSession } from '../../openings/useLineSession';
 import { FloorHeader, FloorPage } from './FloorPage';
 import { lessonFor, type LessonStep } from './lessons';
 

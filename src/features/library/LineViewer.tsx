@@ -8,8 +8,8 @@ import { checkedKingSquare, colorName, type Color } from '../../chess/game';
 import type { LineMove } from '../../chess/pgn';
 import { buildSquareStyles, MARK, noteArrows, noteMarks, type SquareMark } from '../../chess/squareStyles';
 import { useMoveInput } from '../../chess/useMoveInput';
-import { isPracticable, type Opening, type OpeningLine } from './model';
-import { useLineSession, type LineSession } from './useLineSession';
+import { isPracticable, type Opening, type OpeningLine } from '../../openings/model';
+import { useLineSession, type LineSession } from '../../openings/useLineSession';
 
 const HINT_RING = 'rgba(212, 162, 76, 0.95)';
 

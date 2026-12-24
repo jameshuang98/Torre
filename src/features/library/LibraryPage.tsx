@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from 'react-router';
-import { displayLineName, ROLE_LABEL, STYLE_LABEL, THEORY_LABEL, type OpeningSummary, type Role, type Side } from './model';
-import { OPENINGS } from './registry';
-import { useRepertoire } from './repertoire';
+import { displayLineName, ROLE_LABEL, STYLE_LABEL, THEORY_LABEL, type OpeningSummary, type Role, type Side } from '../../openings/model';
+import { OPENINGS } from '../../openings/registry';
+import { useRepertoire } from '../../openings/repertoire';
 
 type SideFilter = 'all' | Side;
 

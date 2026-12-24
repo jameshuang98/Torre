@@ -10,9 +10,9 @@ import {
   THEORY_LABEL,
   type Opening,
   type OpeningLine,
-} from './model';
-import { getOpening } from './registry';
-import { useRepertoire } from './repertoire';
+} from '../../openings/model';
+import { getOpening } from '../../openings/registry';
+import { useRepertoire } from '../../openings/repertoire';
 
 const TRAP_PREVIEW_PLIES = 8;
 

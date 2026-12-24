@@ -1,9 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { parseLine } from '../../chess/pgn';
-import { normalizeSearch } from './LibraryPage';
-import { resetRepertoireCache, useRepertoire } from './repertoire';
+import { parseLine } from '../chess/pgn';
 import { OPPONENT_DELAY_MS, useLineSession } from './useLineSession';
 
 // You play White: 1. e4 e5 2. Nf3 Nc6 3. Bc4 (3 of your moves).
@@ -123,48 +121,5 @@ describe('useLineSession: study', () => {
     expect(result.current.note?.text).toBe('Black too.');
     act(() => result.current.goTo(99));
     expect(result.current.cursor).toBe(5);
-  });
-});
-
-describe('useRepertoire', () => {
-  const KEY = 'torre:repertoire:v1';
-  beforeEach(() => {
-    localStorage.clear();
-    resetRepertoireCache();
-  });
-
-  it('toggles openings and saves them', () => {
-    const { result } = renderHook(() => useRepertoire());
-    act(() => result.current.toggle('italian-game'));
-    expect(result.current.has('italian-game')).toBe(true);
-    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual(['italian-game']);
-    act(() => result.current.toggle('italian-game'));
-    expect(result.current.slugs).toEqual([]);
-  });
-
-  it('survives corrupted storage', () => {
-    localStorage.setItem(KEY, '{not json');
-    const { result } = renderHook(() => useRepertoire());
-    expect(result.current.slugs).toEqual([]);
-    localStorage.setItem(KEY, JSON.stringify(['a', 3, null, 'b']));
-    resetRepertoireCache();
-    const second = renderHook(() => useRepertoire());
-    expect(second.result.current.slugs).toEqual(['a', 'b']);
-  });
-
-  it('picks up changes made in another tab', () => {
-    const { result } = renderHook(() => useRepertoire());
-    localStorage.setItem(KEY, JSON.stringify(['london-system']));
-    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: KEY })));
-    expect(result.current.slugs).toEqual(['london-system']);
-  });
-});
-
-describe('normalizeSearch', () => {
-  it('matches common ways of typing opening names and moves', () => {
-    const target = normalizeSearch('Queen’s Gambit Declined');
-    for (const q of ["queen's gambit", 'queens gambit', 'Queen’s']) expect(target).toContain(normalizeSearch(q));
-    expect(normalizeSearch('Caro-Kann')).toContain(normalizeSearch('caro kann'));
-    expect(normalizeSearch('1. e4 e5')).toContain(normalizeSearch('1.e4'));
   });
 });

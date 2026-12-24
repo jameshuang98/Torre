@@ -43,6 +43,11 @@ src/
     annotations.ts    Lichess [%cal] arrows and [%csl] highlights
     useChessGame.ts   Analysis-board game state (moves + cursor)
     useMoveInput.ts   Click-to-move, drag and drop, promotion picker
+  openings/         Opening logic, independent of any page
+    model.ts          An opening and its lines, read from its .pgn and .ts files
+    registry.ts       Every opening in src/content/openings
+    repertoire.ts     The openings you've added, in local storage
+    useLineSession.ts  Studying or practicing one line (lessons use it too)
   puzzles/          Puzzle logic, independent of any page
     types.ts          Data contract for public/puzzles/
     loader.ts         Loads the manifest and only the rating bands it needs

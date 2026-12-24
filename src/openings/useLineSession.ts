@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Chess } from 'chess.js';
-import type { Annotation } from '../../chess/annotations';
-import { tryMove, type Color, type MoveInput } from '../../chess/game';
-import type { LineMove, ParsedLine } from '../../chess/pgn';
+import type { Annotation } from '../chess/annotations';
+import { tryMove, type Color, type MoveInput } from '../chess/game';
+import type { LineMove, ParsedLine } from '../chess/pgn';
 
 export type Mode = 'study' | 'practice';
 
