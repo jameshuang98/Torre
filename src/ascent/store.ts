@@ -1,0 +1,181 @@
+import { isNum, isRecord, isStringArray, parseRecord } from '../lib/guards';
+import { createLocalStore } from '../lib/localStore';
+import { isRank, type Rank } from '../puzzles/ranks';
+import { recordAttempt, type Attempt } from '../puzzles/store';
+import { floorAt, FLOORS } from './floors';
+import { announce, type Notice } from './notices';
+
+/** Your climb: the floors you've cleared and the gate run you're on, saved in localStorage. */
+export const STORAGE_KEY = 'torre:ascent:v1';
+
+/** A gate puzzle on the board. Saved before you can move, so leaving can't undo it. */
+export interface OpenPuzzle {
+  id: string;
+  puzzleRating: number;
+  themes: string[];
+  /** When it was dealt (ms since the epoch). */
+  at: number;
+}
+
+export interface GateRun {
+  floor: number;
+  /** Solved or missed, in the order of the gate's deck. */
+  results: readonly boolean[];
+  open: OpenPuzzle | null;
+}
+
+export interface AscentProgress {
+  /** Best score on each cleared floor, floor 1 first. Its length is how high you've climbed, so gaps can't exist. */
+  cleared: readonly number[];
+  /** The current or last gate run. Its status is derived (runState), never stored. */
+  run: GateRun | null;
+  /** When a gate run last ended, passed or failed (for the Daily Quest). */
+  lastAttemptAt: number | null;
+  /** What the System pop-ups have already shown. */
+  announced: { rank: Rank | null; questDay: string | null };
+}
+
+export const EMPTY_ASCENT: AscentProgress = {
+  cleared: [],
+  run: null,
+  lastAttemptAt: null,
+  announced: { rank: null, questDay: null },
+};
+
+export interface RunState {
+  status: 'running' | 'passed' | 'failed';
+  solved: number;
+  misses: number;
+  /** Below zero once the run has failed. */
+  missesLeft: number;
+  /** How many puzzles the gate has. */
+  total: number;
+}
+
+/** How a run stands, from its results and its floor's gate. An open puzzle doesn't count yet. */
+export function runState({ floor, results }: GateRun): RunState {
+  const { deck, maxMisses } = floorAt(floor)!.gate;
+  const solved = results.filter(Boolean).length;
+  const misses = results.length - solved;
+  const status = misses > maxMisses ? 'failed' : results.length === deck.length ? 'passed' : 'running';
+  return { status, solved, misses, missesLeft: maxMisses - misses, total: deck.length };
+}
+
+/** The lowest floor you haven't cleared, or the top floor. */
+export function currentFloor({ cleared }: AscentProgress): number {
+  return Math.min(cleared.length + 1, FLOORS.length);
+}
+
+export function isLocked({ cleared }: AscentProgress, floor: number): boolean {
+  return floor > cleared.length + 1;
+}
+
+/** Settles the open puzzle: its result, a floor it clears and the end of the run all change together. */
+function settleOpen(progress: AscentProgress, solved: boolean, at: number): AscentProgress {
+  if (!progress.run?.open) return progress;
+  const run: GateRun = { ...progress.run, results: [...progress.run.results, solved], open: null };
+  const { status, solved: score } = runState(run);
+  if (status === 'running') return { ...progress, run };
+  const cleared = [...progress.cleared];
+  if (status === 'passed') cleared[run.floor - 1] = Math.max(cleared[run.floor - 1] ?? 0, score);
+  return { ...progress, run, cleared, lastAttemptAt: at };
+}
+
+/** How things stand if the open puzzle was abandoned, which counts as a miss. For pages that only look. */
+export function asIfLeft(progress: AscentProgress): AscentProgress {
+  return progress.run?.open ? settleOpen(progress, false, progress.run.open.at) : progress;
+}
+
+function parseOpen(value: unknown): OpenPuzzle | null {
+  if (!isRecord(value)) return null;
+  const { id, puzzleRating, themes, at } = value;
+  if (typeof id !== 'string' || !isNum(puzzleRating) || !isNum(at)) return null;
+  return { id, puzzleRating, at, themes: isStringArray(themes) ? themes : [] };
+}
+
+/** A run that could have happened with these floors cleared, or null. */
+function parseRun(value: unknown, cleared: readonly number[]): GateRun | null {
+  if (!isRecord(value) || !isNum(value.floor) || !Array.isArray(value.results)) return null;
+  const floor = floorAt(value.floor);
+  const results: unknown[] = value.results;
+  if (!floor || floor.number > cleared.length + 1) return null;
+  if (results.length > floor.gate.deck.length || !results.every((r) => typeof r === 'boolean')) return null;
+  const run: GateRun = { floor: floor.number, results, open: null };
+  const { status } = runState(run);
+  if (status === 'passed' && floor.number > cleared.length) return null;
+  return status === 'running' ? { ...run, open: parseOpen(value.open) } : run;
+}
+
+/** Reads whatever is stored, keeping every part that is still valid. */
+export function parseAscent(raw: string | null): AscentProgress {
+  const data = parseRecord(raw);
+  if (!data) return EMPTY_ASCENT;
+  const cleared: number[] = [];
+  for (const score of Array.isArray(data.cleared) ? (data.cleared as unknown[]).slice(0, FLOORS.length) : []) {
+    if (!isNum(score) || score < 0) break; // floors are cleared in order, so nothing after a bad score can be trusted
+    cleared.push(score);
+  }
+  const announced = isRecord(data.announced) ? data.announced : {};
+  return {
+    cleared,
+    run: parseRun(data.run, cleared),
+    lastAttemptAt: isNum(data.lastAttemptAt) ? data.lastAttemptAt : null,
+    announced: {
+      rank: isRank(announced.rank) ? announced.rank : null,
+      questDay: typeof announced.questDay === 'string' ? announced.questDay : null,
+    },
+  };
+}
+
+const store = createLocalStore({ key: STORAGE_KEY, parse: parseAscent });
+
+export const getAscentProgress = store.get;
+export const useAscentProgress = store.use;
+/** Test helper: forget the cached value so the next read comes from localStorage. */
+export const resetAscentCache = store.resetCache;
+
+/**
+ * Settles the puzzle on the board: adds it to the run and rates it like any other puzzle.
+ * Does nothing (null) unless `id` is the open one, so a puzzle can't be settled twice.
+ */
+export function settlePuzzle(id: string, result: { solved: boolean; ms: number }): Attempt | null {
+  const progress = store.get();
+  const open = progress.run?.open;
+  if (!open || open.id !== id) return null;
+  const at = Date.now();
+  store.set(settleOpen(progress, result.solved, at));
+  return recordAttempt({ id, solved: result.solved, puzzleRating: open.puzzleRating, themes: open.themes, ms: result.ms, at });
+}
+
+/** Settles a puzzle you left on the board, if there is one, as a miss. */
+export function settleLeftPuzzle(): void {
+  const open = store.get().run?.open;
+  if (open) settlePuzzle(open.id, { solved: false, ms: 0 }); // how long you spent isn't known
+}
+
+/** Starts a floor's gate from the first puzzle. Returns false if the floor is locked. */
+export function startRun(floor: number): boolean {
+  settleLeftPuzzle();
+  const progress = store.get();
+  if (!floorAt(floor) || isLocked(progress, floor)) return false;
+  store.set({ ...progress, run: { floor, results: [], open: null } });
+  return true;
+}
+
+/**
+ * Puts puzzle number `index` (from 0) of a floor's run on the board. Returns false if the run
+ * isn't waiting for that puzzle, e.g. because another tab went on with it.
+ */
+export function openPuzzle(floor: number, index: number, puzzle: Omit<OpenPuzzle, 'at'>): boolean {
+  const progress = store.get();
+  const { run } = progress;
+  if (!run || run.floor !== floor || run.results.length !== index || run.open || runState(run).status !== 'running') return false;
+  store.set({ ...progress, run: { ...run, open: { ...puzzle, at: Date.now() } } });
+  return true;
+}
+
+/** Marks a System pop-up as seen. */
+export function dismissNotice(notice: Notice): void {
+  const progress = store.get();
+  store.set({ ...progress, announced: announce(progress.announced, notice) });
+}

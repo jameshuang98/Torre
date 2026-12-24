@@ -31,3 +31,13 @@ export function nextRank(rating: number): { rank: Rank; at: number } | null {
   const next = RANKS.find((step) => step.min > r);
   return next ? { rank: next.rank, at: next.min } : null;
 }
+
+export function isRank(value: unknown): value is Rank {
+  return RANKS.some((step) => step.rank === value);
+}
+
+/** Any rank is higher than none (null). */
+export function isHigherRank(rank: Rank, than: Rank | null): boolean {
+  const order = (r: Rank | null) => RANKS.findIndex((step) => step.rank === r);
+  return order(rank) > order(than);
+}

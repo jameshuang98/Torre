@@ -1,3 +1,4 @@
+import { isNum, isRecord, parseRecord } from '../lib/guards';
 import { createLocalStore } from '../lib/localStore';
 import { INITIAL_RATING, MAX_RD, ratePuzzle, type RatingState } from './rating';
 import { isDifficulty, type Difficulty } from './select';
@@ -42,10 +43,6 @@ export const EMPTY_PROGRESS: PuzzleProgress = {
   prefs: { difficulty: 'normal', theme: null },
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-const isNum = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
-
 function sanitizeRating(value: unknown): RatingState {
   if (!isRecord(value)) return INITIAL_RATING;
   const { rating, rd, volatility } = value;
@@ -65,14 +62,8 @@ function sanitizeAttempt(value: unknown): Attempt | null {
 
 /** Reads whatever is stored, keeping every part that is still valid. */
 export function parseProgress(raw: string | null): PuzzleProgress {
-  if (raw === null) return EMPTY_PROGRESS;
-  let data: unknown;
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    return EMPTY_PROGRESS;
-  }
-  if (!isRecord(data)) return EMPTY_PROGRESS;
+  const data = parseRecord(raw);
+  if (!data) return EMPTY_PROGRESS;
   const history = Array.isArray(data.history)
     ? data.history.map(sanitizeAttempt).filter((a): a is Attempt => a !== null).slice(-HISTORY_CAP)
     : [];

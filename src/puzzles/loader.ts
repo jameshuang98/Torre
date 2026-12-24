@@ -1,3 +1,4 @@
+import { isRecord } from '../lib/guards';
 import {
   decodePuzzle,
   PUZZLE_DATA_VERSION,
@@ -46,9 +47,6 @@ const missing = (url: string, file: string) =>
   file === MANIFEST_FILE
     ? new PuzzleDataError('missing', url, `The puzzle data hasn't been built yet: ${url} is missing.`)
     : new PuzzleDataError('missing', url, `${url} is missing, so the puzzle data is incomplete. Rebuild it.`);
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function isRow(value: unknown): value is PuzzleRow {
   if (!Array.isArray(value) || value.length < 8) return false;
