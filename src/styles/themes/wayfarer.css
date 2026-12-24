@@ -36,7 +36,7 @@
   --enamel: linear-gradient(#ce3a2c, #931a13);
   --crimson: #b3261f;
   --blue: #2454a8;
-  --dusk: rgba(44, 20, 34, 0.72);
+  --green: #165234;
 
   /* Vite inlines the small pictures, so each is named here once instead of copied into every rule. */
   --valley: url('./art/valley.webp');
@@ -74,22 +74,35 @@
     filter: none;
   }
 
-  /* Text that stands on the valley: cream, on a strip of dusk that fades out to the right. */
-  :is(.library__header, .library__group-title, .library__group-title + .muted, .opening__header, .floor-header) {
+  /* What heads a page is on a silk ribbon: green in the Library, like its banner on Home, and blue elsewhere. */
+  :is(.puzzle-stats, .library__header, .opening__header, .floor-header) {
     --text: var(--cream);
     --muted: #f1e6cd;
+    --faint: #e9dcc0;
     --accent: #ffd67c;
+    padding: 0.9rem 4rem 0.9rem 1.3rem;
     color: var(--text);
-    background: linear-gradient(90deg, var(--dusk) 36rem, transparent 62rem);
+    text-shadow: 0 1px 2px rgba(4, 12, 34, 0.65);
+    border: 0;
+    background:
+      linear-gradient(rgba(255, 255, 255, 0.12), transparent 45%, rgba(6, 14, 40, 0.3)),
+      linear-gradient(
+        transparent 5px,
+        var(--gold) 5px 8px,
+        transparent 8px calc(100% - 8px),
+        var(--gold) calc(100% - 8px) calc(100% - 5px),
+        transparent calc(100% - 5px)
+      ),
+      var(--cloth, var(--blue));
+    clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 50%, 100% 100%, 0 100%);
   }
 
-  :is(.library__header, .opening__header, .floor-header) {
-    padding: 0.6rem 0.9rem;
+  :is(.library__header, .opening__header) {
+    --cloth: var(--green);
   }
 
-  /* The score is on the right. */
-  .floor-header:has(.gate-score) {
-    background: var(--dusk);
+  :is(.library__header, .opening__header, .floor-header) :is(.btn, .input, .segmented, .tag) {
+    text-shadow: none;
   }
 
   /* One line on its own: a slip of parchment. */
@@ -534,14 +547,17 @@
 
   /* ---------- Library ---------- */
 
-  .library__group-title {
+  .library__group > :is(.library__group-title, .muted) {
+    width: min(100%, 36rem);
     margin: 0;
-    padding: 0.5rem 0.9rem 0;
+    padding: 0.55rem 1.1rem 0;
+    background: var(--parchment) center / 700px;
+    border-left: 4px solid var(--gold);
   }
 
-  .library__group-title + .muted {
-    margin: 0 0 1rem;
-    padding: 0 0.9rem 0.55rem;
+  .library__group > .muted {
+    margin-bottom: 1rem;
+    padding-block: 0 0.65rem;
   }
 
   .opening-card:hover {
@@ -559,7 +575,7 @@
   .linetabs {
     padding: 0.3rem 0.2rem 0.5rem;
     scrollbar-width: thin;
-    scrollbar-color: var(--gold) var(--dusk);
+    scrollbar-color: var(--gold) rgba(44, 20, 34, 0.72);
   }
 
   .linetab {
@@ -588,7 +604,7 @@
   }
 
   .linetab.is-active .linetab__kind {
-    color: #ffe09a;
+    color: #fff0c4;
   }
 
   .linetab__name {
@@ -695,26 +711,9 @@
   /* ---------- Puzzles ---------- */
 
   .puzzle-stats {
-    --text: var(--cream);
-    --muted: #f1e6cd;
-    --faint: #e9dcc0;
     --good: #a9e07a;
     --bad: #ff9583;
-    padding: 0.55rem 4rem 0.55rem 1.3rem;
-    color: var(--text);
-    text-shadow: 0 1px 2px rgba(4, 12, 34, 0.65);
-    border: 0;
-    background:
-      linear-gradient(rgba(255, 255, 255, 0.16), transparent 45%, rgba(6, 14, 40, 0.3)),
-      linear-gradient(
-        transparent 5px,
-        var(--gold) 5px 8px,
-        transparent 8px calc(100% - 8px),
-        var(--gold) calc(100% - 8px) calc(100% - 5px),
-        transparent calc(100% - 5px)
-      ),
-      var(--blue);
-    clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 50%, 100% 100%, 0 100%);
+    padding-block: 0.55rem;
   }
 
   :is(.puzzle-stats__value, .puzzle-outcome__numbers dd) {
@@ -1114,6 +1113,18 @@
     width: 350px;
   }
 
+  /* The floor's banner has its buttons in that corner of Ascent, so the pop-ups line up at the bottom left there. */
+  @media (min-width: 901px) {
+    body:has(.tower) .system {
+      right: auto;
+      left: 1.5rem;
+      width: auto;
+      grid-auto-flow: column;
+      grid-auto-columns: 350px;
+      align-items: end;
+    }
+  }
+
   .system__window {
     padding: 0.7rem 0.8rem;
   }
@@ -1292,7 +1303,7 @@
       --frame: 18px;
     }
 
-    .puzzle-stats {
+    :is(.puzzle-stats, .library__header, .opening__header, .floor-header) {
       padding-right: 2.4rem;
     }
 
