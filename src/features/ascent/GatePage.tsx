@@ -63,10 +63,8 @@ function Gate({ floor, loader }: { floor: Floor; loader: PuzzleLoader }) {
     settleLeftPuzzle();
     const requests = request;
     const onBoard = dealt;
-    const leave = () => {
-      requests.current++; // ignore a puzzle that's still loading
-      return onBoard.current !== null && settlePuzzle(onBoard.current, { solved: false, ms: 0 }) !== null;
-    };
+    /** Settles the puzzle on the board as a miss. False if there was none to settle. */
+    const leave = () => onBoard.current !== null && settlePuzzle(onBoard.current, { solved: false, ms: 0 }) !== null;
     // The browser's Back can bring this page back as it was, from another site: that was leaving too.
     const onShow = (e: PageTransitionEvent) => {
       if (!e.persisted || !leave()) return;
@@ -76,6 +74,7 @@ function Gate({ floor, loader }: { floor: Floor; loader: PuzzleLoader }) {
     window.addEventListener('pageshow', onShow);
     return () => {
       window.removeEventListener('pageshow', onShow);
+      requests.current++; // ignore a puzzle that's still loading
       leave();
     };
   }, []);

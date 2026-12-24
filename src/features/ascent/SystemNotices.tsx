@@ -22,7 +22,7 @@ export function SystemNotices() {
 
 function title(notice: Notice): string {
   if (notice.kind === 'quest') return 'Daily Quest complete';
-  return notice.from === null ? `You start at rank ${notice.rank}` : `Rank up: ${notice.from} to ${notice.rank}`;
+  return notice.from === null ? `You start at rank\u00a0${notice.rank}` : `Rank up: ${notice.from} to ${notice.rank}`;
 }
 
 function detail(notice: Notice): string {

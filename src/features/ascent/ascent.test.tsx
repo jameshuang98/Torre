@@ -251,6 +251,16 @@ describe('the gate', () => {
     expect(screen.queryByRole('button', { name: 'Hint' })).toBeNull();
   });
 
+  it('still deals a puzzle that was loading when you went to another site and back', async () => {
+    const { slow, arrive } = slowLoader();
+    open('/ascent/1/gate', slow);
+    click('Start the puzzles');
+    fireEvent(window, Object.assign(new Event('pageshow'), { persisted: true }));
+    await arrive();
+    await yourTurn();
+    expect(run()).toMatchObject({ results: [], open: { puzzleRating: 650 } });
+  });
+
   it('puts no puzzle on the board when another tab got there first', async () => {
     const { slow, arrive } = slowLoader();
     open('/ascent/1/gate', slow);
