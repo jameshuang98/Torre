@@ -16,6 +16,16 @@
 
   --sq-light: #e9dcc5;
   --sq-dark: #a88a6a;
+  --board-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --overlay: rgba(10, 10, 12, 0.55);
+  --piece-ink: #1b1b1b;
+
+  --rank-e: #9a9a94;
+  --rank-d: #8fbf7a;
+  --rank-c: var(--info);
+  --rank-b: #b48ae0;
+  --rank-a: var(--accent);
+  --rank-s: #ef7a5a;
 
   --radius: 10px;
   --radius-small: 6px;
@@ -334,7 +344,7 @@ a {
   aspect-ratio: 1;
   border-radius: var(--radius-small);
   overflow: hidden;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--board-shadow);
 }
 
 .board-overlay {
@@ -343,7 +353,7 @@ a {
   z-index: 5;
   display: grid;
   place-items: center;
-  background: rgba(10, 10, 12, 0.55);
+  background: var(--overlay);
 }
 
 .promotion {
@@ -375,7 +385,7 @@ a {
   border-radius: var(--radius-small);
   border: 1px solid var(--border);
   background: var(--sq-light);
-  color: #1b1b1b;
+  color: var(--piece-ink);
   cursor: pointer;
 }
 
@@ -976,28 +986,28 @@ a {
 }
 
 .rank-badge--E {
-  color: #9a9a94;
+  color: var(--rank-e);
 }
 
 .rank-badge--D {
-  color: #8fbf7a;
+  color: var(--rank-d);
 }
 
 .rank-badge--C {
-  color: var(--info);
+  color: var(--rank-c);
 }
 
 .rank-badge--B {
-  color: #b48ae0;
+  color: var(--rank-b);
 }
 
 .rank-badge--A {
-  color: var(--accent);
+  color: var(--rank-a);
 }
 
 .rank-badge--S {
-  color: #ef7a5a;
-  box-shadow: 0 0 14px color-mix(in srgb, #ef7a5a 45%, transparent);
+  color: var(--rank-s);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--rank-s) 45%, transparent);
 }
 
 .recent-results {
