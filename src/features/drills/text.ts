@@ -1,6 +1,5 @@
 import { NEW_PER_DAY, type DrillDay } from '../../drills/today';
-
-export const countOf = (n: number, thing: string) => `${n} ${thing}${n === 1 ? '' : 's'}`;
+import { countOf } from '../../lib/countOf';
 
 /** "tomorrow" or "in 3 days". */
 export const inDays = (days: number) => (days === 1 ? 'tomorrow' : `in ${days} days`);

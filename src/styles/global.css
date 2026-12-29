@@ -1192,9 +1192,10 @@ a {
 }
 
 /* After "Next puzzle" (or "Next step") the heading takes focus (it isn't a control, so no ring),
-   and the board scrolls into view clear of the sticky top bar. */
+   and the board scrolls into view clear of the sticky top bar. A floor's next line focuses its board. */
 .puzzle__title:focus,
 .review__title:focus,
+.line__board:focus,
 .lesson__title:focus,
 .gate-card__title:focus {
   outline: none;
@@ -1202,6 +1203,7 @@ a {
 
 .puzzle__board,
 .review__board,
+.line__board,
 .lesson__board {
   scroll-margin-top: 4.5rem;
 }
@@ -1834,7 +1836,7 @@ a {
 
   .tower {
     display: grid;
-    grid-template-columns: repeat(10, minmax(0, 1fr));
+    grid-template-columns: repeat(8, minmax(0, 1fr));
     gap: 4px;
   }
 
@@ -1843,11 +1845,9 @@ a {
     padding: 0;
   }
 
+  /* The floors take two rows here, so an arrow would point at the row below and not at the card. */
   .rung[aria-pressed='true']::after {
-    left: auto;
-    top: 100%;
-    border-left-color: transparent;
-    border-top-color: var(--accent);
+    display: none;
   }
 
   .ascent__main {

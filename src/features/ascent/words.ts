@@ -1,0 +1,49 @@
+import type { Floor } from '../../ascent/floors';
+import type { RunState } from '../../ascent/store';
+import { countOf } from '../../lib/countOf';
+
+interface FloorWords {
+  /** What the gate has several of. */
+  unit: string;
+  read: string;
+  review: string;
+  skip: string;
+  start: string;
+  /** What counts as a miss. */
+  rules: string;
+  left: string;
+  passed: (state: RunState) => string;
+  failed: (state: RunState) => string;
+  /** The best score on a cleared floor (see AscentProgress.cleared). */
+  best: (score: number, floor: Floor) => string;
+}
+
+const misses = (n: number) => (n === 0 ? 'no misses' : countOf(n, 'miss', 'misses'));
+
+/** How each kind of floor talks about its lesson and its gate. */
+export const WORDS: Readonly<Record<Floor['kind'], FloorWords>> = {
+  puzzles: {
+    unit: 'puzzle',
+    read: 'Start the lesson',
+    review: 'Review the lesson',
+    skip: 'Skip to the puzzles',
+    start: 'Start the puzzles',
+    rules: 'A hint counts as a miss, and so does leaving with a puzzle on the board.',
+    left: 'You left a puzzle on the board, so it counts as a miss.',
+    passed: ({ solved, total }) => `You solved ${solved} of ${total}.`,
+    failed: ({ solved, misses }) => `You solved ${solved} and missed ${misses}.`,
+    best: (score, { gate }) => `Best score: ${score} of ${gate.deck.length}`,
+  },
+  opening: {
+    unit: 'line',
+    read: 'Read the notes',
+    review: 'Review the notes',
+    skip: 'Play the lines',
+    start: 'Start the lines',
+    rules: 'Every move you don’t find first time is a miss, and so is leaving partway through a line. A line you leave starts over.',
+    left: 'You left partway through a line, so it counts as a miss. That line starts over.',
+    passed: ({ total, misses: n }) => `You played ${total === 2 ? 'both' : `all ${total}`} lines from memory, with ${misses(n)}.`,
+    failed: (state) => `You finished ${state.done} of ${countOf(state.total, 'line')} before you ran out of misses.`,
+    best: (score, { gate }) => `Best try: ${misses(gate.maxMisses - score)}`,
+  },
+};

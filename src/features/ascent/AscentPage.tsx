@@ -12,9 +12,11 @@ import { Meter } from '../../components/Meter';
 import { nextRank, rankFor } from '../../puzzles/ranks';
 import { displayRating, isProvisional, puzzlesUntilSettled } from '../../puzzles/rating';
 import { usePuzzleProgress, type PuzzleProgress } from '../../puzzles/store';
+import { getOpening } from '../../openings/registry';
 import { RankBadge, RatingValue } from '../puzzles/PuzzleStats';
 import { unlockText } from './FloorPage';
 import { lessonFor, type LessonStep } from './lessons';
+import { WORDS } from './words';
 
 type FloorStatus = 'cleared' | 'open' | 'locked';
 
@@ -48,6 +50,13 @@ export default function AscentPage() {
   );
 }
 
+const isBoss = (floor: Floor) => floor.kind === 'puzzles' && floor.skill === null;
+
+function topic(floor: Floor): string {
+  if (floor.kind === 'opening') return 'Opening';
+  return floor.skill ? SKILLS[floor.skill].name : 'Boss';
+}
+
 interface TowerProps {
   progress: AscentProgress;
   selected: number;
@@ -59,7 +68,7 @@ function Tower({ progress, selected, onSelect }: TowerProps) {
     <ol className="tower" aria-label="Floors">
       {FLOORS.map((floor) => {
         const status = floorStatus(progress, floor);
-        const boss = floor.skill === null;
+        const boss = isBoss(floor);
         return (
           <li key={floor.number} className="tower__floor">
             <button
@@ -83,30 +92,31 @@ function Tower({ progress, selected, onSelect }: TowerProps) {
 interface FloorCardProps {
   floor: Floor;
   progress: AscentProgress;
-  /** This floor's run was left with a puzzle on the board. */
+  /** This floor's run was left with a puzzle or a line on the board. */
   left: boolean;
 }
 
 function FloorCard({ floor, progress, left }: FloorCardProps) {
-  const { number, name, teaser, skill, gate } = floor;
+  const { number, name, teaser, gate } = floor;
+  const words = WORDS[floor.kind];
   const status = floorStatus(progress, floor);
   const run = progress.run?.floor === number ? runState(progress.run) : null;
   const running = run?.status === 'running';
   const above = floorAt(number + 1);
-  const preview = lessonFor(number)[0];
+  const preview = floor.kind === 'opening' ? openingPreview(floor.slug) : lessonFor(number)[0];
   const lesson = `/ascent/${number}`;
 
   return (
     <section className="card floor-card" aria-label={`Floor ${number}`}>
       <div className="floor-card__text">
         <p className="eyebrow">
-          Floor {number} of {FLOORS.length} · {skill ? SKILLS[skill].name : 'Boss'}
+          Floor {number} of {FLOORS.length} · {topic(floor)}
         </p>
         <h2 className="floor-card__name">{name}</h2>
         <p className="muted">{teaser}</p>
         <ul className="floor-card__rules">
           <li>
-            <strong>{gate.deck.length}</strong> puzzles after a short lesson
+            <strong>{gate.deck.length}</strong> {floor.kind === 'opening' ? 'lines to play from memory' : 'puzzles after a short lesson'}
           </li>
           <li>
             <strong>{gate.maxMisses === 0 ? 'No' : gate.maxMisses}</strong> {gate.maxMisses === 1 ? 'miss' : 'misses'} allowed
@@ -118,7 +128,7 @@ function FloorCard({ floor, progress, left }: FloorCardProps) {
           ) : null}
           {status === 'cleared' ? (
             <li className="floor-card__best">
-              <CheckIcon /> Cleared. Best score: {progress.cleared[number - 1]} of {gate.deck.length}
+              <CheckIcon /> Cleared. {words.best(progress.cleared[number - 1]!, floor)}
             </li>
           ) : null}
         </ul>
@@ -129,8 +139,8 @@ function FloorCard({ floor, progress, left }: FloorCardProps) {
         ) : null}
         {run && (running || left) ? (
           <p className="floor-card__run">
-            {running ? `${run.solved + run.misses} of ${run.total} done, ${run.misses} missed.` : null}{' '}
-            {left ? 'You left a puzzle on the board, so it counts as a miss.' : null}{' '}
+            {running ? `${run.done} of ${run.total} done, ${run.misses} missed.` : null}{' '}
+            {left ? words.left : null}{' '}
             {left && run.status === 'failed' ? 'That was one too many, so this try is over.' : null}
           </p>
         ) : null}
@@ -142,16 +152,16 @@ function FloorCard({ floor, progress, left }: FloorCardProps) {
                   Continue
                 </Link>
                 <Link to={lesson} className="btn">
-                  Review the lesson
+                  {words.review}
                 </Link>
               </>
             ) : (
               <>
                 <Link to={lesson} className="btn btn--primary">
-                  Start the lesson
+                  {words.read}
                 </Link>
                 <Link to={`${lesson}/gate`} className="btn">
-                  Skip to the puzzles
+                  {words.skip}
                 </Link>
               </>
             )}
@@ -163,8 +173,17 @@ function FloorCard({ floor, progress, left }: FloorCardProps) {
   );
 }
 
-/** Where the lesson's first step ends. Only a picture: it can't be focused or played on. */
-function Preview({ step }: { step: LessonStep }) {
+/** The position that defines an opening. */
+function openingPreview(slug: string): PreviewLine {
+  const { side, keyPlies, lines } = getOpening(slug)!;
+  const line = lines[0]!.parsed;
+  return { you: side === 'white' ? 'w' : 'b', line: { ...line, moves: line.moves.slice(0, keyPlies) } };
+}
+
+type PreviewLine = Pick<LessonStep, 'you' | 'line'>;
+
+/** Where the lesson's first step ends, or an opening begins. Only a picture: it can't be focused or played on. */
+function Preview({ step }: { step: PreviewLine }) {
   const last = step.line.moves.at(-1);
   const moved = last ? [last.from, last.to].map((square) => ({ square, layer: MARK.lastMove })) : [];
   return (

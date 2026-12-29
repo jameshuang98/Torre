@@ -18,6 +18,8 @@ interface LineSessionOptions {
   mode?: Mode;
   /** Other right moves in place of the line's last one, which is yours (an opening review can have several). */
   alternatives?: readonly LineMove[];
+  /** Your first wrong move, hint or shown move on each move of the line. */
+  onMiss?: () => void;
 }
 
 /**
@@ -31,7 +33,11 @@ interface LineSessionOptions {
  *
  * Use a fresh instance (a React `key`) per line.
  */
-export function useLineSession(line: ParsedLine, you: Color, { mode: initialMode = 'study', alternatives = [] }: LineSessionOptions = {}) {
+export function useLineSession(
+  line: ParsedLine,
+  you: Color,
+  { mode: initialMode = 'study', alternatives = [], onMiss }: LineSessionOptions = {},
+) {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [cursor, setCursor] = useState(0);
   /** The right move that stands in for the line's last one. */
@@ -47,6 +53,8 @@ export function useLineSession(line: ParsedLine, you: Color, { mode: initialMode
   const practicing = mode === 'practice';
   const yourTurn = practicing && next !== undefined && next.color === you;
   const finished = practicing && next === undefined;
+  /** Every move of yours is played. The opponent's last reply may still be on its way. */
+  const answered = practicing && !moves.slice(cursor).some((m) => m.color === you);
 
   // Practice: the opponent's moves play themselves. Only advances from the
   // ply it was scheduled for, so a stale timer can never skip a move.
@@ -58,7 +66,11 @@ export function useLineSession(line: ParsedLine, you: Color, { mode: initialMode
   }, [practicing, next, you]);
 
   const advanceFrom = (ply: number) => setCursor((c) => (c === ply - 1 ? c + 1 : c));
-  const miss = (ply: number) => setMisses((prev) => new Set(prev).add(ply));
+  const miss = (ply: number) => {
+    if (misses.has(ply)) return;
+    setMisses(new Set(misses).add(ply));
+    onMiss?.();
+  };
 
   const goTo = (ply: number) => {
     if (practicing) return;
@@ -136,6 +148,7 @@ export function useLineSession(line: ParsedLine, you: Color, { mode: initialMode
     next,
     yourTurn,
     finished,
+    answered,
     feedback: feedback && (feedback.kind !== 'wrong' || feedback.ply === next?.ply) ? feedback : null,
     hint: yourTurn && hint,
     note,

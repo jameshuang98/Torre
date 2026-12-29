@@ -8,7 +8,8 @@ import { useDrillDay } from '../../drills/useDrillDay';
 import { Meter } from '../../components/Meter';
 import { Pips } from '../../components/Pips';
 import { ReviewBoard } from './ReviewBoard';
-import { comingUp, countOf } from './text';
+import { countOf } from '../../lib/countOf';
+import { comingUp } from './text';
 
 /** The most pips the ribbon has room for. */
 const PIPS = 12;
