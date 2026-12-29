@@ -282,6 +282,7 @@
     .gate-card,
     .guide__card,
     .opening-card,
+    .review-card,
     .page--narrow,
     .system__window
   ) {
@@ -760,6 +761,95 @@
     text-shadow: none;
     background: #fbeecb;
     border-color: #8f7a58;
+  }
+
+  /* ---------- Opening reviews ---------- */
+
+  .review-stats {
+    margin-bottom: 1.2rem;
+  }
+
+  .review-card__title {
+    font-size: 1.6rem;
+    font-weight: 400;
+  }
+
+  .review-card__counts {
+    font-size: 1.1rem;
+  }
+
+  .other-moves__title {
+    font-size: 1rem;
+  }
+
+  .other-moves__move {
+    background: var(--paper);
+    border-color: var(--paper-edge);
+  }
+
+  .other-moves__move:hover {
+    background: #f6e4b8;
+  }
+
+  /* On a slip of parchment, like the summary above it. */
+  .mastery {
+    width: fit-content;
+    max-width: 100%;
+    padding: 0.8rem 1.1rem;
+    background: var(--parchment) center / 700px var(--surface);
+    border-left: 4px solid var(--gold);
+  }
+
+  .mastery__level {
+    font-size: 0.98rem;
+  }
+
+  .mastery__mark {
+    background: var(--paper);
+    border-color: var(--paper-edge);
+  }
+
+  .mastery__level.is-reached .mastery__mark {
+    color: var(--cream);
+    background: #2f7029;
+    border-color: var(--gold);
+  }
+
+  .mastery__level + .mastery__level::before {
+    background: var(--paper-edge);
+  }
+
+  .mastery__level + .mastery__level.is-reached::before {
+    background: #2f7029;
+  }
+
+  @media (max-width: 600px) {
+    .review-stats {
+      gap: 0.7rem;
+      margin-bottom: 0.6rem;
+      padding-left: 0.9rem;
+    }
+
+    .review-stats .puzzle-stats__value {
+      font-size: 1.2rem;
+    }
+
+    /* The meter's red would sink into the blue. */
+    .review-stats .meter__fill {
+      background: var(--gold);
+    }
+
+    .review__study {
+      gap: 0.7rem;
+    }
+
+    .review__study .panel {
+      padding: 0.7rem 1rem;
+    }
+
+    .review__study .panel__subtitle {
+      font-size: 1.6rem;
+    }
   }
 
   /* ---------- Ascent: the map ---------- */

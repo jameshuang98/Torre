@@ -5,6 +5,13 @@ import type { DrillProgress } from './store';
 export const LEVELS = ['seen', 'studied', 'drilled', 'mastered'] as const;
 export type Level = (typeof LEVELS)[number];
 
+export const LEVEL_LABEL: Record<Level, string> = {
+  seen: 'Seen',
+  studied: 'Studied',
+  drilled: 'Drilled',
+  mastered: 'Mastered',
+};
+
 /** A position with this many days between its last review and the next one is mastered. */
 export const MASTERED_DAYS = 21;
 

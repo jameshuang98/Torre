@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Board, type Orientation } from '../../components/Board';
 import { MoveList, type MoveListItem } from '../../components/MoveList';
@@ -8,6 +8,7 @@ import { checkedKingSquare, colorName, type Color } from '../../chess/game';
 import { moveLabel } from '../../chess/pgn';
 import { buildSquareStyles, MARK, noteArrows, noteMarks, type SquareMark } from '../../chess/squareStyles';
 import { useMoveInput } from '../../chess/useMoveInput';
+import { markStudied } from '../../drills/store';
 import { isPracticable, type Opening, type OpeningLine } from '../../openings/model';
 import { useLineSession, type LineSession } from '../../openings/useLineSession';
 
@@ -28,7 +29,12 @@ export function LineViewer({ opening, line }: LineViewerProps) {
   const checkSquare = useMemo(() => checkedKingSquare(new Chess(session.fen)), [session.fen]);
   const canPractice = isPracticable(line, opening.side);
 
-  const { practicing, last, next, note } = session;
+  const { practicing, last, next, note, finished } = session;
+  const isMain = line.id === opening.lines[0]!.id;
+  useEffect(() => {
+    if (finished && isMain) markStudied(opening.slug);
+  }, [finished, isMain, opening.slug]);
+
   // Arrows and highlights wait until it isn't your turn, so they can't hint at the answer.
   const showNoteMarks = note !== undefined && !session.yourTurn;
 

@@ -13,6 +13,9 @@ import {
   STORAGE_KEY,
   type AscentProgress,
 } from '../../ascent/store';
+import { openingPositions } from '../../drills/positions';
+import { recordReview, resetDrillCache } from '../../drills/store';
+import { resetRepertoireCache, STORAGE_KEY as REPERTOIRE_KEY } from '../../openings/repertoire';
 import sample from '../../puzzles/fixtures/sample-puzzles.json';
 import { parseUci } from '../../puzzles/line';
 import { createPuzzleLoader, type PuzzleLoader } from '../../puzzles/loader';
@@ -22,7 +25,7 @@ import AscentPage from './AscentPage';
 import GatePage from './GatePage';
 import LessonPage from './LessonPage';
 import { lessonFor } from './lessons';
-import { SystemNotices } from './SystemNotices';
+import SystemNotices from './SystemNotices';
 
 /** The fixture puzzles, as if they were all rated `rating`, with these themes in turn. */
 const rowsFor = (rating: number, themes: readonly string[]) =>
@@ -114,6 +117,8 @@ beforeEach(() => {
   localStorage.clear();
   resetAscentCache();
   resetPuzzleProgressCache();
+  resetRepertoireCache();
+  resetDrillCache();
 });
 afterEach(cleanup);
 
@@ -427,6 +432,23 @@ describe('System pop-ups', () => {
     cleanup();
     render(<SystemNotices />);
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('wait for your opening reviews before the quest is complete', () => {
+    localStorage.setItem(REPERTOIRE_KEY, JSON.stringify(['caro-kann']));
+    resetRepertoireCache();
+    const keys = openingPositions('caro-kann').map((p) => p.key);
+    render(<SystemNotices />);
+    act(() => {
+      for (let i = 0; i < 15; i++) recordAttempt({ id: `t${i}`, solved: false, puzzleRating: 1000, themes: [], ms: 1 });
+      startRun(1);
+      play('---');
+      keys.slice(0, 9).forEach((key) => recordReview(key, false));
+    });
+    expect(screen.queryByText('Daily Quest complete')).toBeNull();
+    act(() => void recordReview(keys[9]!, false));
+    expect(screen.getByText('Daily Quest complete')).toBeTruthy();
+    expect(screen.getByText(/opening reviews/)).toBeTruthy();
   });
 
   it('stay when the rating dips again, and when the day is over', () => {

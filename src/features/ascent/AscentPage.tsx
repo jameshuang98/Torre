@@ -4,6 +4,7 @@ import { FLOORS, floorAt, SKILLS, type Floor, type SkillId } from '../../ascent/
 import { dailyQuest, QUEST_PUZZLES } from '../../ascent/quest';
 import { skillLevel } from '../../ascent/skills';
 import { asIfLeft, currentFloor, isLocked, runState, useAscentProgress, type AscentProgress } from '../../ascent/store';
+import { useDrillDay } from '../../drills/useDrillDay';
 import { buildSquareStyles, MARK, noteArrows, noteMarks } from '../../chess/squareStyles';
 import { Board } from '../../components/Board';
 import { CheckIcon, CrownIcon, LockIcon } from '../../components/icons';
@@ -212,21 +213,35 @@ function RankCard({ progress }: { progress: PuzzleProgress }) {
 }
 
 function QuestCard({ puzzles, ascent }: { puzzles: PuzzleProgress; ascent: AscentProgress }) {
-  const quest = dailyQuest(puzzles, ascent);
+  const quest = dailyQuest(puzzles, ascent, useDrillDay().day);
+  const { done, goal } = quest.reviews;
   return (
     <section className="card stat-card" aria-label="Daily Quest">
       <h2 className="eyebrow">Daily Quest</h2>
       <Goal name={`Try ${QUEST_PUZZLES} puzzles`} done={Math.min(quest.puzzles, QUEST_PUZZLES)} goal={QUEST_PUZZLES} />
       <Goal name="Attempt a floor" done={quest.floorTried ? 1 : 0} goal={1} />
+      {goal === 0 ? (
+        <Goal name="No openings due" />
+      ) : (
+        <Goal
+          name={done < goal ? <Link to="/library/review">{reviewGoal(goal)}</Link> : reviewGoal(goal)}
+          done={done}
+          goal={goal}
+        />
+      )}
       {quest.complete ? <p className="stat-card__note">Complete. A new one starts tomorrow.</p> : null}
     </section>
   );
 }
 
-function Goal({ name, done, goal }: { name: string; done: number; goal: number }) {
+const reviewGoal = (goal: number) => `Review ${goal} opening ${goal === 1 ? 'move' : 'moves'}`;
+
+/** One part of the quest. Without numbers there's nothing to do for it today, so it's done. */
+function Goal({ name, done, goal }: { name: ReactNode; done?: number; goal?: number }) {
+  const counted = done !== undefined && goal !== undefined;
   return (
-    <StatRow name={name} value={done / goal}>
-      {done >= goal ? <CheckIcon /> : null} {done} / {goal}
+    <StatRow name={name} value={counted ? done / goal : 1}>
+      {!counted || done >= goal ? <CheckIcon /> : null} {counted ? `${done} / ${goal}` : 'Done'}
     </StatRow>
   );
 }
@@ -250,7 +265,7 @@ function SkillsCard({ progress }: { progress: PuzzleProgress }) {
   );
 }
 
-function StatRow({ name, value, children }: { name: string; value: number; children: ReactNode }) {
+function StatRow({ name, value, children }: { name: ReactNode; value: number; children: ReactNode }) {
   return (
     <div className="stat-row">
       <span>{name}</span>

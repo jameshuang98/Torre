@@ -1,7 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { formatMoves } from '../../chess/pgn';
+import { masteryOf } from '../../drills/mastery';
+import { openingPositions } from '../../drills/positions';
+import { markSeen, useDrillProgress } from '../../drills/store';
 import { LineViewer } from './LineViewer';
+import { MasteryTrack } from './MasteryTrack';
 import {
   displayLineName,
   KIND_LABEL,
@@ -20,6 +24,7 @@ export default function OpeningPage() {
   const { slug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const repertoire = useRepertoire();
+  const drills = useDrillProgress();
   const viewerRef = useRef<HTMLElement | null>(null);
   const opening = getOpening(slug);
 
@@ -31,6 +36,11 @@ export default function OpeningPage() {
   useEffect(() => {
     if (unknownLine) setSearchParams({}, { replace: true });
   }, [unknownLine, setSearchParams]);
+
+  const known = opening?.slug;
+  useEffect(() => {
+    if (known) markSeen(known);
+  }, [known]);
 
   if (!opening || !line) {
     return (
@@ -87,6 +97,11 @@ export default function OpeningPage() {
       </header>
 
       <p className="opening__summary">{opening.summary}</p>
+
+      <MasteryTrack
+        mastery={masteryOf(opening.slug, openingPositions(opening.slug), drills, inRepertoire)}
+        inRepertoire={inRepertoire}
+      />
 
       <section ref={viewerRef} className="opening__viewer" tabIndex={-1} aria-label={`${displayLineName(line.name)} line`}>
         <nav className="linetabs" aria-label="Lines">

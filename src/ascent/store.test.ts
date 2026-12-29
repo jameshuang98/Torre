@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { EMPTY_DRILLS } from '../drills/store';
+import { drillDay } from '../drills/today';
 import { getPuzzleProgress, resetPuzzleProgressCache } from '../puzzles/store';
 import { FLOORS } from './floors';
 import {
@@ -255,7 +257,7 @@ describe('parseAscent', () => {
     startRun(3);
     play('+-');
     deal();
-    collectNotices(); // 18 puzzles and two finished runs: today's quest is done
+    collectNotices(drillDay([], EMPTY_DRILLS)); // 18 puzzles and two finished runs: today's quest is done
     const saved = getAscentProgress();
     expect(saved.notices).toMatchObject([{ kind: 'quest' }]);
     expect(saved.run!.open).not.toBeNull();

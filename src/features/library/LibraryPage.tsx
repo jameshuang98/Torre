@@ -1,7 +1,11 @@
 import { Link, useSearchParams } from 'react-router';
+import { LEVEL_LABEL, masteryOf, type Level } from '../../drills/mastery';
+import { openingPositions } from '../../drills/positions';
+import { useDrillProgress, type DrillProgress } from '../../drills/store';
 import { displayLineName, ROLE_LABEL, STYLE_LABEL, THEORY_LABEL, type OpeningSummary, type Role, type Side } from '../../openings/model';
 import { OPENINGS } from '../../openings/registry';
 import { useRepertoire } from '../../openings/repertoire';
+import { ReviewCard } from '../drills/ReviewCard';
 
 type SideFilter = 'all' | Side;
 
@@ -25,6 +29,12 @@ export function normalizeSearch(text: string): string {
   return text.toLowerCase().replace(/[’'`.\-\s]/g, '');
 }
 
+/** Only openings you've opened are replayed, so the page stays quick as the Library grows. */
+function levelOf(slug: string, drills: DrillProgress, inRepertoire: boolean): Level | null {
+  if (!inRepertoire && !drills.openings[slug]) return null;
+  return masteryOf(slug, openingPositions(slug), drills, inRepertoire).level;
+}
+
 function matches(opening: OpeningSummary, query: string): boolean {
   const q = normalizeSearch(query);
   if (!q) return true;
@@ -40,6 +50,7 @@ export default function LibraryPage() {
   const sideParam = params.get('side');
   const side: SideFilter = sideParam === 'white' || sideParam === 'black' ? sideParam : 'all';
   const repertoire = useRepertoire();
+  const drills = useDrillProgress();
 
   const update = (key: 'q' | 'side', value: string) => {
     setParams(
@@ -90,6 +101,8 @@ export default function LibraryPage() {
         </div>
       </header>
 
+      <ReviewCard />
+
       {visible.length === 0 ? <p className="muted">No openings match that search.</p> : null}
 
       {GROUPS.map((group) => {
@@ -102,9 +115,11 @@ export default function LibraryPage() {
             </h2>
             <p className="muted">{group.text}</p>
             <div className="cards">
-              {openings.map((opening) => (
-                <OpeningCard key={opening.slug} opening={opening} inRepertoire={repertoire.has(opening.slug)} />
-              ))}
+              {openings.map((opening) => {
+                const inRepertoire = repertoire.has(opening.slug);
+                const level = levelOf(opening.slug, drills, inRepertoire);
+                return <OpeningCard key={opening.slug} opening={opening} inRepertoire={inRepertoire} level={level} />;
+              })}
             </div>
           </section>
         );
@@ -113,7 +128,13 @@ export default function LibraryPage() {
   );
 }
 
-function OpeningCard({ opening, inRepertoire }: { opening: OpeningSummary; inRepertoire: boolean }) {
+interface OpeningCardProps {
+  opening: OpeningSummary;
+  inRepertoire: boolean;
+  level: Level | null;
+}
+
+function OpeningCard({ opening, inRepertoire, level }: OpeningCardProps) {
   const traps = opening.lineInfo.filter((l) => l.kind === 'trap');
   const lines = opening.lineInfo.length - traps.length;
   return (
@@ -125,6 +146,7 @@ function OpeningCard({ opening, inRepertoire }: { opening: OpeningSummary; inRep
       <p className="opening-card__moves">{opening.keyMoves}</p>
       <p className="card__text opening-card__summary">{opening.summary}</p>
       <div className="tags">
+        {level ? <span className="tag tag--good">{LEVEL_LABEL[level]}</span> : null}
         <span className="tag">{ROLE_LABEL[opening.role]}</span>
         <span className="tag">As {opening.side === 'white' ? 'White' : 'Black'}</span>
         {opening.style.map((s) => (
