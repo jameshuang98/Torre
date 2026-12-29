@@ -18,7 +18,7 @@ export function GateScore({ run, onBoard }: { run: GateRun; onBoard: boolean }) 
   // A miss doesn't use up a line, so it has no pip of its own.
   const results = lines ? run.results.filter(Boolean) : run.results;
   const label = lines
-    ? `${state.done} of ${countOf(state.total, 'line')} done, ${countOf(state.misses, 'miss', 'misses')}`
+    ? WORDS.opening.soFar(state)
     : `${state.done} of ${state.total} done: ${state.solved} solved, ${state.misses} missed`;
   return (
     <div className="gate-score">
@@ -72,7 +72,7 @@ export function GateCard({ floor, progress, run, note, autoFocus, onStart, onRes
       </>
     );
   } else if (state.status === 'running') {
-    title = `${state.done} of ${state.total} done, ${state.misses} missed`;
+    title = words.soFar(state);
     text = `${missesText(state)}.`;
     actions = (
       <>

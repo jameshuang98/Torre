@@ -23,7 +23,7 @@ import { FloorHeader, FloorPage } from './FloorPage';
 import { GateCard, GateScore } from './GateCard';
 import { LinesGate } from './LinesGate';
 import { useLeaving } from './useLeaving';
-import { WORDS } from './words';
+import { leftText } from './words';
 
 /** A floor's gate: its puzzles or its lines, one after another, with only a few misses allowed. */
 export default function GatePage({ loader = puzzleLoader }: { loader?: PuzzleLoader }) {
@@ -162,7 +162,7 @@ function PuzzleGate({ floor, loader }: { floor: PuzzleFloor; loader: PuzzleLoade
           floor={floor}
           progress={progress}
           run={run}
-          note={left || (cameBack && run) ? WORDS.puzzles.left : null}
+          note={progress.run && (left || (cameBack && run)) ? leftText(progress.run) : null}
           autoFocus={view.focus}
           onStart={start}
           onResume={resume}

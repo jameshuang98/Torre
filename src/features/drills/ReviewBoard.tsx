@@ -10,6 +10,7 @@ import { PromotionPicker } from '../../components/PromotionPicker';
 import { reviewLine, type Answer, type Position } from '../../drills/positions';
 import type { Review } from '../../drills/schedule';
 import { useArrivalFocus } from '../../lib/useArrivalFocus';
+import { useReady } from '../../lib/useReady';
 import { useLineSession } from '../../openings/useLineSession';
 import { inDays } from './text';
 
@@ -33,6 +34,7 @@ export function ReviewBoard({ position, review, onResult, onNext, autoFocus }: R
   const boardRef = useRef<HTMLElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   useArrivalFocus(autoFocus, headingRef, boardRef);
+  const ready = useReady();
   /** For a button that goes away when you press it. */
   const focusHeading = () => headingRef.current?.focus({ preventScroll: true });
 
@@ -112,7 +114,7 @@ export function ReviewBoard({ position, review, onResult, onNext, autoFocus }: R
               <button
                 type="button"
                 className="btn"
-                disabled={!session.yourTurn || session.hint}
+                disabled={!session.yourTurn || session.hint || !ready}
                 onClick={() => {
                   session.showHint();
                   onResult(false);

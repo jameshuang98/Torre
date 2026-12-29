@@ -31,7 +31,7 @@
 6... Bg4
 7. Qb3 { Hits b7 and d5 at once. [%cal Gb3b7,Gb3d5] }
 7... Qd7 { The main defense: the queen covers b7. }
-8. Nd2 { Develops, and from d2 the knight covers f3 and e4. [%cal Gd2f3,Gd2e4] }
+8. Nd2 { Develops and guards e4, a square Black's f6 knight can reach. [%cal Gd2e4] }
 8... e6
 9. Ngf3 { White's last minor piece comes out. If the g4 bishop takes it, the d2 knight takes back. [%cal Gd2f3] }
 9... Bd6
@@ -48,7 +48,7 @@
 
 { A famous trap after 3. Nc3, the Classical main line (not the Advance or Exchange taught on this page). If Black develops the wrong knight, the game ends on the spot. }
 1. e4 c6 2. d4 d5
-3. Nc3 { Defends e4 and develops a piece. [%cal Gc3e4] }
+3. Nc3 { Defends e4 and develops a piece. }
 3... dxe4 4. Nxe4 { The Classical line: White's knight takes the center. }
 4... Nd7 { A normal move in this line, preparing ...Ngf6. }
 5. Qe2 { An unusual move that sets a deadly trap: the queen lines up on the e-file against the e7 pawn and the king behind it. [%cal Ge2e8] }

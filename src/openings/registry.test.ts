@@ -67,6 +67,18 @@ describe('opening content', () => {
         }
       });
 
+      // The note is on show while you look for your next move in a review, so an arrow would give it away.
+      it('never draws your next move on the one before', () => {
+        for (const line of opening.lines.filter((l) => isPracticable(l, opening.side))) {
+          const yours = line.parsed.moves.filter((m) => m.color === opening.side[0]);
+          for (const [i, { note, san }] of yours.entries()) {
+            const next = yours[i + 1];
+            const drawn = note?.arrows.some((a) => a.from === next?.from && a.to === next.to) ?? false;
+            expect(drawn, `${line.name}: ${san}`).toBe(false);
+          }
+        }
+      });
+
       it('has ideas for both sides and a structure note', () => {
         expect(opening.ideas.white.length).toBeGreaterThan(0);
         expect(opening.ideas.black.length).toBeGreaterThan(0);

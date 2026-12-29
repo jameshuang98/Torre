@@ -139,8 +139,8 @@ function FloorCard({ floor, progress, left }: FloorCardProps) {
         ) : null}
         {run && (running || left) ? (
           <p className="floor-card__run">
-            {running ? `${run.done} of ${run.total} done, ${run.misses} missed.` : null}{' '}
-            {left ? words.left : null}{' '}
+            {running ? `${words.soFar(run)}.` : null}{' '}
+            {left ? words.left(run) : null}{' '}
             {left && run.status === 'failed' ? 'That was one too many, so this try is over.' : null}
           </p>
         ) : null}

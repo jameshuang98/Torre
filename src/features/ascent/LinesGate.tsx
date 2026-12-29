@@ -17,14 +17,14 @@ import { LineViewer } from '../library/LineViewer';
 import { FloorHeader } from './FloorPage';
 import { GateCard, GateScore } from './GateCard';
 import { useLeaving } from './useLeaving';
-import { WORDS } from './words';
+import { leftText } from './words';
 
 /** The gate of an opening floor: the opening's lines from memory, one after another. */
 export function LinesGate({ floor }: { floor: OpeningFloor }) {
   const saved = useAscentProgress();
   const opening = getOpening(floor.slug)!;
-  /** The line on the board, or null between lines. `next` is one that came after another. */
-  const [view, setView] = useState<{ dealt: OpenLine; next: boolean } | null>(null);
+  /** The line on the board, or null between lines. */
+  const [view, setView] = useState<OpenLine | null>(null);
   const [focusCard, setFocusCard] = useState(false);
   // Read before useLeaving settles it, to explain the extra miss.
   const [cameBack, setCameBack] = useState(() => getAscentProgress().run?.open != null);
@@ -45,10 +45,10 @@ export function LinesGate({ floor }: { floor: OpeningFloor }) {
     onBoard.current = dealt?.at ?? null;
     setCameBack(false);
     setFocusCard(true);
-    setView(dealt && { dealt, next: view !== null });
+    setView(dealt);
   };
 
-  const at = view?.dealt.at ?? null;
+  const at = view?.at ?? null;
   const settle = useCallback(
     (event: 'missed' | 'finished') => {
       if (at !== null && settleLine(at, event) && !getAscentProgress().run?.open) setEnded(at);
@@ -65,7 +65,7 @@ export function LinesGate({ floor }: { floor: OpeningFloor }) {
   const run = progress.run?.floor === floor.number ? progress.run : null;
   const counts = !left && open !== null;
   const running = run !== null && runState(run).status === 'running';
-  const line = view && opening.lines.find((l) => l.id === view.dealt.line)!;
+  const line = view && opening.lines.find((l) => l.id === view.line)!;
 
   return (
     <div className="page gate">
@@ -74,7 +74,7 @@ export function LinesGate({ floor }: { floor: OpeningFloor }) {
         <>
           <p className="hint gate__note">{lineNote(counts, ended === at, run)}</p>
           <LineViewer
-            key={view.dealt.at}
+            key={view.at}
             opening={opening}
             line={line}
             test={{
@@ -86,7 +86,6 @@ export function LinesGate({ floor }: { floor: OpeningFloor }) {
                   {running ? 'Next line' : 'See the result'}
                 </button>
               ),
-              autoFocus: view.next,
             }}
           />
         </>
@@ -95,7 +94,7 @@ export function LinesGate({ floor }: { floor: OpeningFloor }) {
           floor={floor}
           progress={progress}
           run={run}
-          note={left || (cameBack && run) ? WORDS.opening.left : null}
+          note={progress.run && (left || (cameBack && run)) ? leftText(progress.run) : null}
           autoFocus={focusCard}
           onStart={() => {
             if (startRun(floor.number)) deal();

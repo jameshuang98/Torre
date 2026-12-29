@@ -10,6 +10,7 @@ import { buildSquareStyles, MARK, noteArrows, noteMarks, type SquareMark } from 
 import { useMoveInput } from '../../chess/useMoveInput';
 import { markStudied } from '../../drills/store';
 import { useArrivalFocus } from '../../lib/useArrivalFocus';
+import { useReady } from '../../lib/useReady';
 import { isPracticable, type Opening, type OpeningLine } from '../../openings/model';
 import { useLineSession, type LineSession } from '../../openings/useLineSession';
 
@@ -23,8 +24,6 @@ export interface LineTest {
   onFinish: () => void;
   /** The way on, once this line is settled. */
   onward: ReactNode;
-  /** Move focus here when the line appears (after "Next line"). */
-  autoFocus: boolean;
 }
 
 interface LineViewerProps {
@@ -46,13 +45,13 @@ export function LineViewer({ opening, line, test }: LineViewerProps) {
   const canPractice = isPracticable(line, opening.side);
 
   const boardRef = useRef<HTMLElement | null>(null);
-  useArrivalFocus(test?.autoFocus ?? false, boardRef, boardRef);
+  useArrivalFocus(test !== undefined, boardRef, boardRef);
 
-  const { practicing, last, next, note, finished, answered } = session;
+  const { practicing, last, next, note, answered } = session;
   const isMain = line.id === opening.lines[0]!.id;
   useEffect(() => {
-    if (finished && isMain) markStudied(opening.slug);
-  }, [finished, isMain, opening.slug]);
+    if (answered && isMain) markStudied(opening.slug);
+  }, [answered, isMain, opening.slug]);
 
   const onFinish = test?.onFinish;
   useEffect(() => {
@@ -86,7 +85,12 @@ export function LineViewer({ opening, line, test }: LineViewerProps) {
 
   return (
     <div className={`study${practicing ? ' study--practice' : ''}`}>
-      <section className="study__board line__board" aria-label="Chessboard" ref={boardRef} tabIndex={-1}>
+      <section
+        className="study__board line__board"
+        aria-label={test ? `Chessboard. ${label}` : 'Chessboard'}
+        ref={boardRef}
+        tabIndex={-1}
+      >
         <Board
           id={`line-${opening.slug}-${line.id}`}
           fen={session.fen}
@@ -177,6 +181,8 @@ export function LineViewer({ opening, line, test }: LineViewerProps) {
 }
 
 function PracticeActions({ session, test }: { session: LineSession; test?: LineTest }) {
+  const settled = useReady();
+  const ready = session.yourTurn && (settled || !test);
   return (
     <div className="panel__actions">
       {test?.onward}
@@ -187,10 +193,10 @@ function PracticeActions({ session, test }: { session: LineSession; test?: LineT
       ) : null}
       {session.finished ? null : (
         <>
-          <button type="button" className="btn" onClick={session.showHint} disabled={!session.yourTurn || session.hint}>
+          <button type="button" className="btn" onClick={session.showHint} disabled={!ready || session.hint}>
             Hint
           </button>
-          <button type="button" className="btn" onClick={session.showMove} disabled={!session.yourTurn}>
+          <button type="button" className="btn" onClick={session.showMove} disabled={!ready}>
             Show move
           </button>
         </>

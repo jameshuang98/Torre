@@ -15,7 +15,8 @@ import {
   type AscentProgress,
 } from '../../ascent/store';
 import { openingPositions } from '../../drills/positions';
-import { recordReview, resetDrillCache } from '../../drills/store';
+import { getDrillProgress, recordReview, resetDrillCache } from '../../drills/store';
+import { READY_MS } from '../../lib/useReady';
 import type { ParsedLine } from '../../chess/pgn';
 import { getOpening } from '../../openings/registry';
 import { OPPONENT_DELAY_MS } from '../../openings/useLineSession';
@@ -337,6 +338,8 @@ describe('an opening floor', () => {
   const first = (name: string) => screen.getAllByRole<HTMLButtonElement>('button', { name })[0]!; // the board's bar has them too
   const results = () => run()!.results.map((r) => (r ? '+' : '-')).join('');
   const london = getOpening('london-system')!.lines;
+  /** A button that costs a miss waits a moment after a line appears. */
+  const settle = () => act(() => vi.advanceTimersByTime(READY_MS));
   /** Plays the line on the board to its end, moving first to a wrong square if asked. */
   function playLine({ moves }: ParsedLine, you: 'w' | 'b' = 'w', wrongFirst = false) {
     for (const m of moves) {
@@ -393,6 +396,7 @@ describe('an opening floor', () => {
   it('counts one miss for each move you don’t find first time, and ends on the third', () => {
     open('/ascent/12/gate');
     click('Start the lines');
+    settle();
     fireEvent.click(first('Hint'));
     move(document.body, 'a2', 'a3');
     fireEvent.click(first('Show move'));
@@ -421,7 +425,7 @@ describe('an opening floor', () => {
     cleanup();
 
     open('/ascent/12/gate');
-    expect(screen.getByText('0 of 2 done, 1 missed')).toBeTruthy();
+    expect(screen.getByText('0 of 2 lines done, 1 miss')).toBeTruthy();
     click('Continue');
     expect(screen.getAllByText(/^Line 1 of 2/).length).toBeGreaterThan(0);
     playLine(london[0]!.parsed);
@@ -435,7 +439,7 @@ describe('an opening floor', () => {
     resetAscentCache();
     open('/ascent').unmount();
     open('/ascent');
-    expect(screen.getByText(/0 of 2 done, 1 missed\. You left partway through a line/)).toBeTruthy();
+    expect(screen.getByText(/0 of 2 lines done, 1 miss\. You left partway through a line, so it counts as a miss\. That line starts over\./)).toBeTruthy();
     cleanup();
     open('/ascent/12/gate');
     expect(results()).toBe('-');
@@ -444,11 +448,70 @@ describe('an opening floor', () => {
     expect(screen.getAllByText(/^Line 1 of 2/).length).toBeGreaterThan(0);
   });
 
+  it('doesn’t say the line starts over when leaving it was one miss too many', () => {
+    const leave = () => {
+      otherTab({ run: { floor: 12, results: [false, false], open: { line: london[0]!.id, at: 1 } } });
+      resetAscentCache();
+    };
+    leave();
+    open('/ascent');
+    expect(screen.getByText(/You left partway through a line, so it counts as a miss\. That was one too many/)).toBeTruthy();
+    cleanup();
+    leave();
+    open('/ascent/12/gate');
+    expect(screen.getByText('Floor failed')).toBeTruthy();
+    expect(screen.getByText(/You left partway through a line/).textContent).not.toMatch(/starts over/);
+  });
+
+  it('counts a trip to another site partway through a line as leaving it', () => {
+    open('/ascent/12/gate');
+    click('Start the lines');
+    fireEvent(window, Object.assign(new Event('pageshow'), { persisted: true }));
+    expect(results()).toBe('-');
+    expect(screen.getByText(/You left partway through a line/)).toBeTruthy();
+    expect(button('Continue')).toBeTruthy();
+  });
+
+  it('moves focus to each new board, named after its line', () => {
+    open('/ascent/12/gate');
+    click('Start the lines');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Chessboard. Line 1 of 2 · Main line against ...d5');
+    playLine(london[0]!.parsed);
+    fireEvent.click(first('Next line'));
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Chessboard. Line 2 of 2 · Against the King\'s Indian setup');
+  });
+
+  it('can’t take the second tap of a double tap on "Next line" for a hint', () => {
+    open('/ascent/12/gate');
+    click('Start the lines');
+    playLine(london[0]!.parsed);
+    fireEvent.click(first('Next line'));
+    expect(first('Hint').disabled).toBe(true);
+    expect(first('Show move').disabled).toBe(true);
+    move(document.body, 'd2', 'd4'); // but you can play at once
+    expect(results()).toBe('+');
+    settle();
+    act(() => vi.advanceTimersByTime(OPPONENT_DELAY_MS));
+    expect(first('Hint').disabled).toBe(false);
+  });
+
+  it('marks the opening Studied once you’ve played its main line, even before the last reply', () => {
+    otherTab({ cleared: Array<number>(10).fill(5) });
+    const main = getOpening('italian-game')!.lines[0]!.parsed;
+    expect(main.moves.at(-1)!.color).toBe('b');
+    open('/ascent/11/gate');
+    click('Start the lines');
+    playLine({ ...main, moves: main.moves.slice(0, -1) });
+    fireEvent.click(first('Next line'));
+    expect(getDrillProgress().openings).toEqual({ 'italian-game': 'studied' });
+  });
+
   it('says the line no longer counts when another tab went on with the floor', () => {
     open('/ascent/12/gate');
     click('Start the lines');
     otherTab({ run: { floor: 12, results: [false], open: null } });
     expect(screen.getByText(/opened in another tab/)).toBeTruthy();
+    settle();
     fireEvent.click(first('Hint'));
     expect(results()).toBe('-');
   });
