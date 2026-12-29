@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { moveLabel } from '../chess/pgn';
 import { buildOpening, type OpeningSource } from '../openings/model';
 import { OPENINGS, SOURCES } from '../openings/registry';
 import { masteryOf } from './mastery';
@@ -92,6 +93,13 @@ describe('positions', () => {
       const positions = openingPositions(slug);
       expect(positions.length, slug).toBeGreaterThan(0);
       for (const p of positions) for (const { move } of p.answers) expect(move.glyph ?? '', `${slug}: ${move.san}`).not.toContain('?');
+    }
+  });
+
+  it('each have a note to show after the move, whichever right move you play', () => {
+    for (const { slug } of OPENINGS) {
+      const silent = openingPositions(slug).flatMap((p) => p.answers.filter((a) => !a.move.note?.text).map((a) => moveLabel(a.move)));
+      expect(silent, slug).toEqual([]);
     }
   });
 

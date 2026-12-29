@@ -2,9 +2,10 @@
 [Kind "main"]
 
 { You play 1. e4 and Black answers 1... c6. Here is a simple, solid way to meet it: take space with e5 and develop calmly. }
-1. e4
+1. e4 { Takes space in the center and opens lines for the queen and the f1 bishop. }
 1... c6 { The Caro-Kann. Black prepares ...d5 with a pawn ready to recapture. }
-2. d4 d5 { Black challenges e4 at once. }
+2. d4 { Black lets you have two pawns side by side in the center, so take them. [%csl Ge4,Gd4] }
+2... d5 { Black challenges e4 at once. }
 3. e5 { The Advance. White takes space and takes the f6 square away from Black's knight. [%csl Gf6] }
 3... Bf5 { Black develops the bishop outside the pawn chain before playing ...e6. }
 4. Nf3 { Simple development. Next come Be2, O-O and c3 or c4. }
@@ -20,7 +21,8 @@
 
 { The low-theory option. The pawns become symmetrical and the game is about development and the c-file. }
 1. e4 c6 2. d4 d5
-3. exd5 cxd5 { Now the pawn structure is symmetrical. }
+3. exd5 { Trades the pawn Black was attacking and keeps things simple. }
+3... cxd5 { Now the pawn structure is symmetrical. }
 4. Bd3 { Stops ...Bf5, Black's favorite developing move. [%csl Rf5] }
 4... Nc6
 5. c3 { Supports d4 and gives the bishop a retreat on c2. }
@@ -29,7 +31,14 @@
 6... Bg4
 7. Qb3 { Hits b7 and d5 at once. [%cal Gb3b7,Gb3d5] }
 7... Qd7 { The main defense: the queen covers b7. }
-8. Nd2 e6 9. Ngf3 Bd6 10. Bxd6 Qxd6 11. O-O O-O
+8. Nd2 { Develops, and from d2 the knight covers f3 and e4. [%cal Gd2f3,Gd2e4] }
+8... e6
+9. Ngf3 { White's last minor piece comes out. If the g4 bishop takes it, the d2 knight takes back. [%cal Gd2f3] }
+9... Bd6
+10. Bxd6 { Black offered this trade. Taking keeps the position simple, and only the queen can take back. }
+10... Qxd6
+11. O-O { The king is safe, and the rooks can join the game. }
+11... O-O
 { A calm, roughly equal middlegame. Your plan: Rae1 and Ne5, then play on the kingside. }
 *
 
@@ -39,7 +48,8 @@
 
 { A famous trap after 3. Nc3, the Classical main line (not the Advance or Exchange taught on this page). If Black develops the wrong knight, the game ends on the spot. }
 1. e4 c6 2. d4 d5
-3. Nc3 dxe4 4. Nxe4 { The Classical line: White's knight takes the center. }
+3. Nc3 { Defends e4 and develops a piece. [%cal Gc3e4] }
+3... dxe4 4. Nxe4 { The Classical line: White's knight takes the center. }
 4... Nd7 { A normal move in this line, preparing ...Ngf6. }
 5. Qe2 { An unusual move that sets a deadly trap: the queen lines up on the e-file against the e7 pawn and the king behind it. [%cal Ge2e8] }
 5... Ngf6?? { Natural, but a blunder. }

@@ -86,7 +86,7 @@ describe('the review page', () => {
     expect(heading()).toBe('1. e4');
     expect(screen.getByText('Caro-Kann Defense')).toBeTruthy();
     expect(screen.getByText('Right first time. It comes back in 3 days.')).toBeTruthy();
-    expect(screen.getByText('No note on this move.')).toBeTruthy();
+    expect(screen.getByText(/^Takes space in the center and opens lines/)).toBeTruthy();
     expect(screen.queryByText('Also right in your repertoire')).toBeNull();
     expect(getDrillProgress().cards[caro[0]!.key]).toMatchObject({ right: true, interval: 3 });
     click('Next position');
