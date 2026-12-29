@@ -108,7 +108,7 @@ data/raw/           The Lichess puzzle dump (git ignores it)
    - Put each variation in its own game rather than in `( ... )`. The tests fail if repo content has parenthesized variations.
    - Comments can draw arrows (`[%cal Gc4f7,Rg5e5]`) and highlight squares (`[%csl Rf7]`). The colors are G, R, Y and B, the same as on Lichess. The tests flag any item they can't read.
    - **Lichess Study exports work as-is.** Without a `[Line]` header, the line name comes from `ChapterName` or from the part of `Event` after the colon. Study variations still need to become their own chapters.
-   - Give each of your side's moves a note, because the opening reviews show it after you play the move. A move that several lines share needs it in only one of them. `npm test` names any move without one.
+   - Give each of your side's moves a note, because the opening reviews show it after you play the move. A move that several lines share needs it in only one of them. `npm test` names any move without one. Don't give away your next move in it, since that's often the next question. The tests turn down an arrow that does.
    - Keep the explanations true: the tests check that every move is legal, but not whether the reasoning is right.
 2. Create `src/content/openings/<slug>.ts` with the metadata (name, ECO, side, role, style, plans, structure). Copy an existing one as a template.
 3. Run `npm test`. Every move is replayed, so a typo or illegal move fails with the opening and line named.
