@@ -56,11 +56,14 @@ export function ReviewBoard({ position, review, onResult, onNext, autoFocus }: R
   const moves = [line.moves.at(-1)!, ...alternatives];
   const shown = answers[moves.findIndex((move) => move === last)] ?? answers[0];
   const asked = path.at(-1);
+  /** On this board. The saved result can be a pass from another tab. */
+  const missed = session.score.firstTry < session.score.total;
 
   let detail = asked ? `${colorName(asked.color)} played ${moveLabel({ ...asked, glyph: undefined })}.` : null;
   let tone: 'neutral' | 'good' | 'bad' = 'neutral';
   if (finished && review) {
-    detail = `${review.right ? 'Right first time.' : 'Now you know it.'} It comes back ${inDays(review.interval)}.`;
+    const verdict = !review.right ? 'Now you know it.' : missed ? 'You had it right earlier today.' : 'Right first time.';
+    detail = `${verdict} It comes back ${inDays(review.interval)}.`;
     if (review.right) tone = 'good';
   } else if (feedback?.kind === 'wrong') {
     detail = 'That isn’t a move in your repertoire. Try again.';
@@ -70,7 +73,7 @@ export function ReviewBoard({ position, review, onResult, onNext, autoFocus }: R
   }
 
   return (
-    <div className={`study review__study${finished ? ' review__study--answered' : ''}`}>
+    <div className="study review__study">
       <section className="study__board review__board" aria-label="Chessboard" ref={boardRef}>
         <Board
           id="review"
@@ -149,7 +152,13 @@ export function ReviewBoard({ position, review, onResult, onNext, autoFocus }: R
           </>
         ) : (
           <>
-            <p className="hint">{review ? 'This one counts as a miss.' : 'A wrong move or a hint counts as a miss.'}</p>
+            <p className="hint">
+              {!review
+                ? 'A wrong move or a hint counts as a miss.'
+                : review.right
+                  ? 'You already had this one right today.'
+                  : 'This one counts as a miss.'}
+            </p>
             <MoveList
               moves={path.map(({ san, color, moveNumber }: LineMove) => ({ san, color, moveNumber }))}
               cursor={path.length}

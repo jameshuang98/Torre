@@ -117,7 +117,7 @@ data/raw/           The Lichess puzzle dump (git ignores it)
 Every position in your repertoire's lines where it's your move is one card, however many lines pass through it. A trap set against you gives no cards. If your lines have more than one right move in a position, any of them passes.
 
 - Right first time is a pass. A wrong move or a hint is a miss, and the first result is the one that counts.
-- [FSRS](https://github.com/open-spaced-repetition/ts-fsrs) picks the day a position comes back. A new one you get right returns in 3 days, then 14, then 57. One you miss returns the next day.
+- [FSRS](https://github.com/open-spaced-repetition/ts-fsrs) picks the day a position comes back. A new one you get right returns in 3 days, then 14, then 57. A new one you miss returns the next day, and one you knew well returns within days.
 - At most 10 new positions join each day, in line order.
 
 Only the results are saved, by position. The cards, what's due and each opening's level are worked out from your repertoire and the opening files, so you can edit a line without losing progress on the rest. If an edit changes a position, that position starts over as a new one.

@@ -161,6 +161,31 @@ describe('the review page', () => {
     expect(screen.getByRole('img', { name: '1 of 10 done today: 0 right first time, 1 missed' })).toBeTruthy();
   });
 
+  it('says so when you already answered this position in another tab', async () => {
+    repertoire('caro-kann');
+    open();
+    await yourTurn();
+    act(() => void recordReview(caro[0]!.key, true));
+    move('a2', 'a3');
+    expect(screen.getByText('You already had this one right today.')).toBeTruthy();
+    move('e2', 'e4');
+    expect(screen.getByText('You had it right earlier today. It comes back in 3 days.')).toBeTruthy();
+    expect(saved()).toMatchObject([{ right: true }]);
+  });
+
+  it('brings the new day’s reviews to a page left open overnight', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 24, 23, 30) });
+    repertoire('sicilian-alapin');
+    openingPositions('sicilian-alapin').slice(0, 10).forEach((p) => recordReview(p.key, false));
+    open();
+    expect(heading()).toBe('Done for today');
+    act(() => vi.advanceTimersByTime(29 * 60_000));
+    expect(heading()).toBe('Done for today');
+    act(() => vi.advanceTimersByTime(2 * 60_000));
+    expect(heading()).toBe('Your move as White');
+    expect(screen.getByText('0 / 15')).toBeTruthy();
+  });
+
   it('turns the board to your side', async () => {
     repertoire('queens-gambit-declined');
     const { container } = open();
@@ -243,6 +268,10 @@ describe('the Library', () => {
     expect(next()).toBe('Add it to your repertoire and get every position right once: 0 of 15.');
     click('+ Add to repertoire');
     expect(next()).toBe('Get every position right once: 0 of 15.');
+    act(() => openingPositions('sicilian-alapin').forEach((p) => void recordReview(p.key, true)));
+    expect(next()).toBe('Get every position scheduled 3 or more weeks out: 0 of 15.');
+    click('✓ In your repertoire');
+    expect(next()).toBe('Add it to your repertoire and get every position scheduled 3 or more weeks out: 0 of 15.');
   });
 });
 

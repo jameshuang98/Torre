@@ -28,7 +28,7 @@ function title(notice: Notice): string {
 }
 
 function detail(notice: Notice): string {
-  if (notice.kind === 'quest') return `${QUEST_PUZZLES} puzzles, a floor attempt and the day’s opening reviews.`;
+  if (notice.kind === 'quest') return `${QUEST_PUZZLES} puzzles, a floor attempt and any opening reviews that were due.`;
   return notice.from === null ? 'Your puzzle rating has settled, and it sets your rank.' : 'Your puzzle rating took you there.';
 }
 

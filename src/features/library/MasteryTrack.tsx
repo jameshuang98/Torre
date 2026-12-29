@@ -3,13 +3,10 @@ import { LEVEL_LABEL, LEVELS, type Mastery } from '../../drills/mastery';
 
 /** What to do for the next level. */
 function nextStep({ level, positions, right, settled }: Mastery, inRepertoire: boolean): string {
-  if (level === 'mastered') return 'Every position is 3 or more weeks out.';
-  if (level === 'drilled') return `Get every position 3 or more weeks out: ${settled} of ${positions}.`;
-  if (level === 'studied') {
-    return inRepertoire
-      ? `Get every position right once: ${right} of ${positions}.`
-      : `Add it to your repertoire and get every position right once: ${right} of ${positions}.`;
-  }
+  if (level === 'mastered') return 'Every position was last scheduled 3 or more weeks out.';
+  const get = inRepertoire ? 'Get' : 'Add it to your repertoire and get';
+  if (level === 'drilled') return `${get} every position scheduled 3 or more weeks out: ${settled} of ${positions}.`;
+  if (level === 'studied') return `${get} every position right once: ${right} of ${positions}.`;
   return 'Practice the main line to the end.';
 }
 
