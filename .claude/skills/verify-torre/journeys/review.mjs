@@ -23,6 +23,8 @@ export default async function (t) {
   await t.expectText('Your move as White', STATUS);
   await t.expect('the question does not name the opening', async () => !(await t.text()).includes('Caro-Kann'));
   await t.expect('nothing is saved yet', async () => (await cards(t)).length === 0);
+  await asked(t, caro);
+  await t.drag('e2', 'e5'); // it can't go there: a slip of the hand, not an answer
   await answer(t, caro);
   await t.expectText('Right first time. It comes back in 3 days.', STATUS);
   await saved(t, 1);

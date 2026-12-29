@@ -69,6 +69,10 @@ export function useMoveInput({ fen, enabled, onMove }: UseMoveInputOptions) {
   const onPieceDrop = (from: string, to: string): boolean => {
     if (!enabled || pending) return false;
     if (from === to) return false; // dropped back where it started: keep it selected
+    if (!legalTargetSquares(chess, from).some((t) => t.square === to)) {
+      setSelected(null); // a slip of the hand, not a move
+      return false;
+    }
     return attempt(from, to);
   };
 

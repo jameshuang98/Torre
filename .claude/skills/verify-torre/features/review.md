@@ -25,7 +25,7 @@ Preconditions: the baseline in the [index](./README.md).
 
 Run `node .claude/skills/verify-torre/drive.mjs review quest`. They run side by side.
 
-- **Pass.** In the Caro-Kann, the first position is answered right and comes back in 3 days.
+- **Pass.** In the Caro-Kann, a piece dropped where it can't go counts for nothing. Then the first position is answered right and comes back in 3 days.
 - **Miss.** A wrong move is saved before the position is solved, and survives a refresh. A hint counts the same.
 - **Others.** After 2... d5 the trap's 3. Nc3 is accepted, and 3. e5 and 3. exd5 are offered.
 - **Limit.** The day ends after 10 new positions.
@@ -33,7 +33,7 @@ Run `node .claude/skills/verify-torre/drive.mjs review quest`. They run side by 
 - **Quest.** `quest` finishes the Daily Quest on a day with 5 reviews due.
 - **Proof.** `review`: `1-library` to `7-drilled`. `quest`: `1-five-due` and `2-complete`.
 
-Not driven: reviewing as Black, `Show move`, and two tabs on one position.
+Not driven: reviewing as Black, `Show move`, two tabs on one position, and a page left open overnight.
 
 ## Gotchas
 
