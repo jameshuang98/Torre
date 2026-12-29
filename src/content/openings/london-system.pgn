@@ -4,7 +4,7 @@
 { The London is a system, not a memorized line: White plays the same setup against almost anything. Learn the setup and the plans, and you are ready. }
 1. d4 { Takes space in the center and controls e5. [%cal Gd4e5] }
 1... d5
-2. Bf4 { The London move. The bishop comes out before e3 can lock it in. }
+2. Bf4 { The London move. The bishop comes out early to an active square, where it controls e5 and looks down at c7. [%cal Gf4c7] }
 2... Nf6
 3. e3 { Now e3 is fine, because the bishop is already outside the pawn chain. }
 3... e6

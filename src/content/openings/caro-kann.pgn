@@ -8,7 +8,7 @@
 2... d5 { Black challenges e4 at once. }
 3. e5 { The Advance. White takes space and takes the f6 square away from Black's knight. [%csl Gf6] }
 3... Bf5 { Black develops the bishop outside the pawn chain before playing ...e6. }
-4. Nf3 { Simple development. Next come Be2, O-O and c3 or c4. }
+4. Nf3 { Simple development. The knight backs up d4 and e5, the two pawns that give White more space. [%cal Gf3d4,Gf3e5] }
 4... e6
 5. Be2 { The Short System, a quiet and solid setup popularized by Nigel Short. }
 5... c5 { The typical break, attacking White's center. [%cal Rc5d4] }
