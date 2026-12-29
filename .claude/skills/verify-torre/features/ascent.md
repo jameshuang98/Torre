@@ -1,6 +1,6 @@
 # Ascent
 
-A tower of ten floors. Each floor is a short lesson, then a gate: a set of rated puzzles with a few misses allowed. Clearing it opens the next floor.
+A tower of 15 floors. Each floor is a lesson, then a gate with a few misses allowed. Clearing it opens the next floor. Floors 1 to 10 have rated puzzles. Floors 11 to 15 are the Library's openings: their notes are the lesson, and their lines, played from memory, are the gate.
 
 ## Sub-features
 
@@ -10,9 +10,10 @@ A tower of ten floors. Each floor is a short lesson, then a gate: a set of rated
 - `ascent-leaving`: refreshing or leaving with a puzzle on the board counts as one miss.
 - `ascent-locked`: a locked floor's URL says what opens it.
 - `ascent-system`: pop-ups for a new rank and a finished Daily Quest, on every page.
-- `ascent-boss`: floor 10, with no misses allowed. **Not driven.**
+- `ascent-boss`: floor 10, with no misses allowed. Beating it opens floor 11.
+- `ascent-openings`: play an opening's lines from memory, with 2 misses. Leaving partway through a line is a miss, and that line starts over. Only floor 11 is driven.
 
-Progress is saved in `torre:ascent:v1`. Every gate puzzle is also in `torre:puzzles:v1`.
+Progress is saved in `torre:ascent:v1`. Every gate puzzle is also in `torre:puzzles:v1`. Opening floors have no puzzles.
 
 ## How to get to it (user POV)
 
@@ -32,10 +33,18 @@ Run `node .claude/skills/verify-torre/drive.mjs ascent`. It takes about 40 secon
 - **System.** Four more tries in the trainer finish the quest and settle the rating. Both pop-ups survive a reload, and stay gone once dismissed.
 - **Proof.** `1-tower` to `8-pop-ups`.
 
-Not driven: the boss floor, playing a lesson's moves on the board, clearing a floor again, and two tabs on one floor.
+Run `node .claude/skills/verify-torre/drive.mjs tower` for the whole climb. It takes about 3 minutes, so run it in the background.
+
+- **Climb.** It passes floors 1 to 9 with two hints and six solved puzzles each, then solves the boss's five.
+- **Floor 11.** It's locked until the boss is beaten. Its notes are the Italian Game's from the Library.
+- **Lines.** One wrong move and one refresh partway through a line are a miss each. The line you left starts over, and playing all four opens floor 12.
+- **Proof.** `1-boss-beaten` to `7-floor-12-open`.
+
+Not driven: failing the boss, floors 12 to 15, playing a lesson's moves on the board, clearing a floor again, and two tabs on one floor.
 
 ## Gotchas
 
-- A puzzle on the board is at stake. `t.goto` and `t.reload` count as leaving it.
+- A puzzle or a line on the board is at stake. `t.goto` and `t.reload` count as leaving it.
+- Saving a file in `src/` reloads the page during a run, which counts as leaving too.
 - The rating settles after 11 to 15 puzzles, so don't expect the rank pop-up at a fixed point before that.
 - `Dismiss` is the name of every pop-up's button. `t.click` takes the first one.

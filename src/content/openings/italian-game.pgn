@@ -10,7 +10,7 @@
 3... Bc5 { Black copies the idea and aims at f2. [%cal Rc5f2] }
 4. c3 { Prepares d4, to build a big center later. }
 4... Nf6 { Develops and attacks e4. [%cal Rf6e4] }
-5. d3 { The Pianissimo, "very quiet". e4 is now solidly defended and White plans to castle, then expand. }
+5. d3 { The Pianissimo, "very quiet". The pawn defends e4 and the c4 bishop, so White can build up slowly. [%cal Gd3e4,Gd3c4] }
 5... d6 { Black solidifies e5 and opens a diagonal for the c8 bishop. }
 6. O-O { King safety first. }
 6... O-O
@@ -33,7 +33,7 @@
 3... Nf6 { The Two Knights Defense. Black counterattacks e4 instead of copying White. [%cal Rf6e4] }
 4. Ng5 { Knight and bishop both hit f7. [%cal Gg5f7,Gc4f7][%csl Rf7] }
 4... d5 { The main and safest defense: block the bishop's diagonal. (4... Bc5, the wild Traxler counterattack, is the other try.) }
-5. exd5
+5. exd5 { Takes the pawn and hits the c6 knight. [%cal Gd5c6] }
 5... Nxd5? { Natural, but a mistake. It leaves f7 under fire. The right move is 5... Na5, shown in the next line. }
 6. Nxf7 { The Fried Liver. White gives up the knight to drag Black's king into the open. }
 6... Kxf7
@@ -51,9 +51,12 @@
 5... Na5! { Attacks the c4 bishop instead of taking back. [%cal Ra5c4] }
 6. Bb5+ { White keeps the bishop and the extra pawn, with check. }
 6... c6 { Blocks the check and attacks both the bishop and the d5 pawn. }
-7. dxc6 bxc6 { Black is a pawn down but has open lines and quick development. }
-8. Be2 h6 { Kicks the knight back. }
-9. Nf3 e4 { Gains space and attacks the knight again. }
+7. dxc6 { Takes the pawn that was attacking your bishop. White is two pawns up until Black takes back. }
+7... bxc6 { Black is a pawn down but has open lines and quick development. }
+8. Be2 { The c6 pawn attacks the bishop, so it steps back. White is now ready to castle. }
+8... h6 { Kicks the knight back. }
+9. Nf3 { The h6 pawn attacks the knight, so it goes back. White is still a pawn up. }
+9... e4 { Gains space and attacks the knight again. }
 10. Ne5 { The knight finds a central post. }
 10... Bd6 { Black's pieces are active: full value for the pawn. }
 { The real main line of the Two Knights. Many Italian players avoid all this by meeting 3... Nf6 with the calmer 4. d3. }

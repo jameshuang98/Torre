@@ -3,16 +3,24 @@ import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
-import { floorAt } from '../../ascent/floors';
+import { floorAt, type PuzzleFloor } from '../../ascent/floors';
 import {
   getAscentProgress,
   openPuzzle,
   resetAscentCache,
+  openNextLine,
   settlePuzzle,
   startRun,
   STORAGE_KEY,
   type AscentProgress,
 } from '../../ascent/store';
+import { openingPositions } from '../../drills/positions';
+import { getDrillProgress, recordReview, resetDrillCache } from '../../drills/store';
+import { READY_MS } from '../../lib/useReady';
+import type { ParsedLine } from '../../chess/pgn';
+import { getOpening } from '../../openings/registry';
+import { OPPONENT_DELAY_MS } from '../../openings/useLineSession';
+import { resetRepertoireCache, STORAGE_KEY as REPERTOIRE_KEY } from '../../openings/repertoire';
 import sample from '../../puzzles/fixtures/sample-puzzles.json';
 import { parseUci } from '../../puzzles/line';
 import { createPuzzleLoader, type PuzzleLoader } from '../../puzzles/loader';
@@ -22,7 +30,7 @@ import AscentPage from './AscentPage';
 import GatePage from './GatePage';
 import LessonPage from './LessonPage';
 import { lessonFor } from './lessons';
-import { SystemNotices } from './SystemNotices';
+import SystemNotices from './SystemNotices';
 
 /** The fixture puzzles, as if they were all rated `rating`, with these themes in turn. */
 const rowsFor = (rating: number, themes: readonly string[]) =>
@@ -66,6 +74,12 @@ const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('b
 const click = (name: string | RegExp) => fireEvent.click(button(name));
 const link = (name: string) => screen.queryByRole('link', { name });
 const run = () => getAscentProgress().run;
+const onBoard = () => {
+  const open = run()?.open;
+  return open && 'id' in open ? open : undefined;
+};
+const openId = () => onBoard()?.id;
+const openThemes = () => onBoard()?.themes;
 const history = () => getPuzzleProgress().history;
 const play = (results: string) => {
   for (const r of results) {
@@ -114,6 +128,8 @@ beforeEach(() => {
   localStorage.clear();
   resetAscentCache();
   resetPuzzleProgressCache();
+  resetRepertoireCache();
+  resetDrillCache();
 });
 afterEach(cleanup);
 
@@ -140,7 +156,7 @@ describe('the gate', () => {
     open('/ascent/1/gate');
     click('Start the puzzles');
     await yourTurn();
-    const { id } = run()!.open!;
+    const id = openId()!;
     expect(history()).toHaveLength(0);
     fireEvent.click(link('Elsewhere')!);
     expect(screen.getByText('Somewhere else')).toBeTruthy();
@@ -182,7 +198,7 @@ describe('the gate', () => {
     const { container, unmount } = open('/ascent/1/gate');
     click('Continue');
     await yourTurn();
-    const moves = rows.find(([id]) => id === run()!.open!.id)![2].split(' ').map((m) => parseUci(m)!);
+    const moves = rows.find(([id]) => id === openId())![2].split(' ').map((m) => parseUci(m)!);
     for (let i = 1; i < moves.length; i += 2) {
       if (i > 1) await yourTurn();
       move(container, moves[i]!.from, moves[i]!.to);
@@ -220,12 +236,21 @@ describe('the gate', () => {
     open('/ascent/1/gate');
     click('Start the puzzles');
     await yourTurn();
-    const { id } = run()!.open!;
+    const id = openId()!;
     otherTab({ run: { floor: 1, results: [false], open: null } });
     expect(screen.getByText(/opened in another tab/)).toBeTruthy();
     click('Hint');
     expect(run()!.results).toEqual([false]);
     expect(history().some((a) => a.id === id)).toBe(false); // the other tab rated it
+  });
+
+  it('shows a line open in another tab as left, since starting here ends that run', () => {
+    const at = Date.now();
+    otherTab({ cleared: Array<number>(10).fill(5), run: { floor: 11, results: [false, false], open: null } });
+    open('/ascent/1/gate');
+    expect(screen.getByText(/Starting here ends your run on floor 11/)).toBeTruthy();
+    otherTab({ run: { floor: 11, results: [false, false], open: { line: 'x', at } } }); // leaving it is the third miss
+    expect(screen.queryByText(/ends your run on floor 11/)).toBeNull();
   });
 
   it('costs nothing to leave while a puzzle is still loading', async () => {
@@ -274,7 +299,7 @@ describe('the gate', () => {
     click('Continue'); // you take over here, so theirs was left
     await yourTurn();
     expect(run()!.results).toEqual([false]);
-    expect(run()!.open!.id).not.toBe('theirs');
+    expect(openId()).not.toBe('theirs');
   });
 
   it('never deals a puzzle you’ve had lately', async () => {
@@ -284,12 +309,12 @@ describe('the gate', () => {
     await missOne();
     click('Next puzzle');
     await waitFor(() => expect(run()!.open).not.toBeNull());
-    expect(run()!.open!.id).not.toBe(history()[0]!.id);
+    expect(openId()).not.toBe(history()[0]!.id);
     random.mockRestore();
   });
 
   it('deals the boss’s tactics in order, near the boss’s own rating', async () => {
-    const { deck, rating } = floorAt(10)!.gate;
+    const { deck, rating } = (floorAt(10) as PuzzleFloor).gate;
     expect(new Set(deck).size).toBe(5);
     for (const [i, theme] of deck.entries()) {
       otherTab({ cleared: Array<number>(9).fill(8), run: { floor: 10, results: Array<boolean>(i).fill(true), open: null } });
@@ -297,10 +322,198 @@ describe('the gate', () => {
       const range = vi.spyOn(loader, 'range');
       open('/ascent/10/gate', loader);
       click('Continue');
-      await waitFor(() => expect(run()!.open?.themes).toEqual([theme]));
+      await waitFor(() => expect(openThemes()).toEqual([theme]));
       expect(range.mock.calls[0]).toEqual([rating - 100, rating + 100]);
       cleanup();
     }
+  });
+});
+
+describe('an opening floor', () => {
+  beforeEach(() => {
+    otherTab({ cleared: [...Array<number>(9).fill(8), 5, 2] });
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+  const first = (name: string) => screen.getAllByRole<HTMLButtonElement>('button', { name })[0]!; // the board's bar has them too
+  const results = () => run()!.results.map((r) => (r ? '+' : '-')).join('');
+  const london = getOpening('london-system')!.lines;
+  /** A button that costs a miss waits a moment after a line appears. */
+  const settle = () => act(() => vi.advanceTimersByTime(READY_MS));
+  /** Plays the line on the board to its end, moving first to a wrong square if asked. */
+  function playLine({ moves }: ParsedLine, you: 'w' | 'b' = 'w', wrongFirst = false) {
+    for (const m of moves) {
+      if (m.color !== you) act(() => vi.advanceTimersByTime(OPPONENT_DELAY_MS));
+      else {
+        if (wrongFirst && m === moves[0]) move(document.body, 'a2', 'a3');
+        move(document.body, m.from, m.to);
+      }
+    }
+  }
+
+  it('has the opening’s Library notes as its lesson', () => {
+    open('/ascent/12');
+    expect(screen.getByRole('heading', { name: /London System/ })).toBeTruthy();
+    expect(within(screen.getByRole('navigation', { name: 'Lines' })).getAllByRole('button')).toHaveLength(2);
+    expect(screen.getByText(/White plays the same setup against almost anything/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Pawn structure' })).toBeTruthy();
+    expect(link('Play the lines')?.getAttribute('href')).toBe('/ascent/12/gate');
+  });
+
+  it('is cleared by playing its lines, says which one you’re on, and opens the next floor', () => {
+    open('/ascent/12/gate');
+    expect(screen.getByText('2 lines')).toBeTruthy();
+    expect(run()).toBeNull();
+    click('Start the lines');
+    expect(screen.getAllByText('Line 1 of 2 · Main line against ...d5').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Back to study' })).toBeNull();
+    playLine(london[0]!.parsed, 'w', true);
+    expect(results()).toBe('-+');
+    expect(screen.getByRole('img', { name: '1 of 2 lines done, 1 miss' })).toBeTruthy();
+    expect(screen.getByText('You can stop here and go on later.')).toBeTruthy();
+    fireEvent.click(first('Next line'));
+    expect(screen.getAllByText('Line 2 of 2 · Against the King\'s Indian setup').length).toBeGreaterThan(0);
+    playLine(london[1]!.parsed);
+    fireEvent.click(first('See the result'));
+    expect(screen.getByText('Floor cleared')).toBeTruthy();
+    expect(screen.getByText(/You played both lines from memory, with 1 miss\. Floor 13, Queen’s Gambit Declined, is open\./)).toBeTruthy();
+    expect(link('Go to floor 13')).toBeTruthy();
+    expect(history()).toHaveLength(0);
+    cleanup();
+    open('/ascent');
+    click('Floor 12, London System, cleared');
+    expect(screen.getByText('Cleared. Best try: 1 miss')).toBeTruthy();
+  });
+
+  it('starts with the opponent’s move when you play Black', () => {
+    otherTab({ cleared: Array<number>(12).fill(2) });
+    open('/ascent/13/gate');
+    click('Start the lines');
+    playLine(getOpening('queens-gambit-declined')!.lines[0]!.parsed, 'b');
+    expect(results()).toBe('+');
+  });
+
+  it('counts one miss for each move you don’t find first time, and ends on the third', () => {
+    open('/ascent/12/gate');
+    click('Start the lines');
+    settle();
+    fireEvent.click(first('Hint'));
+    move(document.body, 'a2', 'a3');
+    fireEvent.click(first('Show move'));
+    expect(results()).toBe('-');
+    for (const expected of ['--', '---']) {
+      act(() => vi.advanceTimersByTime(OPPONENT_DELAY_MS));
+      fireEvent.click(first('Show move'));
+      expect(results()).toBe(expected);
+    }
+    expect(screen.getByText(/one miss too many/)).toBeTruthy();
+    fireEvent.click(first('See the result'));
+    expect(screen.getByText('Floor failed')).toBeTruthy();
+    expect(screen.getByText(/You finished 0 of 2 lines .* Floor 13 stays locked\./)).toBeTruthy();
+    expect(link('Review the notes')).toBeTruthy();
+    click('Try again');
+    expect(results()).toBe('');
+  });
+
+  it('counts leaving partway through a line as one miss, and not between lines', () => {
+    open('/ascent/12/gate');
+    click('Start the lines');
+    move(document.body, 'd2', 'd4');
+    fireEvent.click(link('Elsewhere')!);
+    expect(results()).toBe('-');
+    expect(run()!.open).toBeNull();
+    cleanup();
+
+    open('/ascent/12/gate');
+    expect(screen.getByText('0 of 2 lines done, 1 miss')).toBeTruthy();
+    click('Continue');
+    expect(screen.getAllByText(/^Line 1 of 2/).length).toBeGreaterThan(0);
+    playLine(london[0]!.parsed);
+    fireEvent.click(link('Elsewhere')!);
+    expect(results()).toBe('-+');
+  });
+
+  it('counts a refresh partway through a line as one miss, says so, and starts that line over', () => {
+    startRun(12);
+    openNextLine(12);
+    resetAscentCache();
+    open('/ascent').unmount();
+    open('/ascent');
+    expect(screen.getByText(/0 of 2 lines done, 1 miss\. You left partway through a line, so it counts as a miss\. That line starts over\./)).toBeTruthy();
+    cleanup();
+    open('/ascent/12/gate');
+    expect(results()).toBe('-');
+    expect(screen.getByText(/You left partway through a line, so it counts as a miss/)).toBeTruthy();
+    click('Continue');
+    expect(screen.getAllByText(/^Line 1 of 2/).length).toBeGreaterThan(0);
+  });
+
+  it('doesn’t say the line starts over when leaving it was one miss too many', () => {
+    const leave = () => {
+      otherTab({ run: { floor: 12, results: [false, false], open: { line: london[0]!.id, at: 1 } } });
+      resetAscentCache();
+    };
+    leave();
+    open('/ascent');
+    expect(screen.getByText(/You left partway through a line, so it counts as a miss\. That was one too many/)).toBeTruthy();
+    cleanup();
+    leave();
+    open('/ascent/12/gate');
+    expect(screen.getByText('Floor failed')).toBeTruthy();
+    expect(screen.getByText(/You left partway through a line/).textContent).not.toMatch(/starts over/);
+  });
+
+  it('counts a trip to another site partway through a line as leaving it', () => {
+    open('/ascent/12/gate');
+    click('Start the lines');
+    fireEvent(window, Object.assign(new Event('pageshow'), { persisted: true }));
+    expect(results()).toBe('-');
+    expect(screen.getByText(/You left partway through a line/)).toBeTruthy();
+    expect(button('Continue')).toBeTruthy();
+  });
+
+  it('moves focus to each new board, named after its line', () => {
+    open('/ascent/12/gate');
+    click('Start the lines');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Chessboard. Line 1 of 2 · Main line against ...d5');
+    playLine(london[0]!.parsed);
+    fireEvent.click(first('Next line'));
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Chessboard. Line 2 of 2 · Against the King\'s Indian setup');
+  });
+
+  it('can’t take the second tap of a double tap on "Next line" for a hint', () => {
+    open('/ascent/12/gate');
+    click('Start the lines');
+    playLine(london[0]!.parsed);
+    fireEvent.click(first('Next line'));
+    expect(first('Hint').disabled).toBe(true);
+    expect(first('Show move').disabled).toBe(true);
+    move(document.body, 'd2', 'd4'); // but you can play at once
+    expect(results()).toBe('+');
+    settle();
+    act(() => vi.advanceTimersByTime(OPPONENT_DELAY_MS));
+    expect(first('Hint').disabled).toBe(false);
+  });
+
+  it('marks the opening Studied once you’ve played its main line, even before the last reply', () => {
+    otherTab({ cleared: Array<number>(10).fill(5) });
+    const main = getOpening('italian-game')!.lines[0]!.parsed;
+    expect(main.moves.at(-1)!.color).toBe('b');
+    open('/ascent/11/gate');
+    click('Start the lines');
+    playLine({ ...main, moves: main.moves.slice(0, -1) });
+    fireEvent.click(first('Next line'));
+    expect(getDrillProgress().openings).toEqual({ 'italian-game': 'studied' });
+  });
+
+  it('says the line no longer counts when another tab went on with the floor', () => {
+    open('/ascent/12/gate');
+    click('Start the lines');
+    otherTab({ run: { floor: 12, results: [false], open: null } });
+    expect(screen.getByText(/opened in another tab/)).toBeTruthy();
+    settle();
+    fireEvent.click(first('Hint'));
+    expect(results()).toBe('-');
   });
 });
 
@@ -326,7 +539,7 @@ describe('a locked floor', () => {
   });
 
   it('that doesn’t exist says so', () => {
-    for (const floor of ['0', '11', 'x', '1.0']) {
+    for (const floor of ['0', '16', 'x', '1.0']) {
       open(`/ascent/${floor}`);
       expect(screen.getByText('No such floor'), floor).toBeTruthy();
       cleanup();
@@ -339,7 +552,7 @@ describe('the tower', () => {
     clear(1);
     open('/ascent');
     const floors = within(screen.getByRole('list', { name: 'Floors' })).getAllByRole('button');
-    expect(floors).toHaveLength(10);
+    expect(floors).toHaveLength(15);
     expect(button('Floor 1, Loose pieces, cleared')).toBeTruthy();
     expect(button('Floor 2, Count the defenders, open').getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('heading', { name: 'Count the defenders' })).toBeTruthy();
@@ -427,6 +640,23 @@ describe('System pop-ups', () => {
     cleanup();
     render(<SystemNotices />);
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('wait for your opening reviews before the quest is complete', () => {
+    localStorage.setItem(REPERTOIRE_KEY, JSON.stringify(['caro-kann']));
+    resetRepertoireCache();
+    const keys = openingPositions('caro-kann').map((p) => p.key);
+    render(<SystemNotices />);
+    act(() => {
+      for (let i = 0; i < 15; i++) recordAttempt({ id: `t${i}`, solved: false, puzzleRating: 1000, themes: [], ms: 1 });
+      startRun(1);
+      play('---');
+      keys.slice(0, 9).forEach((key) => recordReview(key, false));
+    });
+    expect(screen.queryByText('Daily Quest complete')).toBeNull();
+    act(() => void recordReview(keys[9]!, false));
+    expect(screen.getByText('Daily Quest complete')).toBeTruthy();
+    expect(screen.getByText(/opening reviews/)).toBeTruthy();
   });
 
   it('stay when the rating dips again, and when the day is over', () => {

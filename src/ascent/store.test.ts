@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { EMPTY_DRILLS } from '../drills/store';
+import { drillDay } from '../drills/today';
 import { getPuzzleProgress, resetPuzzleProgressCache } from '../puzzles/store';
 import { FLOORS } from './floors';
 import {
@@ -9,11 +11,13 @@ import {
   EMPTY_ASCENT,
   getAscentProgress,
   isLocked,
+  openNextLine,
   openPuzzle,
   parseAscent,
   resetAscentCache,
   runState,
-  settleLeftPuzzle,
+  settleLeft,
+  settleLine,
   settlePuzzle,
   startRun,
   STORAGE_KEY,
@@ -41,6 +45,11 @@ function climbTo(floor: number) {
   }
 }
 
+/** The id of the puzzle on the board. */
+function openId(): string | undefined {
+  const open = getAscentProgress().run!.open;
+  return open && 'id' in open ? open.id : undefined;
+}
 const status = () => runState(getAscentProgress().run!).status;
 /** As if the page was refreshed, or the browser reopened. */
 const refresh = () => {
@@ -97,11 +106,13 @@ describe('a gate run', () => {
     play('+++++');
     expect(status()).toBe('passed');
     expect(getAscentProgress().cleared).toHaveLength(10);
-    expect(currentFloor(getAscentProgress())).toBe(10); // the top
+    expect(currentFloor(getAscentProgress())).toBe(11);
+    expect(isLocked(getAscentProgress(), 11)).toBe(false);
+    expect(isLocked(getAscentProgress(), 12)).toBe(true);
   });
 
   it('can’t start on a locked floor, or one that doesn’t exist', () => {
-    for (const floor of [2, 3, 10, 0, 11, 1.5]) expect(startRun(floor), `floor ${floor}`).toBe(false);
+    for (const floor of [2, 3, 10, 11, 0, 16, 1.5]) expect(startRun(floor), `floor ${floor}`).toBe(false);
     expect(getAscentProgress().run).toBeNull();
     expect(startRun(1)).toBe(true);
   });
@@ -151,8 +162,8 @@ describe('leaving a puzzle', () => {
     startRun(1);
     play('+');
     const id = deal(['hangingPiece']);
-    settleLeftPuzzle();
-    settleLeftPuzzle();
+    settleLeft();
+    settleLeft();
     expect(settlePuzzle(id, { solved: true, ms: 1 })).toBeNull();
     expect(getAscentProgress().run).toEqual({ floor: 1, results: [true, false], open: null });
     const { history } = getPuzzleProgress();
@@ -164,10 +175,10 @@ describe('leaving a puzzle', () => {
     startRun(1);
     const id = deal();
     refresh();
-    expect(getAscentProgress().run!.open?.id).toBe(id); // still saved
-    settleLeftPuzzle();
+    expect(openId()).toBe(id); // still saved
+    settleLeft();
     refresh();
-    settleLeftPuzzle();
+    settleLeft();
     expect(getAscentProgress().run!.results).toEqual([false]);
     expect(getPuzzleProgress().history).toHaveLength(1);
   });
@@ -187,7 +198,7 @@ describe('leaving a puzzle', () => {
     startRun(1);
     play('+');
     refresh();
-    settleLeftPuzzle();
+    settleLeft();
     expect(getAscentProgress().run!.results).toEqual([true]);
     expect(getPuzzleProgress().history).toHaveLength(1);
   });
@@ -201,7 +212,7 @@ describe('leaving a puzzle', () => {
     expect(runState(asIfLeft(getAscentProgress()).run!)).toMatchObject({ status: 'failed', misses: 3 });
     expect(localStorage.getItem(STORAGE_KEY)).toBe(saved);
     expect(status()).toBe('running');
-    settleLeftPuzzle();
+    settleLeft();
     expect(status()).toBe('failed'); // and that's what then happens
   });
 });
@@ -227,7 +238,129 @@ describe('a result or a puzzle from an out-of-date page', () => {
     const id = deal();
     expect(openPuzzle(2, 0, puzzle)).toBe(false);
     expect(openPuzzle(2, 1, puzzle)).toBe(false);
-    expect(getAscentProgress().run!.open?.id).toBe(id);
+    expect(openId()).toBe(id);
+  });
+});
+
+describe('an opening floor', () => {
+  const run = () => getAscentProgress().run!;
+  /** Every floor below is cleared, and its run has begun. */
+  const start = (floor: number) => {
+    if (getAscentProgress().cleared.length < floor - 1) save({ cleared: Array<number>(floor - 1).fill(8) });
+    expect(startRun(floor)).toBe(true);
+  };
+  const lineOn = (floor: number) => {
+    const open = openNextLine(floor);
+    expect(open, 'a line is dealt').not.toBeNull();
+    return open!;
+  };
+  /** Plays the next line: "-" is a miss on the way, "+" its end, "x" leaving it. */
+  function line(floor: number, events: string) {
+    const { line, at } = lineOn(floor);
+    for (const e of events) expect(settleLine(at, e === '-' ? 'missed' : e === '+' ? 'finished' : 'left')).toBe(true);
+    return line;
+  }
+  const italian = FLOORS[10]!.gate.deck;
+
+  it('opens when you beat floor 10, and not before', () => {
+    save({ cleared: Array<number>(9).fill(8) });
+    expect(startRun(11)).toBe(false);
+    startRun(10);
+    play('+++++');
+    expect(startRun(11)).toBe(true);
+    expect(isLocked(getAscentProgress(), 12)).toBe(true);
+  });
+
+  it('is cleared by playing every line to its end with two misses, and a miss doesn’t use up a line', () => {
+    start(11);
+    expect([line(11, '+'), line(11, '--+'), line(11, '+')]).toEqual(italian.slice(0, 3));
+    expect(runState(run())).toMatchObject({ status: 'running', done: 3, total: 4, misses: 2, missesLeft: 0 });
+    expect(getAscentProgress().lastRunEndedAt).toBeNull();
+    expect(line(11, '+')).toBe(italian[3]);
+    expect(status()).toBe('passed');
+    expect(currentFloor(getAscentProgress())).toBe(12);
+    expect(getAscentProgress().lastRunEndedAt).not.toBeNull();
+    expect(getPuzzleProgress().history).toHaveLength(0);
+  });
+
+  it('fails on the third miss, partway through a line, and that line is over', () => {
+    start(11);
+    line(11, '-+');
+    const { at } = lineOn(11);
+    settleLine(at, 'missed');
+    expect(run().open).toEqual({ line: italian[1], at });
+    settleLine(at, 'missed');
+    expect(status()).toBe('failed');
+    expect(run().open).toBeNull();
+    expect(settleLine(at, 'finished')).toBe(false);
+    expect(openNextLine(11)).toBeNull();
+    expect(getAscentProgress().cleared).toHaveLength(10);
+    expect(getAscentProgress().lastRunEndedAt).not.toBeNull();
+  });
+
+  it('counts leaving a line as one miss, and that line starts over', () => {
+    start(11);
+    line(11, '+');
+    expect(line(11, 'x')).toBe(italian[1]);
+    expect(runState(run())).toMatchObject({ done: 1, misses: 1 });
+    lineOn(11);
+    refresh();
+    settleLeft();
+    settleLeft();
+    expect(runState(run())).toMatchObject({ status: 'running', done: 1, misses: 2 });
+    expect(line(11, '+')).toBe(italian[1]);
+  });
+
+  it('can’t be passed by leaving its lines', () => {
+    start(12);
+    expect(FLOORS[11]!.gate.deck).toHaveLength(2);
+    expect(line(12, 'x')).toBe(line(12, 'x'));
+    expect(runState(run())).toMatchObject({ status: 'running', done: 0 });
+    line(12, 'x');
+    expect(status()).toBe('failed');
+  });
+
+  it('keeps the try with the fewest misses', () => {
+    const clearWith = (first: string) => {
+      start(12);
+      line(12, `${first}+`);
+      line(12, '+');
+      return getAscentProgress().cleared[11];
+    };
+    const [one, none, two] = [clearWith('-'), clearWith(''), clearWith('--')];
+    expect(none).toBeGreaterThan(one!);
+    expect(two).toBe(none);
+  });
+
+  it('ignores a page whose line isn’t the one on the board', () => {
+    start(12);
+    vi.useFakeTimers({ now: 1000 });
+    const old = lineOn(12);
+    vi.setSystemTime(2000);
+    settleLeft();
+    const { at } = lineOn(12); // the same line again
+    const before = getAscentProgress();
+    for (const event of ['missed', 'finished', 'left'] as const) expect(settleLine(old.at, event)).toBe(false);
+    expect(openNextLine(12)).toBeNull();
+    expect(openNextLine(11)).toBeNull();
+    expect(getAscentProgress()).toBe(before);
+    expect(settleLine(at, 'finished')).toBe(true);
+  });
+
+  it('is read back as it was saved, and dropped if it couldn’t have happened', () => {
+    start(12);
+    line(12, '-+');
+    lineOn(12);
+    const saved = getAscentProgress();
+    refresh();
+    expect(getAscentProgress()).toEqual(saved);
+    const withRun = (floor: number, results: unknown[], open: unknown = null) =>
+      parseAscent(JSON.stringify({ cleared: Array(11).fill(8), run: { floor, results, open } })).run;
+    expect(withRun(12, [false, true, false])).not.toBeNull();
+    expect(withRun(12, [false, false, false, true])).toBeNull(); // on after it failed
+    expect(withRun(12, [true, true])).toBeNull(); // passed, but not cleared
+    expect(withRun(12, [], { id: 'a puzzle', puzzleRating: 700, themes: [], at: 1 })!.open).toBeNull();
+    expect(withRun(1, [], { line: 'a line', at: 1 })!.open).toBeNull();
   });
 });
 
@@ -240,7 +373,7 @@ describe('a run left yesterday', () => {
     vi.setSystemTime(5 * 24 * 3600_000);
     expect(asIfLeft(getAscentProgress()).lastRunEndedAt).toBe(1000);
     refresh();
-    settleLeftPuzzle();
+    settleLeft();
     expect(status()).toBe('failed');
     expect(getAscentProgress().lastRunEndedAt).toBe(1000);
     expect(getPuzzleProgress().history.at(-1)).toMatchObject({ solved: false, at: 1000 });
@@ -255,7 +388,7 @@ describe('parseAscent', () => {
     startRun(3);
     play('+-');
     deal();
-    collectNotices(); // 18 puzzles and two finished runs: today's quest is done
+    collectNotices(drillDay([], EMPTY_DRILLS)); // 18 puzzles and two finished runs: today's quest is done
     const saved = getAscentProgress();
     expect(saved.notices).toMatchObject([{ kind: 'quest' }]);
     expect(saved.run!.open).not.toBeNull();

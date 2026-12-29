@@ -1192,14 +1192,18 @@ a {
 }
 
 /* After "Next puzzle" (or "Next step") the heading takes focus (it isn't a control, so no ring),
-   and the board scrolls into view clear of the sticky top bar. */
+   and the board scrolls into view clear of the sticky top bar. A floor's next line focuses its board. */
 .puzzle__title:focus,
+.review__title:focus,
+.line__board:focus,
 .lesson__title:focus,
 .gate-card__title:focus {
   outline: none;
 }
 
 .puzzle__board,
+.review__board,
+.line__board,
 .lesson__board {
   scroll-margin-top: 4.5rem;
 }
@@ -1555,6 +1559,206 @@ a {
   color: var(--bad);
 }
 
+/* ---------- Opening reviews ---------- */
+
+.review-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  margin-bottom: 2rem;
+  border-left: 3px solid var(--accent);
+}
+
+.review-card__title {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  margin-bottom: 0.25rem;
+}
+
+.review-card p {
+  margin: 0;
+  max-width: 62ch;
+}
+
+.review-card__counts {
+  font-variant-numeric: tabular-nums;
+}
+
+.review-card__counts strong {
+  color: var(--accent);
+}
+
+.review-stats {
+  margin-bottom: 1rem;
+}
+
+/* The pips say the same where there's room for them. */
+.review-stats > .meter {
+  display: none;
+}
+
+.review .hint {
+  margin: 0;
+}
+
+.other-moves {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.other-moves__title {
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.other-moves__move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+  font: inherit;
+  text-align: left;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+}
+
+.other-moves__move strong {
+  color: var(--text);
+}
+
+.other-moves__move:hover {
+  border-color: var(--accent);
+}
+
+.mastery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 2rem;
+  margin-bottom: 1.5rem;
+}
+
+.mastery__levels {
+  width: 26rem;
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mastery__level {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* The track between this level and the one before it. */
+.mastery__level + .mastery__level::before {
+  content: '';
+  position: absolute;
+  top: calc(0.7rem - 1px);
+  right: calc(50% + 0.7rem);
+  width: calc(100% - 1.4rem);
+  height: 2px;
+  background: var(--border);
+}
+
+.mastery__mark {
+  width: 1.4rem;
+  height: 1.4rem;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  font-size: 0.75rem;
+}
+
+.mastery__level.is-reached {
+  color: var(--text);
+}
+
+.mastery__level + .mastery__level.is-reached::before {
+  background: var(--accent);
+}
+
+.mastery__level.is-reached .mastery__mark {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.mastery__level[aria-current] {
+  font-weight: 600;
+}
+
+.mastery__next {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* On a phone the ribbon is one slim line, so the answer, its note and the way on fit under the board. */
+@media (max-width: 600px) {
+  .review-stats {
+    flex-wrap: nowrap;
+    padding-block: 0.35rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .review-stats .puzzle-stats__item {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.3rem;
+    white-space: nowrap;
+  }
+
+  .review-stats .puzzle-stats__value {
+    font-size: 1.05rem;
+  }
+
+  .review-stats .puzzle-stats__item--recent {
+    display: none;
+  }
+
+  .review-stats > .meter {
+    display: block;
+    flex: 1;
+    min-width: 2rem;
+  }
+
+  .review-card .btn {
+    width: 100%;
+  }
+
+  .review__study {
+    gap: 0.75rem;
+  }
+
+  .review__study .panel {
+    gap: 0.75rem;
+    padding: 0.8rem 1rem;
+  }
+
+  .review__study .eyebrow {
+    margin-bottom: 0.2rem;
+  }
+
+  .review__study .note {
+    min-height: 0;
+    padding-block: 0.6rem;
+  }
+}
+
 /* ---------- System pop-ups ---------- */
 
 /* In the corner, below the side panel's buttons. A board you play on is in the left column, so it's never covered. */
@@ -1632,7 +1836,7 @@ a {
 
   .tower {
     display: grid;
-    grid-template-columns: repeat(10, minmax(0, 1fr));
+    grid-template-columns: repeat(8, minmax(0, 1fr));
     gap: 4px;
   }
 
@@ -1641,11 +1845,9 @@ a {
     padding: 0;
   }
 
+  /* The floors take two rows here, so an arrow would point at the row below and not at the card. */
   .rung[aria-pressed='true']::after {
-    left: auto;
-    top: 100%;
-    border-left-color: transparent;
-    border-top-color: var(--accent);
+    display: none;
   }
 
   .ascent__main {

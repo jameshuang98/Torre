@@ -1,8 +1,7 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ComponentType } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ThemeToggle } from './components/ThemeToggle';
-import { SystemNotices } from './features/ascent/SystemNotices';
 import BoardPage from './features/board/BoardPage';
 import HomePage from './features/home/HomePage';
 
@@ -12,7 +11,12 @@ const LessonPage = lazy(() => import('./features/ascent/LessonPage'));
 const GatePage = lazy(() => import('./features/ascent/GatePage'));
 const LibraryPage = lazy(() => import('./features/library/LibraryPage'));
 const OpeningPage = lazy(() => import('./features/library/OpeningPage'));
+const ReviewPage = lazy(() => import('./features/drills/ReviewPage'));
 const PuzzlesPage = lazy(() => import('./features/puzzles/PuzzlesPage'));
+
+// It needs your openings and their schedule, so it isn't in the first download. Without it the app
+// still works, and what it has to say waits for the next visit.
+const SystemNotices = lazy<ComponentType>(() => import('./features/ascent/SystemNotices').catch(() => ({ default: () => null })));
 
 const NAV = [
   { to: '/ascent', label: 'Ascent' },
@@ -40,7 +44,9 @@ export default function App() {
         <ThemeToggle />
       </header>
 
-      <SystemNotices />
+      <Suspense fallback={null}>
+        <SystemNotices />
+      </Suspense>
 
       <main className="main">
         {/* Keyed by path, so leaving a crashed page clears the error. */}
@@ -53,6 +59,7 @@ export default function App() {
               <Route path="/ascent/:floor/gate" element={<GatePage />} />
               <Route path="/puzzles" element={<PuzzlesPage />} />
               <Route path="/library" element={<LibraryPage />} />
+              <Route path="/library/review" element={<ReviewPage />} />
               <Route path="/library/:slug" element={<OpeningPage />} />
               <Route path="/board" element={<BoardPage />} />
               <Route path="*" element={<NotFound />} />

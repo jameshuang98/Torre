@@ -1,24 +1,46 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Chess } from 'chess.js';
 import { Link } from 'react-router';
-import type { Floor } from '../../ascent/floors';
+import type { OpeningFloor, PuzzleFloor } from '../../ascent/floors';
 import { checkedKingSquare, colorName } from '../../chess/game';
 import { buildSquareStyles, MARK, noteArrows, noteMarks, type SquareMark } from '../../chess/squareStyles';
+import { moveLabel } from '../../chess/pgn';
 import { useMoveInput } from '../../chess/useMoveInput';
 import { Board } from '../../components/Board';
 import { PromotionPicker } from '../../components/PromotionPicker';
 import { useArrivalFocus } from '../../lib/useArrivalFocus';
-import { moveLabel } from '../library/LineViewer';
-import { useLineSession, type LineSession } from '../library/useLineSession';
+import { getOpening } from '../../openings/registry';
+import { useLineSession, type LineSession } from '../../openings/useLineSession';
+import { OpeningStudy } from '../library/OpeningStudy';
 import { FloorHeader, FloorPage } from './FloorPage';
 import { lessonFor, type LessonStep } from './lessons';
 
 /** A floor's lesson: a few positions, one at a time, each with a move to find. */
 export default function LessonPage() {
-  return <FloorPage>{(floor) => <Lesson key={floor.number} floor={floor} />}</FloorPage>;
+  return (
+    <FloorPage>
+      {(floor) => (floor.kind === 'opening' ? <OpeningLesson floor={floor} /> : <Lesson key={floor.number} floor={floor} />)}
+    </FloorPage>
+  );
 }
 
-function Lesson({ floor }: { floor: Floor }) {
+/** The lesson of an opening floor is what the Library says about it. */
+function OpeningLesson({ floor }: { floor: OpeningFloor }) {
+  const opening = getOpening(floor.slug)!;
+  return (
+    <div className="page lesson">
+      <FloorHeader floor={floor}>
+        <Link to={`/ascent/${floor.number}/gate`} className="btn btn--primary">
+          Play the lines
+        </Link>
+      </FloorHeader>
+      <p className="opening__summary">{opening.summary}</p>
+      <OpeningStudy key={opening.slug} opening={opening} />
+    </div>
+  );
+}
+
+function Lesson({ floor }: { floor: PuzzleFloor }) {
   const steps = lessonFor(floor.number);
   const [index, setIndex] = useState(0);
   const step = steps[index];
@@ -78,7 +100,7 @@ interface StepBoardProps {
 /** One step on the board. Give it a `key` per step. */
 function StepBoard({ step, label, autoFocus, skip, onward }: StepBoardProps) {
   const { line, you } = step;
-  const session = useLineSession(line, you, 'practice');
+  const session = useLineSession(line, you, { mode: 'practice' });
   const boardRef = useRef<HTMLElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   useArrivalFocus(autoFocus, headingRef, boardRef);

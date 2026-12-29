@@ -282,6 +282,7 @@
     .gate-card,
     .guide__card,
     .opening-card,
+    .review-card,
     .page--narrow,
     .system__window
   ) {
@@ -762,6 +763,95 @@
     border-color: #8f7a58;
   }
 
+  /* ---------- Opening reviews ---------- */
+
+  .review-stats {
+    margin-bottom: 1.2rem;
+  }
+
+  .review-card__title {
+    font-size: 1.6rem;
+    font-weight: 400;
+  }
+
+  .review-card__counts {
+    font-size: 1.1rem;
+  }
+
+  .other-moves__title {
+    font-size: 1rem;
+  }
+
+  .other-moves__move {
+    background: var(--paper);
+    border-color: var(--paper-edge);
+  }
+
+  .other-moves__move:hover {
+    background: #f6e4b8;
+  }
+
+  /* On a slip of parchment, like the summary above it. */
+  .mastery {
+    width: fit-content;
+    max-width: 100%;
+    padding: 0.8rem 1.1rem;
+    background: var(--parchment) center / 700px var(--surface);
+    border-left: 4px solid var(--gold);
+  }
+
+  .mastery__level {
+    font-size: 0.98rem;
+  }
+
+  .mastery__mark {
+    background: var(--paper);
+    border-color: var(--paper-edge);
+  }
+
+  .mastery__level.is-reached .mastery__mark {
+    color: var(--cream);
+    background: #2f7029;
+    border-color: var(--gold);
+  }
+
+  .mastery__level + .mastery__level::before {
+    background: var(--paper-edge);
+  }
+
+  .mastery__level + .mastery__level.is-reached::before {
+    background: #2f7029;
+  }
+
+  @media (max-width: 600px) {
+    .review-stats {
+      gap: 0.7rem;
+      margin-bottom: 0.6rem;
+      padding-left: 0.9rem;
+    }
+
+    .review-stats .puzzle-stats__value {
+      font-size: 1.2rem;
+    }
+
+    /* The meter's red would sink into the blue. */
+    .review-stats .meter__fill {
+      background: var(--gold);
+    }
+
+    .review__study {
+      gap: 0.7rem;
+    }
+
+    .review__study .panel {
+      padding: 0.7rem 1rem;
+    }
+
+    :is(.review__study, .practice-bar) .panel__subtitle {
+      font-size: 1.6rem;
+    }
+  }
+
   /* ---------- Ascent: the map ---------- */
 
   .ascent {
@@ -777,7 +867,7 @@
   .tower {
     position: relative;
     display: block;
-    aspect-ratio: 780 / 554;
+    aspect-ratio: 780 / 802;
     margin: 13px 8px;
     background:
       radial-gradient(ellipse at center, transparent 60%, rgba(150, 96, 36, 0.3)),
@@ -808,16 +898,21 @@
   }
 
   /* Where the route in map.svg has each floor's stop. */
-  .tower__floor:nth-child(1) { left: 11.79%; top: 87.36%; }
-  .tower__floor:nth-child(2) { left: 25.13%; top: 74.01%; }
-  .tower__floor:nth-child(3) { left: 16.92%; top: 56.68%; }
-  .tower__floor:nth-child(4) { left: 32.05%; top: 45.13%; }
-  .tower__floor:nth-child(5) { left: 46.92%; top: 59.93%; }
-  .tower__floor:nth-child(6) { left: 60.26%; top: 78.34%; }
-  .tower__floor:nth-child(7) { left: 76.41%; top: 73.29%; }
-  .tower__floor:nth-child(8) { left: 71.79%; top: 51.26%; }
-  .tower__floor:nth-child(9) { left: 85.64%; top: 36.46%; }
-  .tower__floor:nth-child(10) { left: 77.44%; top: 17.69%; }
+  .tower__floor:nth-child(1) { left: 11.79%; top: 91.27%; }
+  .tower__floor:nth-child(2) { left: 25.13%; top: 82.04%; }
+  .tower__floor:nth-child(3) { left: 16.92%; top: 70.07%; }
+  .tower__floor:nth-child(4) { left: 32.05%; top: 62.09%; }
+  .tower__floor:nth-child(5) { left: 46.92%; top: 72.32%; }
+  .tower__floor:nth-child(6) { left: 60.26%; top: 85.04%; }
+  .tower__floor:nth-child(7) { left: 76.41%; top: 81.55%; }
+  .tower__floor:nth-child(8) { left: 71.79%; top: 66.33%; }
+  .tower__floor:nth-child(9) { left: 85.64%; top: 56.11%; }
+  .tower__floor:nth-child(10) { left: 77.44%; top: 43.14%; }
+  .tower__floor:nth-child(11) { left: 62.31%; top: 31.67%; }
+  .tower__floor:nth-child(12) { left: 43.33%; top: 24.94%; }
+  .tower__floor:nth-child(13) { left: 22.82%; top: 28.43%; }
+  .tower__floor:nth-child(14) { left: 15.38%; top: 11.97%; }
+  .tower__floor:nth-child(15) { left: 38.46%; top: 7.23%; }
 
   /* A painted medallion in a gold ring. */
   .rung {

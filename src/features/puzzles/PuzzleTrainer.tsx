@@ -17,7 +17,6 @@ import { usePuzzleSession, type PuzzleResult, type PuzzleSession } from '../../p
 import { RatingValue } from './PuzzleStats';
 import { themeName } from './themes';
 
-const HINT_RING = 'rgba(212, 162, 76, 0.95)';
 const SOLVED_RING = 'rgba(111, 191, 115, 0.95)';
 const SOLUTION_ARROW = 'rgba(111, 191, 115, 0.85)';
 
@@ -63,7 +62,7 @@ export function PuzzleTrainer(props: PuzzleTrainerProps) {
   if (checkSquare) marks.push({ square: checkSquare, layer: MARK.check });
   if (feedback?.kind === 'wrong') marks.push({ square: feedback.square, layer: MARK.wrong });
   if (feedback?.kind === 'solved' && lastPly) marks.push({ square: lastPly.move.to, ring: SOLVED_RING });
-  if (session.hintSquare) marks.push({ square: session.hintSquare, ring: HINT_RING });
+  if (session.hintSquare) marks.push({ square: session.hintSquare, ring: MARK.hintRing });
   marks.push(...input.marks);
 
   const next = session.solutionNext;

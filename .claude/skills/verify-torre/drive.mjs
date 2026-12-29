@@ -5,7 +5,7 @@
 //   node .claude/skills/verify-torre/drive.mjs <journey> [<journey> ...]
 //   node .claude/skills/verify-torre/drive.mjs all
 //
-// <journey> is a name in journeys/ (ascent, board, library, practice, puzzles) or a path to an .mjs file.
+// <journey> is a name in journeys/ (ascent, board, library, practice, puzzles, quest, review, tower) or a path to an .mjs file.
 // It needs no packages: Node's own WebSocket talks to the browser over the DevTools protocol.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -17,7 +17,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../../..');
 const URL_BASE = (process.env.TORRE_URL ?? 'http://localhost:5173').replace(/\/$/, '');
 const TIMEOUT = 8000; // one wait
-const JOURNEY_TIMEOUT = 75000; // a whole journey, so a stuck one still closes its browser
+const JOURNEY_TIMEOUT = 75000; // a whole journey, so a stuck one still closes its browser. It can export its own `timeout`
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function findBrowser() {
@@ -133,6 +133,20 @@ async function launchBrowser() {
   }
 }
 
+/** Runs in the page before any of its code: the same clock, set ahead. */
+function shiftClock(ms) {
+  const Real = Date;
+  globalThis.Date = class extends Real {
+    constructor(...args) {
+      if (args.length > 0) super(...args);
+      else super(Real.now() + ms);
+    }
+    static now() {
+      return Real.now() + ms;
+    }
+  };
+}
+
 /** What a journey gets as `t`. Every action is real mouse or keyboard input. */
 async function createDriver(cdp, outDir, print) {
   const log = [];
@@ -230,6 +244,8 @@ async function createDriver(cdp, outDir, print) {
       }, square),
     );
 
+  const clock = { days: 0, script: null };
+
   const ready = () => until('the page to render', () => read(() => document.querySelector('main')?.childElementCount > 0));
 
   const t = {
@@ -251,6 +267,15 @@ async function createDriver(cdp, outDir, print) {
       await cdp.send('Page.reload');
       await until('the reload', () => read(() => !window.__beforeReload && document.readyState === 'complete'));
       await ready();
+    },
+    /** Moves the page's clock ahead, as if you came back that many days later, and reloads. Calls add up. */
+    async travel(days) {
+      note(`do   come back ${days} ${days === 1 ? 'day' : 'days'} later`);
+      if (clock.script) await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: clock.script });
+      clock.days += days;
+      const source = `(${shiftClock})(${clock.days * 864e5})`;
+      clock.script = (await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source })).identifier;
+      await t.reload();
     },
     /** Sets the viewport, e.g. 375 by 812 for a phone. It starts at 1280 by 1000. */
     async resize(width, height) {
@@ -298,6 +323,7 @@ async function createDriver(cdp, outDir, print) {
         await sleep(20);
       }
       await mouse('mouseReleased', b.x, b.y, { clickCount: 1 });
+      await sleep(80); // the board's drag library ignores clicks for 50 ms after a drop, faster than a hand
     },
     /** The board as drawn, in FEN piece-placement form. */
     board: () =>
@@ -356,7 +382,7 @@ async function createDriver(cdp, outDir, print) {
 async function runJourney(name, print) {
   const file = name.endsWith('.mjs') ? path.resolve(name) : path.join(HERE, 'journeys', `${name}.mjs`);
   if (!existsSync(file)) throw new Error(`no journey "${name}"`);
-  const { default: journey } = await import(pathToFileURL(file).href);
+  const { default: journey, timeout = JOURNEY_TIMEOUT } = await import(pathToFileURL(file).href);
   const label = path.basename(file, '.mjs');
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const outDir = path.join(HERE, 'evidence', `${label}-${stamp}`);
@@ -370,7 +396,7 @@ async function runJourney(name, print) {
   try {
     driver = await createDriver(browser, outDir, print);
     const tooLong = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error(`still running after ${JOURNEY_TIMEOUT / 1000} s`)), JOURNEY_TIMEOUT);
+      timer = setTimeout(() => reject(new Error(`still running after ${timeout / 1000} s`)), timeout);
     });
     const run = journey(driver.t);
     run.catch(() => {}); // after a timeout, its late failure is expected

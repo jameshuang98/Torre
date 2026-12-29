@@ -31,5 +31,6 @@ Each file has an H1, one paragraph, then four H2s in this order: `Sub-features`,
 - [Free board](./board.md): moves, stepping, undo, flip, promotion and checkmate. Journey: `board`.
 - [Opening library](./library.md): search, filters, studying lines and the saved repertoire. Journey: `library`.
 - [Practice mode](./practice.md): playing a line from memory with hints. Journey: `practice`.
+- [Opening reviews](./review.md): being quizzed on the repertoire, coming back on later days, mastery and the quest's reviews. Journeys: `review` and `quest`.
 - [Puzzle trainer](./puzzles.md): rated puzzles, rating, solutions and filters. Journey: `puzzles`.
-- [Ascent](./ascent.md): the tower, lessons, gates, the Daily Quest and the System pop-ups. Journey: `ascent`.
+- [Ascent](./ascent.md): the tower, lessons, gates, opening floors, the Daily Quest and the System pop-ups. Journeys: `ascent`, and `tower` for the whole climb.

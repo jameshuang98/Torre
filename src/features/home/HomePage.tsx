@@ -5,7 +5,7 @@ const MODES = [
     to: '/ascent',
     name: 'Ascent',
     status: 'Open',
-    text: 'Climb the tower one floor at a time. Each floor is a short lesson, then puzzles you must pass to open the next one.',
+    text: 'Climb the tower one floor at a time. Each floor is a lesson, then puzzles or opening lines you must pass to open the next one.',
   },
   {
     to: '/puzzles',
@@ -17,7 +17,7 @@ const MODES = [
     to: '/library',
     name: 'Library',
     status: 'Open',
-    text: 'Browse openings at your own pace. Step through each line with the reason behind every move, then practice it.',
+    text: 'Browse openings at your own pace. Step through each line with the reason behind every move, then get quizzed on the ones you play.',
   },
   {
     to: '/board',

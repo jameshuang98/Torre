@@ -2,14 +2,16 @@ import { useEffect, useId } from 'react';
 import type { Notice } from '../../ascent/notices';
 import { QUEST_PUZZLES } from '../../ascent/quest';
 import { collectNotices, dismissNotice, useAscentProgress } from '../../ascent/store';
+import { useDrillDay } from '../../drills/useDrillDay';
 import { usePuzzleProgress } from '../../puzzles/store';
 import { RankBadge } from '../puzzles/PuzzleStats';
 
 /** The System's pop-ups. Each stays until you dismiss it, and never takes focus or covers a board you're playing on. */
-export function SystemNotices() {
+export default function SystemNotices() {
   const puzzles = usePuzzleProgress();
   const ascent = useAscentProgress();
-  useEffect(collectNotices, [puzzles, ascent]);
+  const { day } = useDrillDay();
+  useEffect(() => collectNotices(day), [puzzles, ascent, day]);
   return (
     // Always there, so screen readers announce what appears in it.
     <div className="system" role="status" aria-label="System">
@@ -26,7 +28,7 @@ function title(notice: Notice): string {
 }
 
 function detail(notice: Notice): string {
-  if (notice.kind === 'quest') return `${QUEST_PUZZLES} puzzles and a floor attempt, all in one day.`;
+  if (notice.kind === 'quest') return `${QUEST_PUZZLES} puzzles, a floor attempt and any opening reviews that were due.`;
   return notice.from === null ? 'Your puzzle rating has settled, and it sets your rank.' : 'Your puzzle rating took you there.';
 }
 

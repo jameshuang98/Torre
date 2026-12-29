@@ -243,6 +243,11 @@ export function parseLine(game: PgnGame, options: ParseOptions = {}): ParsedLine
   return line;
 }
 
+/** "2... d5", with its glyph. */
+export function moveLabel(move: LineMove): string {
+  return `${move.moveNumber}${move.color === 'w' ? '.' : '...'} ${move.san}${move.glyph ?? ''}`;
+}
+
 /** "1. e4 e5 2. Nf3", optionally with glyphs. Handles lines that start with Black to move. */
 export function formatMoves(moves: readonly LineMove[], { glyphs = false } = {}): string {
   return moves

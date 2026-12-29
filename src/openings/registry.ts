@@ -8,7 +8,7 @@ import { buildOpening, summarizeOpening, type Opening, type OpeningSource, type 
  * are replayed when its page is opened, so the cost doesn't grow with the size
  * of the Library, and a broken file can only break its own page.
  */
-const modules = import.meta.glob<{ default: OpeningSource }>('../../content/openings/*.ts', { eager: true });
+const modules = import.meta.glob<{ default: OpeningSource }>('../content/openings/*.ts', { eager: true });
 
 export const SOURCES: readonly { file: string; source: OpeningSource }[] = Object.entries(modules).map(
   ([path, m]) => ({ file: path.slice(path.lastIndexOf('/') + 1).replace(/\.ts$/, ''), source: m.default }),

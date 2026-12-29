@@ -1,4 +1,4 @@
-import { formatMoves, parseLine, PgnError, splitGames, type PgnGame, type ParsedLine } from '../../chess/pgn';
+import { formatMoves, parseLine, PgnError, splitGames, type PgnGame, type ParsedLine } from '../chess/pgn';
 
 export type Side = 'white' | 'black';
 /** "play": part of your repertoire. "face": an opening you meet and need an answer to. */
@@ -16,7 +16,7 @@ export type LineKind = 'main' | 'variation' | 'trap';
  *                                     of Event after ":" (Lichess Study exports)
  *   [Kind "main" | "variation" | "trap"]   default: first line "main", others "variation"
  *   [TrapSetBy "white" | "black"]   required when Kind is "trap"
- *   [LineId "stable-id"]   optional; keeps URLs and progress stable if you rename a line
+ *   [LineId "stable-id"]   optional; keeps its URL stable if you rename a line
  * Comments may use Lichess arrows and highlights: [%cal Gc4f7] [%csl Rf7].
  */
 export interface OpeningSource {

@@ -1,9 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { parseLine } from '../../chess/pgn';
-import { normalizeSearch } from './LibraryPage';
-import { resetRepertoireCache, useRepertoire } from './repertoire';
+import { parseLine } from '../chess/pgn';
 import { OPPONENT_DELAY_MS, useLineSession } from './useLineSession';
 
 // You play White: 1. e4 e5 2. Nf3 Nc6 3. Bc4 (3 of your moves).
@@ -115,6 +113,53 @@ describe('useLineSession: practice', () => {
   });
 });
 
+describe('useLineSession: more than one right move', () => {
+  // Your move after 1. e4 c6, as an opening review asks it.
+  const moveAfter = (san: string) => {
+    const { moves } = parseLine({ headers: {}, movetext: `1. e4 c6 2. ${san} { About ${san}. } *` });
+    return { ...moves[2]!, ply: 2 };
+  };
+  const { moves } = parseLine({ headers: {}, movetext: '1. e4 c6 *' });
+  const [d4, c4, nc3] = [moveAfter('d4'), moveAfter('c4'), moveAfter('Nc3')];
+  const line = { headers: {}, startFen: moves[1]!.fenBefore, moves: [{ ...moves[1]!, ply: 1 }, d4], skippedVariations: 0 };
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const start = () => {
+    const hook = renderHook(() => useLineSession(line, 'w', { mode: 'practice', alternatives: [c4, nc3] }));
+    act(() => vi.advanceTimersByTime(OPPONENT_DELAY_MS));
+    return hook.result;
+  };
+
+  it('starts in practice, and takes any of them', () => {
+    const result = start();
+    let accepted = false;
+    act(() => void (accepted = result.current.playMove({ from: 'c2', to: 'c4' })));
+    expect(accepted).toBe(true);
+    expect(result.current).toMatchObject({ finished: true, fen: c4.fenAfter, last: { san: 'c4' }, note: { text: 'About c4.' } });
+    expect(result.current.score).toEqual({ firstTry: 1, total: 1 });
+  });
+
+  it('still turns down a move that’s none of them', () => {
+    const result = start();
+    let accepted = true;
+    act(() => void (accepted = result.current.playMove({ from: 'g1', to: 'f3' })));
+    expect(accepted).toBe(false);
+    expect(result.current).toMatchObject({ finished: false, feedback: { kind: 'wrong', square: 'f3' } });
+  });
+
+  it('shows the others once it’s over, and yours again', () => {
+    const result = start();
+    act(() => result.current.showInstead(nc3)); // not while it's still a question
+    expect(result.current).toMatchObject({ finished: false, next: { san: 'd4' } });
+    act(() => void result.current.playMove({ from: 'c2', to: 'c4' }));
+    act(() => result.current.showInstead(nc3));
+    expect(result.current).toMatchObject({ finished: true, fen: nc3.fenAfter, note: { text: 'About Nc3.' } });
+    act(() => result.current.showInstead(c4));
+    expect(result.current.fen).toBe(c4.fenAfter);
+  });
+});
+
 describe('useLineSession: study', () => {
   it('steps freely and shows every note', () => {
     const { result } = renderHook(() => useLineSession(WHITE_LINE, 'w'));
@@ -123,48 +168,5 @@ describe('useLineSession: study', () => {
     expect(result.current.note?.text).toBe('Black too.');
     act(() => result.current.goTo(99));
     expect(result.current.cursor).toBe(5);
-  });
-});
-
-describe('useRepertoire', () => {
-  const KEY = 'torre:repertoire:v1';
-  beforeEach(() => {
-    localStorage.clear();
-    resetRepertoireCache();
-  });
-
-  it('toggles openings and saves them', () => {
-    const { result } = renderHook(() => useRepertoire());
-    act(() => result.current.toggle('italian-game'));
-    expect(result.current.has('italian-game')).toBe(true);
-    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual(['italian-game']);
-    act(() => result.current.toggle('italian-game'));
-    expect(result.current.slugs).toEqual([]);
-  });
-
-  it('survives corrupted storage', () => {
-    localStorage.setItem(KEY, '{not json');
-    const { result } = renderHook(() => useRepertoire());
-    expect(result.current.slugs).toEqual([]);
-    localStorage.setItem(KEY, JSON.stringify(['a', 3, null, 'b']));
-    resetRepertoireCache();
-    const second = renderHook(() => useRepertoire());
-    expect(second.result.current.slugs).toEqual(['a', 'b']);
-  });
-
-  it('picks up changes made in another tab', () => {
-    const { result } = renderHook(() => useRepertoire());
-    localStorage.setItem(KEY, JSON.stringify(['london-system']));
-    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: KEY })));
-    expect(result.current.slugs).toEqual(['london-system']);
-  });
-});
-
-describe('normalizeSearch', () => {
-  it('matches common ways of typing opening names and moves', () => {
-    const target = normalizeSearch('Queen’s Gambit Declined');
-    for (const q of ["queen's gambit", 'queens gambit', 'Queen’s']) expect(target).toContain(normalizeSearch(q));
-    expect(normalizeSearch('Caro-Kann')).toContain(normalizeSearch('caro kann'));
-    expect(normalizeSearch('1. e4 e5')).toContain(normalizeSearch('1.e4'));
   });
 });

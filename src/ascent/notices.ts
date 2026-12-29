@@ -1,3 +1,4 @@
+import type { DrillDay } from '../drills/today';
 import { isHigherRank, rankFor, type Rank } from '../puzzles/ranks';
 import { isProvisional } from '../puzzles/rating';
 import type { PuzzleProgress } from '../puzzles/store';
@@ -11,12 +12,12 @@ export type Notice = { kind: 'rank'; rank: Rank; from: Rank | null } | { kind: '
 export type SystemLog = Pick<AscentProgress, 'notices' | 'announced'>;
 
 /** What's true now that the System hasn't told you. A new rank waits until the rating settles, and is only told once. */
-export function newNotices(puzzles: PuzzleProgress, ascent: AscentProgress, now: number = Date.now()): Notice[] {
+export function newNotices(puzzles: PuzzleProgress, ascent: AscentProgress, drills: DrillDay, now: number = Date.now()): Notice[] {
   const notices: Notice[] = [];
   const rank = rankFor(puzzles.rating.rating);
   const from = ascent.announced.rank;
   if (!isProvisional(puzzles.rating) && isHigherRank(rank, from)) notices.push({ kind: 'rank', rank, from });
-  const quest = dailyQuest(puzzles, ascent, now);
+  const quest = dailyQuest(puzzles, ascent, drills, now);
   if (quest.complete && ascent.announced.questDay !== quest.day) notices.push({ kind: 'quest', day: quest.day });
   return notices;
 }

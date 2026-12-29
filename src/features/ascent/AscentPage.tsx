@@ -4,15 +4,19 @@ import { FLOORS, floorAt, SKILLS, type Floor, type SkillId } from '../../ascent/
 import { dailyQuest, QUEST_PUZZLES } from '../../ascent/quest';
 import { skillLevel } from '../../ascent/skills';
 import { asIfLeft, currentFloor, isLocked, runState, useAscentProgress, type AscentProgress } from '../../ascent/store';
+import { useDrillDay } from '../../drills/useDrillDay';
 import { buildSquareStyles, MARK, noteArrows, noteMarks } from '../../chess/squareStyles';
 import { Board } from '../../components/Board';
+import { CheckIcon, CrownIcon, LockIcon } from '../../components/icons';
+import { Meter } from '../../components/Meter';
 import { nextRank, rankFor } from '../../puzzles/ranks';
 import { displayRating, isProvisional, puzzlesUntilSettled } from '../../puzzles/rating';
 import { usePuzzleProgress, type PuzzleProgress } from '../../puzzles/store';
+import { getOpening } from '../../openings/registry';
 import { RankBadge, RatingValue } from '../puzzles/PuzzleStats';
 import { unlockText } from './FloorPage';
-import { CheckIcon, CrownIcon, LockIcon } from './icons';
 import { lessonFor, type LessonStep } from './lessons';
+import { WORDS } from './words';
 
 type FloorStatus = 'cleared' | 'open' | 'locked';
 
@@ -46,6 +50,13 @@ export default function AscentPage() {
   );
 }
 
+const isBoss = (floor: Floor) => floor.kind === 'puzzles' && floor.skill === null;
+
+function topic(floor: Floor): string {
+  if (floor.kind === 'opening') return 'Opening';
+  return floor.skill ? SKILLS[floor.skill].name : 'Boss';
+}
+
 interface TowerProps {
   progress: AscentProgress;
   selected: number;
@@ -57,7 +68,7 @@ function Tower({ progress, selected, onSelect }: TowerProps) {
     <ol className="tower" aria-label="Floors">
       {FLOORS.map((floor) => {
         const status = floorStatus(progress, floor);
-        const boss = floor.skill === null;
+        const boss = isBoss(floor);
         return (
           <li key={floor.number} className="tower__floor">
             <button
@@ -81,30 +92,31 @@ function Tower({ progress, selected, onSelect }: TowerProps) {
 interface FloorCardProps {
   floor: Floor;
   progress: AscentProgress;
-  /** This floor's run was left with a puzzle on the board. */
+  /** This floor's run was left with a puzzle or a line on the board. */
   left: boolean;
 }
 
 function FloorCard({ floor, progress, left }: FloorCardProps) {
-  const { number, name, teaser, skill, gate } = floor;
+  const { number, name, teaser, gate } = floor;
+  const words = WORDS[floor.kind];
   const status = floorStatus(progress, floor);
   const run = progress.run?.floor === number ? runState(progress.run) : null;
   const running = run?.status === 'running';
   const above = floorAt(number + 1);
-  const preview = lessonFor(number)[0];
+  const preview = floor.kind === 'opening' ? openingPreview(floor.slug) : lessonFor(number)[0];
   const lesson = `/ascent/${number}`;
 
   return (
     <section className="card floor-card" aria-label={`Floor ${number}`}>
       <div className="floor-card__text">
         <p className="eyebrow">
-          Floor {number} of {FLOORS.length} · {skill ? SKILLS[skill].name : 'Boss'}
+          Floor {number} of {FLOORS.length} · {topic(floor)}
         </p>
         <h2 className="floor-card__name">{name}</h2>
         <p className="muted">{teaser}</p>
         <ul className="floor-card__rules">
           <li>
-            <strong>{gate.deck.length}</strong> puzzles after a short lesson
+            <strong>{gate.deck.length}</strong> {floor.kind === 'opening' ? 'lines to play from memory' : 'puzzles after a short lesson'}
           </li>
           <li>
             <strong>{gate.maxMisses === 0 ? 'No' : gate.maxMisses}</strong> {gate.maxMisses === 1 ? 'miss' : 'misses'} allowed
@@ -116,7 +128,7 @@ function FloorCard({ floor, progress, left }: FloorCardProps) {
           ) : null}
           {status === 'cleared' ? (
             <li className="floor-card__best">
-              <CheckIcon /> Cleared. Best score: {progress.cleared[number - 1]} of {gate.deck.length}
+              <CheckIcon /> Cleared. {words.best(progress.cleared[number - 1]!, floor)}
             </li>
           ) : null}
         </ul>
@@ -127,8 +139,8 @@ function FloorCard({ floor, progress, left }: FloorCardProps) {
         ) : null}
         {run && (running || left) ? (
           <p className="floor-card__run">
-            {running ? `${run.solved + run.misses} of ${run.total} done, ${run.misses} missed.` : null}{' '}
-            {left ? 'You left a puzzle on the board, so it counts as a miss.' : null}{' '}
+            {running ? `${words.soFar(run)}.` : null}{' '}
+            {left ? words.left(run) : null}{' '}
             {left && run.status === 'failed' ? 'That was one too many, so this try is over.' : null}
           </p>
         ) : null}
@@ -140,16 +152,16 @@ function FloorCard({ floor, progress, left }: FloorCardProps) {
                   Continue
                 </Link>
                 <Link to={lesson} className="btn">
-                  Review the lesson
+                  {words.review}
                 </Link>
               </>
             ) : (
               <>
                 <Link to={lesson} className="btn btn--primary">
-                  Start the lesson
+                  {words.read}
                 </Link>
                 <Link to={`${lesson}/gate`} className="btn">
-                  Skip to the puzzles
+                  {words.skip}
                 </Link>
               </>
             )}
@@ -161,8 +173,17 @@ function FloorCard({ floor, progress, left }: FloorCardProps) {
   );
 }
 
-/** Where the lesson's first step ends. Only a picture: it can't be focused or played on. */
-function Preview({ step }: { step: LessonStep }) {
+/** The position that defines an opening. */
+function openingPreview(slug: string): PreviewLine {
+  const { side, keyPlies, lines } = getOpening(slug)!;
+  const line = lines[0]!.parsed;
+  return { you: side === 'white' ? 'w' : 'b', line: { ...line, moves: line.moves.slice(0, keyPlies) } };
+}
+
+type PreviewLine = Pick<LessonStep, 'you' | 'line'>;
+
+/** Where the lesson's first step ends, or an opening begins. Only a picture: it can't be focused or played on. */
+function Preview({ step }: { step: PreviewLine }) {
   const last = step.line.moves.at(-1);
   const moved = last ? [last.from, last.to].map((square) => ({ square, layer: MARK.lastMove })) : [];
   return (
@@ -211,21 +232,35 @@ function RankCard({ progress }: { progress: PuzzleProgress }) {
 }
 
 function QuestCard({ puzzles, ascent }: { puzzles: PuzzleProgress; ascent: AscentProgress }) {
-  const quest = dailyQuest(puzzles, ascent);
+  const quest = dailyQuest(puzzles, ascent, useDrillDay().day);
+  const { done, goal } = quest.reviews;
   return (
     <section className="card stat-card" aria-label="Daily Quest">
       <h2 className="eyebrow">Daily Quest</h2>
       <Goal name={`Try ${QUEST_PUZZLES} puzzles`} done={Math.min(quest.puzzles, QUEST_PUZZLES)} goal={QUEST_PUZZLES} />
       <Goal name="Attempt a floor" done={quest.floorTried ? 1 : 0} goal={1} />
+      {goal === 0 ? (
+        <Goal name="No openings due" />
+      ) : (
+        <Goal
+          name={done < goal ? <Link to="/library/review">{reviewGoal(goal)}</Link> : reviewGoal(goal)}
+          done={done}
+          goal={goal}
+        />
+      )}
       {quest.complete ? <p className="stat-card__note">Complete. A new one starts tomorrow.</p> : null}
     </section>
   );
 }
 
-function Goal({ name, done, goal }: { name: string; done: number; goal: number }) {
+const reviewGoal = (goal: number) => `Review ${goal} opening ${goal === 1 ? 'move' : 'moves'}`;
+
+/** One part of the quest. Without numbers there's nothing to do for it today, so it's done. */
+function Goal({ name, done, goal }: { name: ReactNode; done?: number; goal?: number }) {
+  const counted = done !== undefined && goal !== undefined;
   return (
-    <StatRow name={name} value={done / goal}>
-      {done >= goal ? <CheckIcon /> : null} {done} / {goal}
+    <StatRow name={name} value={counted ? done / goal : 1}>
+      {!counted || done >= goal ? <CheckIcon /> : null} {counted ? `${done} / ${goal}` : 'Done'}
     </StatRow>
   );
 }
@@ -249,21 +284,12 @@ function SkillsCard({ progress }: { progress: PuzzleProgress }) {
   );
 }
 
-function StatRow({ name, value, children }: { name: string; value: number; children: ReactNode }) {
+function StatRow({ name, value, children }: { name: ReactNode; value: number; children: ReactNode }) {
   return (
     <div className="stat-row">
       <span>{name}</span>
       <span className="stat-row__value">{children}</span>
       <Meter value={value} />
     </div>
-  );
-}
-
-/** A bar filled from 0 to 1. The numbers are always written next to it. */
-function Meter({ value }: { value: number }) {
-  return (
-    <span className="meter" aria-hidden="true">
-      <span className="meter__fill" style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} />
-    </span>
   );
 }

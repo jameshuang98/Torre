@@ -2,11 +2,13 @@
 [Kind "main"]
 
 { The London is a system, not a memorized line: White plays the same setup against almost anything. Learn the setup and the plans, and you are ready. }
-1. d4 d5
-2. Bf4 { The London move. The bishop comes out before e3 can lock it in. }
+1. d4 { Takes space in the center and controls e5. [%cal Gd4e5] }
+1... d5
+2. Bf4 { The London move. The bishop comes out early to an active square, where it controls e5 and looks down at c7. [%cal Gf4c7] }
 2... Nf6
 3. e3 { Now e3 is fine, because the bishop is already outside the pawn chain. }
-3... e6 4. Nf3
+3... e6
+4. Nf3 { Develops the knight and adds a guard to e5, a square White would like to use later. [%cal Gf3e5] }
 4... c5 { Black's most active setup, striking at d4. [%cal Rc5d4] }
 5. c3 { Completes the pyramid of pawns on c3, d4 and e3. [%csl Gc3,Gd4,Ge3] }
 5... Nc6
@@ -26,7 +28,13 @@
 [Kind "variation"]
 
 { Against ...g6 and ...Bg7, keep the same setup with one change: the light-squared bishop usually goes to e2. }
-1. d4 Nf6 2. Bf4 g6 3. e3 Bg7 4. Nf3 O-O
+1. d4 Nf6
+2. Bf4 { The same move against almost any setup: the bishop comes out before the pawns can shut it in. }
+2... g6
+3. e3 { Supports d4 and opens the f1 bishop's diagonal. [%cal Ge3d4] }
+3... Bg7
+4. Nf3 { Develops and adds a defender to d4. The g7 bishop will aim at that pawn as soon as Black's f6 knight moves away. [%cal Gf3d4] }
+4... O-O
 5. Be2 { With Black's king hidden behind the g7 bishop, a bishop on d3 would only hit the g6 pawn. On e2 it is safe and solid. }
 5... d6
 6. h3 { Gives the f4 bishop a retreat on h2 and stops ...Ng4 and ...Bg4. }

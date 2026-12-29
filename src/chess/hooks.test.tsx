@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
 import { DEFAULT_POSITION } from './game';
@@ -101,6 +101,21 @@ describe('useMoveInput', () => {
     act(() => result.current.input.onSquareClick('f3'));
     expect(sans(result.current.game)).toEqual(['Nf3']);
     expect(result.current.input.marks).toEqual([]);
+  });
+
+  it('only passes on legal moves, dragged or clicked', () => {
+    const onMove = vi.fn(() => true);
+    const { result } = renderHook(() => useMoveInput({ fen: DEFAULT_POSITION, enabled: true, onMove }));
+    const drop = (from: string, to: string) => act(() => void result.current.onPieceDrop(from, to));
+    act(() => result.current.onPieceDrag('e2'));
+    drop('e2', 'e5');
+    expect(result.current.marks).toEqual([]);
+    drop('g1', 'e2');
+    act(() => result.current.onSquareClick('e2'));
+    act(() => result.current.onSquareClick('e5'));
+    expect(onMove).not.toHaveBeenCalled();
+    drop('e2', 'e4');
+    expect(onMove).toHaveBeenCalledExactlyOnceWith({ from: 'e2', to: 'e4' });
   });
 
   it("won't select the opponent's pieces", () => {

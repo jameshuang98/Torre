@@ -1,4 +1,4 @@
-import type { OpeningSource } from '../../features/library/model';
+import type { OpeningSource } from '../../openings/model';
 import pgn from './queens-gambit-declined.pgn?raw';
 
 export default {
