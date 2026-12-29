@@ -5,7 +5,7 @@
 //   node .claude/skills/verify-torre/drive.mjs <journey> [<journey> ...]
 //   node .claude/skills/verify-torre/drive.mjs all
 //
-// <journey> is a name in journeys/ (ascent, board, library, practice, puzzles) or a path to an .mjs file.
+// <journey> is a name in journeys/ (ascent, board, library, practice, puzzles, quest, review) or a path to an .mjs file.
 // It needs no packages: Node's own WebSocket talks to the browser over the DevTools protocol.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -133,6 +133,20 @@ async function launchBrowser() {
   }
 }
 
+/** Runs in the page before any of its code: the same clock, set ahead. */
+function shiftClock(ms) {
+  const Real = Date;
+  globalThis.Date = class extends Real {
+    constructor(...args) {
+      if (args.length > 0) super(...args);
+      else super(Real.now() + ms);
+    }
+    static now() {
+      return Real.now() + ms;
+    }
+  };
+}
+
 /** What a journey gets as `t`. Every action is real mouse or keyboard input. */
 async function createDriver(cdp, outDir, print) {
   const log = [];
@@ -230,6 +244,8 @@ async function createDriver(cdp, outDir, print) {
       }, square),
     );
 
+  const clock = { days: 0, script: null };
+
   const ready = () => until('the page to render', () => read(() => document.querySelector('main')?.childElementCount > 0));
 
   const t = {
@@ -251,6 +267,15 @@ async function createDriver(cdp, outDir, print) {
       await cdp.send('Page.reload');
       await until('the reload', () => read(() => !window.__beforeReload && document.readyState === 'complete'));
       await ready();
+    },
+    /** Moves the page's clock ahead, as if you came back that many days later, and reloads. Calls add up. */
+    async travel(days) {
+      note(`do   come back ${days} ${days === 1 ? 'day' : 'days'} later`);
+      if (clock.script) await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: clock.script });
+      clock.days += days;
+      const source = `(${shiftClock})(${clock.days * 864e5})`;
+      clock.script = (await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source })).identifier;
+      await t.reload();
     },
     /** Sets the viewport, e.g. 375 by 812 for a phone. It starts at 1280 by 1000. */
     async resize(width, height) {
