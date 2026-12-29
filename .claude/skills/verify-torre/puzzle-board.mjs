@@ -6,22 +6,32 @@ const PROMOTION = { q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' };
 export const placement = (chess) => chess.fen().split(' ')[0];
 const uci = (s) => ({ from: s.slice(0, 2), to: s.slice(2, 4), promotion: s[4] });
 
+/** Each data file the page loads, read once: its puzzles by what the board shows after the opponent's first move. */
+const indexed = new Map();
+async function index(url) {
+  const { rows } = await (await fetch(url)).json();
+  const byBoard = new Map();
+  for (const [id, fen, moves, rating] of rows) {
+    const chess = new Chess(fen);
+    chess.move(uci(moves.split(' ')[0]));
+    const board = placement(chess);
+    byBoard.set(board, [...(byBoard.get(board) ?? []), { id, fen, moves, rating }]);
+  }
+  return byBoard;
+}
+
 /** The puzzle isn't named on screen, so match the board to the data files the page loaded. */
 export async function identify(t) {
   await t.until('the opponent’s first move', async () => / played \d+\./.test(await t.text(STATUS)));
-  const rows = await t.read(async () => {
-    const urls = performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\/puzzles\/r\d+\.json/.test(n));
-    const files = await Promise.all([...new Set(urls)].map((u) => fetch(u).then((r) => r.json())));
-    return files.flatMap((f) => f.rows.map(([id, fen, moves, rating]) => ({ id, fen, moves, rating })));
-  });
-  const byBoard = new Map();
-  for (const row of rows) {
-    const chess = new Chess(row.fen);
-    chess.move(uci(row.moves.split(' ')[0]));
-    byBoard.set(placement(chess), [...(byBoard.get(placement(chess)) ?? []), row]);
-  }
+  const urls = await t.read(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\/puzzles\/r\d+\.json/.test(n)));
+  for (const url of urls) if (!indexed.has(url)) indexed.set(url, index(url));
+  const files = await Promise.all([...new Set(urls)].map((url) => indexed.get(url)));
   // Poll: the board still shows the old position while the first move slides into place.
-  const found = await t.until('a puzzle in the data that matches the board', async () => byBoard.get(await t.board()));
+  const found = await t.until('a puzzle in the data that matches the board', async () => {
+    const board = await t.board();
+    const matches = files.flatMap((byBoard) => byBoard.get(board) ?? []);
+    return matches.length > 0 && matches;
+  });
   if (found.length !== 1) throw new Error(`${found.length} puzzles share this position: run the journey again`);
   const [puzzle] = found;
   const chess = new Chess(puzzle.fen);

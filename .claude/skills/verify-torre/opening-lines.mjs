@@ -6,25 +6,37 @@ import { Chess } from 'chess.js';
 export const STATUS = '.study__panel [role=status]';
 const placement = (fen) => fen.split(' ')[0];
 
+/** The lines you can practice in an opening, in the file's order: each one's name and moves. A trap set against you is left out. */
+export function linesOf({ slug, side }) {
+  const text = readFileSync(new URL(`../../../src/content/openings/${slug}.pgn`, import.meta.url), 'utf8');
+  return text.replace(/\r/g, '').split(/\n(?=\[Line )/).flatMap((game) => {
+    const header = (name) => new RegExp(`\\[${name} "([^"]*)"\\]`).exec(game)?.[1];
+    if (header('Kind') === 'trap' && header('TrapSetBy') !== side) return [];
+    const words = game.replace(/^\[.*\]$/gm, '').replace(/\{[^}]*\}/g, ' ').replace(/\d+\.+/g, ' ').split(/\s+/);
+    const chess = new Chess();
+    const sans = words.map((word) => word.replace(/[!?]+$/, '')).filter((san) => san !== '' && san !== '*');
+    const moves = sans.map((san) => chess.move(san)).map((m) => ({
+      san: m.san,
+      from: m.from,
+      to: m.to,
+      yours: m.color === side[0],
+      before: placement(m.before),
+      after: placement(m.after),
+    }));
+    return [{ name: header('Line'), moves }];
+  });
+}
+
 /** Every position where it's your move, by what the board shows: its right moves, and the line that has each. */
 export function answersIn(...openings) {
   const byBoard = new Map();
-  for (const { slug, side } of openings) {
-    const text = readFileSync(new URL(`../../../src/content/openings/${slug}.pgn`, import.meta.url), 'utf8');
-    for (const game of text.replace(/\r/g, '').split(/\n(?=\[Line )/)) {
-      const header = (name) => new RegExp(`\\[${name} "([^"]*)"\\]`).exec(game)?.[1];
-      if (header('Kind') === 'trap' && header('TrapSetBy') !== side) continue;
-      const moves = game.replace(/^\[.*\]$/gm, '').replace(/\{[^}]*\}/g, ' ').replace(/\d+\.+/g, ' ').split(/\s+/);
-      const chess = new Chess();
-      for (const word of moves) {
-        const san = word.replace(/[!?]+$/, '');
-        if (san === '' || san === '*') continue;
-        const move = chess.move(san);
-        if (move.color !== side[0]) continue;
-        const board = placement(move.before);
-        const known = byBoard.get(board) ?? [];
-        if (!known.some((m) => m.san === move.san)) known.push({ san: move.san, from: move.from, to: move.to, line: header('Line') });
-        byBoard.set(board, known);
+  for (const opening of openings) {
+    for (const { name, moves } of linesOf(opening)) {
+      for (const { san, from, to, yours, before } of moves) {
+        if (!yours) continue;
+        const known = byBoard.get(before) ?? [];
+        if (!known.some((m) => m.san === san)) known.push({ san, from, to, line: name });
+        byBoard.set(before, known);
       }
     }
   }

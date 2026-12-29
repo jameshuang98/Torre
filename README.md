@@ -2,7 +2,7 @@
 
 A personal chess trainer for players around 800–1200. Two parts:
 
-- **Ascent**: climb a tower one floor at a time. Each floor is a short lesson, then a set of puzzles you must pass to open the next one. The first 10 floors cover hanging pieces, forks, pins and basic mates, and floor 10 is a boss that allows no mistakes. There's a Daily Quest, a skill level per tactic, and ranks from E to S.
+- **Ascent**: climb a tower one floor at a time. Each floor is a short lesson, then a test you must pass to open the next one. The first 10 floors test you with puzzles on hanging pieces, forks, pins and basic mates, and floor 10 is a boss that allows no mistakes. Floors 11 to 15 are the Library's openings: you read the notes, then play the lines from memory. There's a Daily Quest, a skill level per tactic, and ranks from E to S.
 - **Library**: browse openings at your own pace. Every opening has an annotated main line, variations and traps, written plans for both sides, and a practice mode where the app plays your opponent's moves and you find yours. Add an opening to your repertoire, and Torre quizzes you on its moves just before you'd forget them.
 
 There's also a **Puzzle trainer**, with about 28,000 Lichess puzzles rated 600–1799. It picks puzzles near your rating (easier, normal or harder, and optionally one theme such as forks or pins). Your puzzle rating sets your rank. And there's a free **Board** for playing out positions.
@@ -63,7 +63,7 @@ src/
     store.ts          Progress in local storage, synced across tabs
     usePuzzleSession.ts  Solving state machine (Ascent uses it too)
   ascent/           Tower rules, independent of any page
-    floors.ts         The 10 floors: tactic, puzzles, misses allowed, puzzle rating
+    floors.ts         The 15 floors: puzzles or an opening's lines, and the misses allowed
     store.ts          Cleared floors and the current run, in local storage
     quest.ts          Daily Quest, worked out from your puzzles, reviews and floor attempts
     skills.ts         Skill level per tactic, from every puzzle you've solved
@@ -74,11 +74,11 @@ src/
     drills/           The review page, and its card in the Library
     puzzles/          Puzzle trainer page
     board/            Free board
-    ascent/           The tower, lesson and puzzle pages, and the System pop-ups
+    ascent/           The tower, lesson and gate pages, and the System pop-ups
   theme/            Which theme is on, saved in local storage
   styles/           global.css (the Classic theme), and themes/ (Wayfarer and its artwork)
   content/openings/ One .pgn + one .ts file per opening
-  content/lessons/  One .pgn per floor
+  content/lessons/  One .pgn per puzzle floor
 scripts/            Node scripts that build and verify the puzzle data (helpers in lib/)
 public/puzzles/     Generated puzzle data: a manifest (index.json) plus one file per rating band
 data/raw/           The Lichess puzzle dump (git ignores it)
@@ -138,9 +138,15 @@ ts-fsrs stays on version 5: version 6 needs Node 24, and Torre supports Node 22.
 
 ## Editing a floor
 
-A floor's puzzles are one row in `src/ascent/floors.ts`: the theme of each puzzle, the misses allowed and the puzzle rating to aim for. `npm test` checks that the data has enough puzzles for it. The Wayfarer theme draws the floors on a map, so a new floor also needs a place there: add a `.tower__floor:nth-child(n)` rule in `src/styles/themes/wayfarer.css`, and draw the route to it in `art/map.svg`.
+There are two kinds of floor, both in `src/ascent/floors.ts`. Floors 1 to 10 have a lesson and puzzles.
 
-Its lesson is `src/content/lessons/floor-NN.pgn`. Each game in the file is one step, where you play first and the last move is yours:
+Floors 11 to 15 are openings. Each is one row, `opening(number, slug, teaser)`. Its lesson is the opening's page in the Library, and its test is every line you can practice, so there's nothing else to write. A new opening in the Library doesn't get a floor by itself: add a row, and a place on the map (see below).
+
+On an opening floor, a miss is a move you don't find first time. Leaving partway through a line is a miss too, and that line starts over, so a floor can't be passed by leaving.
+
+A puzzle floor's puzzles are one row in the same file: the theme of each puzzle, the misses allowed and the puzzle rating to aim for. `npm test` checks that the data has enough puzzles for it. The Wayfarer theme draws the floors on a map, so a new floor also needs a place there: add a `.tower__floor:nth-child(n)` rule in `src/styles/themes/wayfarer.css`, and draw the route to it in `art/map.svg`.
+
+A puzzle floor's lesson is `src/content/lessons/floor-NN.pgn`. Each game in the file is one step, where you play first and the last move is yours:
 
 ```pgn
 [Step "Two against one"]

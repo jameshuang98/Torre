@@ -28,7 +28,7 @@ Read-only. It checks for a browser, a server that answers, that the server is To
 
 ```
 node .claude/skills/verify-torre/drive.mjs board        # one journey, live output
-node .claude/skills/verify-torre/drive.mjs all          # all of them at once
+node .claude/skills/verify-torre/drive.mjs all          # all of them at once, about 3 minutes because of the full climb
 node .claude/skills/verify-torre/drive.mjs path/to/my-check.mjs
 ```
 

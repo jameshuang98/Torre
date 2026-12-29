@@ -12,7 +12,7 @@ Each phase ends with something usable. After each phase, a code review pass chec
 - Catalog of openings grouped by **Play it** (your repertoire) and **Face it** (what opponents play), with search and a White/Black filter.
 - Opening pages: main line, variations and traps as tabs; notes on each move with arrows and highlights; plans for both sides; pawn structure; a traps list.
 - **Practice this line**: the app plays your opponent's moves and you find yours, with a hint, show-move and a first-try score. Notes stay hidden until you've played the move, so they can't give it away. Traps set against you can't be practiced; each has a companion line showing how to avoid it.
-- **Add to repertoire** (saved locally) for the drills in Phase 4.
+- **Add to repertoire** (saved locally), which the drills use.
 - First five openings: Italian Game, Queen's Gambit Declined, London System, Caro-Kann (face it), Sicilian Alapin (face it).
 - Content checked by tests (every move legal, headers valid, arrows readable) and by a review pass for chess accuracy.
 
@@ -27,17 +27,19 @@ Each phase ends with something usable. After each phase, a code review pass chec
 - Each floor is a short lesson on the board, then 8 puzzles, and 6 solved opens the next floor. The boss is 5 harder puzzles with no mistakes allowed.
 - Leaving with a puzzle on the board counts as a miss, also when you close or refresh the tab. Between puzzles you can leave and come back.
 - Floor puzzles are rated like any others, so they move your rating, your rank (E to S), your skills and the Daily Quest.
-- Daily Quest: 15 puzzles tried and 1 floor attempt finished. Opening reviews join it in Phase 4.
+- Daily Quest: 15 puzzles tried and 1 floor attempt finished. Opening reviews joined it in Phase 4.
 - A skill level per tactic, from the puzzles you've solved, and "System" pop-ups for rank-ups (once your rating settles) and finished quests.
 - What the lessons say is checked by tests, claim by claim.
 
-## Next
+### Phase 4: Repertoire drills ✅
+- Every position in your repertoire's lines where it's your move is a card, scheduled with FSRS (`ts-fsrs` 5.x, since version 6 needs Node 24). The same position in several lines is one card, and any of its right moves passes. At most 10 new positions join each day.
+- No grading: right first time is a pass, and a wrong move or a hint is a miss.
+- A level for each opening, Seen → Studied → Drilled → Mastered, on its page and its Library card.
+- The Daily Quest adds 10 opening reviews, or all that are due if there are fewer.
+- Floors 11 to 15 in Ascent, one per Library opening, after the floor 10 boss. The lesson is the opening's Library notes, and you pass by playing its lines from memory with at most 2 misses. The Wayfarer map grew north of the castle to fit them.
+- Every move you're asked for has a note, and `npm test` checks that.
 
-### Phase 4: Repertoire drills
-- Every position in your repertoire lines where it's your move becomes a card, scheduled with FSRS (`ts-fsrs`).
-- Opening floors in Ascent are drawn from the Library.
-- Mastery per opening: Seen → Studied → Drilled → Mastered.
-- Add 10 opening reviews to the Daily Quest.
+## Next
 
 ### Phase 5: Stockfish
 - Stockfish WASM in a Web Worker (single-threaded build, since GitHub Pages can't set the headers multi-threading needs).
