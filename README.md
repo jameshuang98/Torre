@@ -3,11 +3,11 @@
 A personal chess trainer for players around 800–1200. Two parts:
 
 - **Ascent**: climb a tower one floor at a time. Each floor is a short lesson, then a set of puzzles you must pass to open the next one. The first 10 floors cover hanging pieces, forks, pins and basic mates, and floor 10 is a boss that allows no mistakes. There's a Daily Quest, a skill level per tactic, and ranks from E to S.
-- **Library**: browse openings at your own pace. Every opening has an annotated main line, variations and traps, written plans for both sides, and a practice mode where the app plays your opponent's moves and you find yours.
+- **Library**: browse openings at your own pace. Every opening has an annotated main line, variations and traps, written plans for both sides, and a practice mode where the app plays your opponent's moves and you find yours. Add an opening to your repertoire, and Torre quizzes you on its moves just before you'd forget them.
 
 There's also a **Puzzle trainer**, with about 28,000 Lichess puzzles rated 600–1799. It picks puzzles near your rating (easier, normal or harder, and optionally one theme such as forks or pins). Your puzzle rating sets your rank. And there's a free **Board** for playing out positions.
 
-Everything runs in the browser. There is no backend, and your repertoire, puzzle progress and tower progress are saved in the browser's local storage.
+Everything runs in the browser. There is no backend, and your repertoire, opening reviews, puzzle progress and tower progress are saved in the browser's local storage.
 
 ## Quick start
 
@@ -48,6 +48,12 @@ src/
     registry.ts       Every opening in src/content/openings
     repertoire.ts     The openings you've added, in local storage
     useLineSession.ts  Studying or practicing one line (lessons use it too)
+  drills/           Opening reviews, independent of any page
+    positions.ts      The positions in your repertoire, each with its right moves
+    schedule.ts       When a position comes back (the only file that uses ts-fsrs)
+    store.ts          Results in local storage, by position
+    today.ts          What's due today, and which new positions join it
+    mastery.ts        An opening's level: Seen, Studied, Drilled or Mastered
   puzzles/          Puzzle logic, independent of any page
     types.ts          Data contract for public/puzzles/
     loader.ts         Loads the manifest and only the rating bands it needs
@@ -59,12 +65,13 @@ src/
   ascent/           Tower rules, independent of any page
     floors.ts         The 10 floors: tactic, puzzles, misses allowed, puzzle rating
     store.ts          Cleared floors and the current run, in local storage
-    quest.ts          Daily Quest, worked out from the puzzle history
+    quest.ts          Daily Quest, worked out from your puzzles, reviews and floor attempts
     skills.ts         Skill level per tactic, from every puzzle you've solved
     notices.ts        Which System pop-ups are due
   components/       Board, MoveList, NavControls, PromotionPicker, ErrorBoundary
   features/
     library/          Library catalog, opening page, line viewer + practice mode
+    drills/           The review page, and its card in the Library
     puzzles/          Puzzle trainer page
     board/            Free board
     ascent/           The tower, lesson and puzzle pages, and the System pop-ups
@@ -97,13 +104,36 @@ data/raw/           The Lichess puzzle dump (git ignores it)
 
    - `Kind` is `main`, `variation` or `trap`. If you leave it out, the first line is `main` and the rest are `variation`.
    - Traps need `TrapSetBy "white"` or `"black"`. You can't practice a trap the opponent sets, so give each one a companion line that shows the safe reply (see "Avoiding the Blackburne Shilling trap" in the Italian Game).
-   - `LineId "some-id"` is optional. It keeps a line's URL (and, later, its drill progress) stable if you rename it.
+   - `LineId "some-id"` is optional. It keeps a line's URL stable if you rename it. Review results are saved by position, so they don't depend on it.
    - Put each variation in its own game rather than in `( ... )`. The tests fail if repo content has parenthesized variations.
    - Comments can draw arrows (`[%cal Gc4f7,Rg5e5]`) and highlight squares (`[%csl Rf7]`). The colors are G, R, Y and B, the same as on Lichess. The tests flag any item they can't read.
    - **Lichess Study exports work as-is.** Without a `[Line]` header, the line name comes from `ChapterName` or from the part of `Event` after the colon. Study variations still need to become their own chapters.
    - Keep the explanations true: the tests check that every move is legal, but not whether the reasoning is right.
 2. Create `src/content/openings/<slug>.ts` with the metadata (name, ECO, side, role, style, plans, structure). Copy an existing one as a template.
 3. Run `npm test`. Every move is replayed, so a typo or illegal move fails with the opening and line named.
+
+## Opening reviews
+
+Every position in your repertoire's lines where it's your move is one card, however many lines pass through it. A trap set against you gives no cards. If your lines have more than one right move in a position, any of them passes.
+
+- Right first time is a pass. A wrong move or a hint is a miss, and the first result is the one that counts.
+- [FSRS](https://github.com/open-spaced-repetition/ts-fsrs) picks the day a position comes back. A new one you get right returns in 3 days, then 14, then 57. One you miss returns the next day.
+- At most 10 new positions join each day, in line order.
+
+Only the results are saved, by position. The cards, what's due and each opening's level are worked out from your repertoire and the opening files, so you can edit a line without losing progress on the rest. If an edit changes a position, that position starts over as a new one.
+
+Each opening has a level, the highest one that holds:
+
+| Level | When |
+|---|---|
+| Seen | You've opened it |
+| Studied | You've practiced its main line to the end |
+| Drilled | You've had every position right first time at least once |
+| Mastered | Every position was last scheduled 3 or more weeks out |
+
+Forgetting a move shortens its gap, so Mastered can drop back to Drilled.
+
+ts-fsrs stays on version 5: version 6 needs Node 24, and Torre supports Node 22.
 
 ## Editing a floor
 
@@ -166,5 +196,6 @@ The app is a static site.
 ## Credits and licenses
 
 - [chess.js](https://github.com/jhlywa/chess.js) (BSD-2) for rules and [react-chessboard](https://github.com/Clariity/react-chessboard) (MIT) for the board.
+- [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) (MIT) schedules the opening reviews.
 - Puzzles from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0).
 - Planned: Stockfish (GPL-3). Its license matters only if Torre is ever distributed as closed source.
