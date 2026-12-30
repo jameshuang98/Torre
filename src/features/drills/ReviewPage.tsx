@@ -5,14 +5,10 @@ import type { Review } from '../../drills/schedule';
 import { recordReview } from '../../drills/store';
 import type { DrillDay } from '../../drills/today';
 import { useDrillDay } from '../../drills/useDrillDay';
-import { Meter } from '../../components/Meter';
-import { Pips } from '../../components/Pips';
 import { ReviewBoard } from './ReviewBoard';
+import { ReviewStats } from './ReviewStats';
 import { countOf } from '../../lib/countOf';
 import { comingUp } from './text';
-
-/** The most pips the ribbon has room for. */
-const PIPS = 12;
 
 /** Opening reviews: today's positions, one at a time. */
 export default function ReviewPage() {
@@ -33,7 +29,7 @@ export default function ReviewPage() {
   return (
     <div className="page review">
       <h1 className="visually-hidden">Opening review</h1>
-      <ReviewStats day={day} />
+      <ReviewStats day={day} label="Today’s reviews" />
       {position ? (
         <ReviewBoard
           key={turn}
@@ -48,40 +44,6 @@ export default function ReviewPage() {
       ) : (
         <Finished day={day} empty={positions.length === 0} autoFocus={turn > 0} />
       )}
-    </div>
-  );
-}
-
-function ReviewStats({ day }: { day: DrillDay }) {
-  const results = day.done.map((review) => review.right);
-  const left = day.due.length + day.fresh.length;
-  const total = results.length + left;
-  if (total === 0) return null;
-  const right = results.filter(Boolean).length;
-  return (
-    <section className="puzzle-stats review-stats" aria-label="Today’s reviews">
-      <Stat value={`${results.length} / ${total}`} label="Today" />
-      <Stat value={day.due.length} label="Due" />
-      <Stat value={day.fresh.length} label="New" />
-      <div className="puzzle-stats__item puzzle-stats__item--recent">
-        <Pips
-          results={results}
-          total={total}
-          current={left > 0}
-          limit={PIPS}
-          label={`${results.length} of ${total} done today: ${right} right first time, ${results.length - right} missed`}
-        />
-      </div>
-      <Meter value={results.length / total} />
-    </section>
-  );
-}
-
-function Stat({ value, label }: { value: string | number; label: string }) {
-  return (
-    <div className="puzzle-stats__item">
-      <span className="puzzle-stats__value">{value}</span>
-      <span className="puzzle-stats__label">{label}</span>
     </div>
   );
 }

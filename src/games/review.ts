@@ -23,7 +23,11 @@ export type OnProgress = (chances: readonly number[], total: number) => void;
  * Finds your blunders in a game: a quick look at every position, then a deep one at each of your moves that
  * seems to throw something away. Rejects if the engine stops, so half a review is never mistaken for a whole one.
  */
-export async function reviewGame(game: Game, engine: Searcher, onProgress: OnProgress = () => {}): Promise<GameReview> {
+export async function reviewGame(
+  game: Pick<Game, 'id' | 'moves' | 'you' | 'result'>,
+  engine: Searcher,
+  onProgress: OnProgress = () => {},
+): Promise<GameReview> {
   const moves = gameMoves(game);
   const end = replay(DEFAULT_POSITION, moves.map(lineInput));
   const draw = game.result === 'drawn' ? drawReason(end) : null;

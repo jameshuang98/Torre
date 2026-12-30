@@ -60,7 +60,7 @@ describe('why a move was a blunder', () => {
 
   it('says which kind of draw it was', () => {
     const stalemate = told('7k/8/6K1/8/8/8/5Q2/8 w - - 0 1', 'Qf7', 'Qf8#', mate(1), cp(0), 'stalemate');
-    expect(stalemate).toEqual({ why: 'It is stalemate: Black has no legal move and isn’t in check, so the game is a draw.', better: '1. Qf8#', betterWhy: 'It is checkmate.' });
+    expect(stalemate).toEqual({ yours: '1. Qf7', why: 'It is stalemate: Black has no legal move and isn’t in check, so the game is a draw.', better: '1. Qf8#', betterWhy: 'It is checkmate.' });
     const repeated = told('7k/8/6K1/8/8/8/5Q2/8 w - - 0 1', 'Qf3', 'Qf8#', mate(1), cp(0), 'repetition');
     expect(repeated.why).toContain('third time');
   });

@@ -1476,20 +1476,16 @@
     }
   }
 
-  @media (max-width: 540px) {
+  @media (max-width: 620px) {
     .topbar {
       gap: 0.35rem;
       padding-inline: 0.5rem;
     }
 
-    .wordmark span {
-      display: none;
-    }
-
     /* Metamorphous is too fine to read at the size that would fit here. */
     .topnav__link {
-      padding-inline: 0.4rem;
-      font: 700 1rem/1.4 var(--font);
+      padding-inline: clamp(0.12rem, 1.2vw, 0.5rem);
+      font: 700 clamp(0.86rem, 4.1vw, 1rem) / 1.4 var(--font);
     }
 
     .theme-toggle {

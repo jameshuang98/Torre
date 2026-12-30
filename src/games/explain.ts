@@ -10,6 +10,8 @@ import { playLine } from './review';
  */
 
 export interface Explanation {
+  /** Your move: "22. Ne5". */
+  yours: string;
   /** What was wrong with your move. */
   why: string;
   /** The better move: "22. Rg3". */
@@ -28,6 +30,7 @@ export function explain(blunder: Blunder): Explanation {
   const yours = playLine(blunder.fen, [blunder.played, ...blunder.reply]).played;
   const [ifBest, ifYours] = [balance(best), balance(yours)];
   return {
+    yours: label(yours[0]!),
     why: whyBad(blunder, yours, ifYours, ifBest),
     better: label(best[0]!),
     betterWhy: whyBetter(blunder, best, ifBest),
