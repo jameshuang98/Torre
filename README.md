@@ -168,7 +168,7 @@ ts-fsrs stays on version 5: version 6 needs Node 24, and Torre supports Node 22.
 
 Torre asks for your latest 20 blitz, rapid and daily games (on Lichess, daily means correspondence). Bullet, classical and variants are left out. Chess.com serves games by month, so an import looks back over the last 12 months you played in.
 
-A game is analyzed the first time you open it. Stockfish takes a quick look at every position (depth 13), then a deeper one (depth 18) at each of your moves that seems to throw something away. On a fast computer that takes 3 to 10 seconds a game. The review is saved once it's whole, and never run again.
+A game is analyzed the first time you open it. Stockfish takes a quick look at every position (depth 13), then a deeper one (depth 18) at each of your moves that seems to throw something away. On a fast computer that takes 2 to 13 seconds a game. The review is saved once it's whole, and never run again.
 
 - **Winning chances** are Stockfish's score on the curve Lichess uses: +1 is 59%, +3 is 75% and +9 is 96%. A forced mate is 0% or 100%.
 - **A blunder** costs you 20 points of winning chances or more. Losing a knight in an even game does (50% to 25%). Going from +9 to +6 doesn't (96% to 90%).
