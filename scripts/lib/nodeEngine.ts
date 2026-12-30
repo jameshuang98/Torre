@@ -13,10 +13,14 @@ export function startNodeEngine(): Engine {
     send: (command) => child.stdin.write(`${command}\n`),
     close: () => child.kill(),
     listen(onLine, onFailure) {
-      createInterface({ input: child.stdout }).on('line', onLine);
+      let last = '';
+      createInterface({ input: child.stdout }).on('line', (line) => {
+        last = line || last;
+        onLine(line);
+      });
       child.stdin.on('error', onFailure);
       child.on('error', onFailure);
-      child.on('exit', (code) => onFailure(new Error(`Stockfish stopped (exit code ${code})`)));
+      child.on('close', (code) => onFailure(new Error(`Stockfish stopped (exit code ${code}): ${last}`)));
     },
   });
 }

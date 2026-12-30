@@ -18,8 +18,7 @@ function scriptedEngine(best: { move: string; score: Score }, taught: Score): En
 }
 
 function firstMove(pgn: string): TaughtMove {
-  const move = parseLine(splitGames(pgn)[0]!).moves[0]!;
-  return { move, places: ['Test line'], marked: move.glyph?.startsWith('?') ?? false };
+  return { move: parseLine(splitGames(pgn)[0]!).moves[0]!, places: ['Test line'] };
 }
 
 /** The report on 1. e4, when the engine prefers 1. d4. */
@@ -39,6 +38,7 @@ describe('the content check', () => {
 
   it('accepts a move exactly 1 pawn worse, and the best move itself', async () => {
     expect(await reportOn(cp(40), cp(-60))).toContain('No unmarked move');
+    expect(await reportOn(cp(214), cp(114))).toContain('No unmarked move');
     const same = await judgeAll([firstMove('1. e4 *')], [scriptedEngine({ move: 'e2e4', score: cp(30) }, cp(-900))], DEPTHS);
     expect(report(same)).toContain('No unmarked move');
   });
@@ -57,6 +57,22 @@ describe('the content check', () => {
       expect(text).toContain('Already marked as mistakes');
     }
     for (const glyph of ['!?', '!']) expect(await reportOn(cp(0), cp(-300), `1. e4${glyph} *`)).toContain('1 unmarked move is');
+  });
+
+  it('starts afresh for every move, and lists the worst first', async () => {
+    const asked: string[] = [];
+    const engine: Engine = {
+      newGame: () => void asked.push('new game'),
+      search: ({ fen, only }) => {
+        if (!only) asked.push(fen.split(' ')[0]!);
+        return Promise.resolve({ score: cp(only === 'e2e4' ? -200 : only ? -500 : 0), moves: [only ?? 'd2d4'] });
+      },
+      close: () => {},
+    };
+    const text = report(await judgeAll([firstMove('1. e4 *'), firstMove('1. g4 *')], [engine], { quick: 1, deep: 1 }));
+    expect(text.indexOf('1. g4')).toBeLessThan(text.indexOf('1. e4'));
+    const fens = asked.filter((line) => line !== 'new game');
+    expect(asked).toEqual(fens.flatMap((fen) => ['new game', fen]));
   });
 
   it('looks deeper at a move that seems half a pawn worse, and believes the deep look', async () => {

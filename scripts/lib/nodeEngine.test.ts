@@ -16,6 +16,10 @@ describe('the real Stockfish build', () => {
     expect(found?.score.kind).toBe('cp');
   });
 
+  it('refuses to score an illegal move, instead of scoring another one', async () => {
+    await expect(engine.search({ fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', depth: 8, only: 'a1b7' })).rejects.toThrow('a1b7 is not a legal move');
+  });
+
   it('has nothing to say once the game is over', async () => {
     const mated = 'rnb1kbnr/pppp1ppp/8/4p3/5PPq/8/PPPPP2P/RNBQKBNR w KQkq - 1 3';
     const stalemated = '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1';

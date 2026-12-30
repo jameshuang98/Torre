@@ -9,6 +9,12 @@ export type Score =
   | { kind: 'cp'; /** Hundredths of a pawn. */ cp: number }
   | { kind: 'mate'; /** Moves until mate: positive if the side to move gives it, zero or negative if it gets mated. */ moves: number };
 
+/**
+ * Every search stops after this many positions, a few seconds' work, even short
+ * of its depth. Most searches never get there, but the odd one would take minutes.
+ */
+const MOST_NODES = 3_000_000;
+
 export interface SearchRequest {
   /** Must be a legal position: Stockfish quits on one where a king can be captured. */
   fen: string;
@@ -51,6 +57,7 @@ export function parseInfo(line: string): SearchResult | null {
 }
 
 interface Pending {
+  only: string | undefined;
   latest: SearchResult | null;
   resolve(result: SearchResult | null): void;
   reject(error: Error): void;
@@ -70,15 +77,17 @@ export function createEngine(port: UciPort): Engine {
   };
 
   const onLine = (line: string) => {
-    // Stockfish says this just before it quits, and a worker gives no other sign.
+    // Stockfish says why just before it quits. The error that follows doesn't.
     if (line.startsWith('info string CRITICAL ERROR')) return fail(new Error(line.slice('info string '.length)));
     if (!pending) return;
     if (line.startsWith('bestmove')) {
-      const { latest, resolve, reject } = pending;
+      const { only, latest, resolve, reject } = pending;
       pending = null;
       if (line.startsWith('bestmove (none)')) resolve(null);
-      else if (latest) resolve(latest);
-      else reject(new Error('The engine gave a move without a score'));
+      else if (!latest) reject(new Error('The engine gave a move without a score'));
+      // Asked about a move that isn't legal, Stockfish looks at all the others instead.
+      else if (only && latest.moves[0] !== only) reject(new Error(`${only} is not a legal move here`));
+      else resolve(latest);
     } else {
       pending.latest = parseInfo(line) ?? pending.latest;
     }
@@ -92,9 +101,9 @@ export function createEngine(port: UciPort): Engine {
         () =>
           new Promise<SearchResult | null>((resolve, reject) => {
             if (failure) return reject(failure);
-            pending = { latest: null, resolve, reject };
+            pending = { only, latest: null, resolve, reject };
             port.send(`position fen ${fen}`);
-            port.send(`go depth ${depth}${only ? ` searchmoves ${only}` : ''}`);
+            port.send(`go depth ${depth} nodes ${MOST_NODES}${only ? ` searchmoves ${only}` : ''}`);
           }),
       );
       queue = result.catch(() => undefined);

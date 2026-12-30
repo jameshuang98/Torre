@@ -15,8 +15,6 @@ import { SOURCES } from '../openings/registry';
 export interface TaughtMove {
   move: LineMove;
   places: string[];
-  /** Marked as a mistake (?, ?? or ?!) in those places. */
-  marked: boolean;
 }
 
 export interface Verdict extends TaughtMove {
@@ -29,6 +27,9 @@ export interface Verdict extends TaughtMove {
   /** How much worse the move is than the best one, in pawns. Infinite if it misses or allows a mate. */
   loss: number;
 }
+
+/** Does its line say this move is a mistake (?, ?? or ?!)? */
+const isMarked = (move: LineMove) => move.glyph?.startsWith('?') ?? false;
 
 /** A move is reported when it is more than this many pawns worse than the best one. */
 const TOO_MUCH = 1;
@@ -48,11 +49,10 @@ export interface Depths {
 export function taughtMoves(): { moves: TaughtMove[]; lines: number; steps: number } {
   const byMove = new Map<string, TaughtMove>();
   const add = (place: string, move: LineMove) => {
-    const marked = move.glyph?.startsWith('?') ?? false;
-    const key = `${move.fenBefore} ${move.san} ${marked}`;
+    const key = `${move.fenBefore} ${move.san} ${isMarked(move)}`;
     const known = byMove.get(key);
     if (known) known.places.push(place);
-    else byMove.set(key, { move, places: [place], marked });
+    else byMove.set(key, { move, places: [place] });
   };
 
   const lines = SOURCES.flatMap(({ source }) => {
@@ -68,14 +68,14 @@ export function taughtMoves(): { moves: TaughtMove[]; lines: number; steps: numb
   return { moves: [...byMove.values()], lines: lines.length, steps: steps.length };
 }
 
-/** In pawns, with any mate worth more than any material. */
-function pawns(score: Score): number {
-  return score.kind === 'cp' ? score.cp / 100 : score.moves > 0 ? Infinity : -Infinity;
+/** Any mate is worth more than any material. */
+function centipawns(score: Score): number {
+  return score.kind === 'cp' ? score.cp : score.moves > 0 ? Infinity : -Infinity;
 }
 
-function lossOf(best: Score, played: Score): number {
-  const [from, to] = [pawns(best), pawns(played)];
-  return from === to ? 0 : Math.max(0, from - to);
+function lossInPawns(best: Score, played: Score): number {
+  const [from, to] = [centipawns(best), centipawns(played)];
+  return from === to ? 0 : Math.max(0, from - to) / 100;
 }
 
 /** The first moves of an engine line, as you'd read them in a book. */
@@ -102,7 +102,7 @@ async function judge(taught: TaughtMove, engine: Engine, depth: number): Promise
     bestScore: best.score,
     playedScore: played.score,
     playedLine: inWords(fen, played.moves),
-    loss: lossOf(best.score, played.score),
+    loss: lossInPawns(best.score, played.score),
   };
 }
 
@@ -145,8 +145,8 @@ function describe({ move, places, best, bestScore, playedLine, playedScore, loss
 
 /** What to tell the user: the moves that are too much worse than the best one, worst first. */
 export function report(verdicts: readonly Verdict[]): string {
-  const bad = verdicts.filter((v) => v.loss > TOO_MUCH && !v.marked).sort((a, b) => b.loss - a.loss);
-  const marked = verdicts.filter((v) => v.marked);
+  const bad = verdicts.filter((v) => v.loss > TOO_MUCH && !isMarked(v.move)).sort((a, b) => b.loss - a.loss);
+  const marked = verdicts.filter((v) => isMarked(v.move));
   const sections = [
     bad.length === 0
       ? `No unmarked move is more than ${TOO_MUCH} pawn worse than the best one.`

@@ -45,7 +45,7 @@ describe('createEngine', () => {
     const { port, sent, say } = fakePort();
     const found = createEngine(port).search({ fen: 'FEN', depth: 12, only: 'e2e4' });
     await settle();
-    expect(sent).toEqual(['position fen FEN', 'go depth 12 searchmoves e2e4']);
+    expect(sent).toEqual(['position fen FEN', expect.stringMatching(/^go depth 12 nodes \d+ searchmoves e2e4$/)]);
     say('info depth 11 score cp 20 nodes 1 pv e2e4', 'info depth 12 score cp 34 nodes 2 pv e2e4 e7e5', 'info depth 12 score cp 60 lowerbound nodes 3 pv e2e4');
     say('bestmove e2e4 ponder e7e5');
     await expect(found).resolves.toEqual({ score: { kind: 'cp', cp: 34 }, moves: ['e2e4', 'e7e5'] });
@@ -58,11 +58,11 @@ describe('createEngine', () => {
     engine.newGame();
     const second = engine.search({ fen: 'B', depth: 1 });
     await settle();
-    expect(sent).toEqual(['position fen A', 'go depth 1']);
+    expect(sent).toEqual(['position fen A', expect.stringMatching(/^go depth 1 /)]);
     say('bestmove (none)');
     await expect(first).resolves.toBeNull();
     await settle();
-    expect(sent.slice(2)).toEqual(['ucinewgame', 'position fen B', 'go depth 1']);
+    expect(sent.slice(2)).toEqual(['ucinewgame', 'position fen B', expect.stringMatching(/^go depth 1 /)]);
     say('info depth 1 score cp 5 nodes 1 pv a2a3', 'bestmove a2a3');
     await expect(second).resolves.toMatchObject({ moves: ['a2a3'] });
   });
