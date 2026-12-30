@@ -42,10 +42,16 @@ describe('importing from Lichess', () => {
 
   it('reads a game from your side', async () => {
     expect(await load(lichess())).toEqual([
-      { id: 'lichess-abc12345', site: 'lichess', username: 'Me_1', url: 'https://lichess.org/abc12345', you: 'w', opponent: 'Them', speed: 'rapid', clock: '10+5', at: 2000, result: 'lost', moves: 'e4 e5 Nf3' },
+      { id: 'lichess-abc12345-w', site: 'lichess', username: 'Me_1', url: 'https://lichess.org/abc12345', you: 'w', opponent: 'Them', speed: 'rapid', clock: '10+5', at: 2000, result: 'lost', moves: 'e4 e5 Nf3' },
     ]);
     const asBlack = lichess({ players: { white: {}, black: { user: { name: 'me_1' } } }, winner: undefined, speed: 'correspondence', clock: undefined, daysPerTurn: 3 });
     expect(await load(asBlack)).toMatchObject([{ you: 'b', opponent: 'Anonymous', result: 'drawn', speed: 'daily', clock: '3 days a move', url: 'https://lichess.org/abc12345/black' }]);
+  });
+
+  it('names the computer, and keeps the two sides of one game apart', async () => {
+    expect(await load(lichess({ players: { white: { user: { name: 'Me_1' } }, black: { aiLevel: 3 } } }))).toMatchObject([{ opponent: 'Stockfish level 3' }]);
+    const them = await fetchGames({ site: 'lichess', username: 'Them' }, site({ [LICHESS.replace('Me_1', 'Them')]: lines(lichess()) }).fetchFn);
+    expect(them).toMatchObject([{ id: 'lichess-abc12345-b', you: 'b', opponent: 'Me_1', result: 'won' }]);
   });
 
   it('leaves out bullet, variants and games without moves', async () => {
@@ -60,7 +66,7 @@ describe('importing from Chess.com', () => {
   it('reads a game from your side, without its clock times', async () => {
     const { fetchFn } = site({ ...months('2026/12'), [`${CHESSCOM}2026/12`]: { games: [chessCom()] } });
     expect(await fetchGames(me, fetchFn)).toEqual([
-      { id: 'chesscom-111', site: 'chesscom', username: 'Me_1', url: 'https://www.chess.com/game/live/111', you: 'b', opponent: 'Them', speed: 'blitz', clock: '3+2', at: 5000, result: 'won', moves: 'e4 e5 Nf3' },
+      { id: 'chesscom-111-b', site: 'chesscom', username: 'Me_1', url: 'https://www.chess.com/game/live/111', you: 'b', opponent: 'Them', speed: 'blitz', clock: '3+2', at: 5000, result: 'won', moves: 'e4 e5 Nf3' },
     ]);
   });
 
@@ -73,12 +79,20 @@ describe('importing from Chess.com', () => {
     expect(asked.map((a) => a.url.slice(CHESSCOM.length))).toEqual(['archives', '2026/12', '2026/11']);
   });
 
+  it('gives up after the last 12 months played', async () => {
+    const list = Array.from({ length: 15 }, (_, i) => `20${10 + i}/01`);
+    const { fetchFn, asked } = site({ ...months(...list), ...Object.fromEntries(list.map((m) => [CHESSCOM + m, { games: [] }])) });
+    expect(await fetchGames(me, fetchFn)).toEqual([]);
+    expect(asked).toHaveLength(13); // the list of months, then 12 of them
+    expect(asked.at(-1)!.url).toBe(`${CHESSCOM}2013/01`);
+  });
+
   it('leaves out bullet, variants and set-up positions, and reads daily clocks and draws', async () => {
     const setUp = chessCom({ pgn: '[SetUp "1"]\n[FEN "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"]\n\n1. e4 1-0\n' });
     const daily = chessCom({ time_class: 'daily', time_control: '1/259200', url: 'https://www.chess.com/game/daily/9', white: { username: 'Them', result: 'agreed' }, black: { username: 'Me_1', result: 'agreed' } });
     const games = [chessCom({ time_class: 'bullet' }), chessCom({ rules: 'chess960' }), setUp, chessCom({ pgn: '' }), daily];
     const { fetchFn } = site({ ...months('2026/12'), [`${CHESSCOM}2026/12`]: { games } });
-    expect(await fetchGames(me, fetchFn)).toMatchObject([{ id: 'chesscom-9', speed: 'daily', clock: '3 days a move', result: 'drawn' }]);
+    expect(await fetchGames(me, fetchFn)).toMatchObject([{ id: 'chesscom-9-b', speed: 'daily', clock: '3 days a move', result: 'drawn' }]);
   });
 });
 

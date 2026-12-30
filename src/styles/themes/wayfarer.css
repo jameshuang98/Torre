@@ -109,6 +109,7 @@
   :is(.main, .page:not(.page--narrow)) > .muted,
   .opening > .backlink,
   .gate__note,
+  .games__status,
   .puzzles__credit {
     width: fit-content;
     padding: 0.3rem 0.8rem;

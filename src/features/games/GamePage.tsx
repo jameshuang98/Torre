@@ -32,9 +32,14 @@ export default function GamePage() {
       </div>
     );
   }
+  return <OneGame key={game.id} game={game} />;
+}
+
+function OneGame({ game }: { game: SavedGame }) {
+  const [watched] = useState(!game.review);
   return (
     <div className="page game">
-      {game.review ? <Reviewed key={game.id} game={game} review={game.review} /> : <Reviewing key={game.id} game={game} />}
+      {game.review ? <Reviewed game={game} review={game.review} arrived={watched} /> : <Reviewing game={game} />}
       <p className="hint puzzles__credit">Winning chances are an estimate: Stockfish’s score, turned into a percentage the way Lichess does it.</p>
     </div>
   );
@@ -111,11 +116,18 @@ function Reviewing({ game }: { game: SavedGame }) {
   );
 }
 
-function Reviewed({ game, review }: { game: SavedGame; review: GameReview }) {
+interface ReviewedProps {
+  game: SavedGame;
+  review: GameReview;
+  /** You watched the review being made, so its result takes the focus. */
+  arrived: boolean;
+}
+
+function Reviewed({ game, review, arrived }: ReviewedProps) {
   const { moves, names } = useMoves(game);
   const { chances, blunders } = review;
   const [active, setActive] = useState(0);
-  const [moved, setMoved] = useState(false);
+  const [moved, setMoved] = useState(arrived);
   const boardRef = useRef<HTMLElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const blunder = blunders[active];
@@ -152,21 +164,38 @@ function Reviewed({ game, review }: { game: SavedGame; review: GameReview }) {
               boardRef={boardRef}
             />
           ) : (
-            <>
-              <div className="panel__header">
-                <p className="eyebrow">{blunderCount(0)}</p>
-                <h2 className="panel__subtitle">You kept your head</h2>
-                <p className="practice-detail practice-detail--good">No move of yours cost {BLUNDER} points of winning chances or more.</p>
-              </div>
-              <div className="panel__actions">
-                <Link to="/games" className="btn btn--primary">
-                  Back to your games
-                </Link>
-                <SiteLink game={game} />
-              </div>
-            </>
+            <CleanPanel game={game} arrived={arrived} headingRef={headingRef} boardRef={boardRef} />
           )}
         </aside>
+      </div>
+    </>
+  );
+}
+
+interface PanelProps {
+  game: SavedGame;
+  /** You were on this page before what the panel shows. */
+  arrived: boolean;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  boardRef: RefObject<HTMLElement | null>;
+}
+
+function CleanPanel({ game, arrived, headingRef, boardRef }: PanelProps) {
+  useArrivalFocus(arrived, headingRef, boardRef);
+  return (
+    <>
+      <div className="panel__header">
+        <p className="eyebrow">{blunderCount(0)}</p>
+        <h2 className="panel__subtitle game__move" ref={headingRef} tabIndex={-1}>
+          You kept your head
+        </h2>
+        <p className="practice-detail practice-detail--good">No move of yours cost {BLUNDER} points of winning chances or more.</p>
+      </div>
+      <div className="panel__actions">
+        <Link to="/games" className="btn btn--primary">
+          Back to your games
+        </Link>
+        <SiteLink game={game} />
       </div>
     </>
   );
@@ -197,17 +226,12 @@ function BlunderBoard({ game, blunder, moves }: { game: SavedGame; blunder: Blun
   );
 }
 
-interface BlunderPanelProps {
-  game: SavedGame;
+interface BlunderPanelProps extends PanelProps {
   blunder: Blunder;
   /** "Blunder 2 of 3" */
   place: string;
   /** Null at the last one. */
   onNext: (() => void) | null;
-  /** You came here from another blunder. */
-  arrived: boolean;
-  headingRef: RefObject<HTMLHeadingElement | null>;
-  boardRef: RefObject<HTMLElement | null>;
 }
 
 function BlunderPanel({ game, blunder, place, onNext, arrived, headingRef, boardRef }: BlunderPanelProps) {
@@ -239,7 +263,7 @@ function BlunderPanel({ game, blunder, place, onNext, arrived, headingRef, board
       <Reasons {...reasons} />
       <p className="hint">
         Your move is the red arrow, and the better one is green.{' '}
-        {isPuzzle(blunder) ? 'This is now one of your puzzles.' : 'It isn’t a puzzle, because another move was nearly as good.'}
+        {isPuzzle(blunder) ? 'It’s one of your puzzles.' : 'It isn’t a puzzle, because another move was nearly as good.'}
       </p>
     </>
   );

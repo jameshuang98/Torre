@@ -6,7 +6,7 @@ import { SITES, type Account, type Game, type GameResult, type Speed } from './m
 /** How many of your latest games an import brings. */
 export const LATEST = 20;
 /** Chess.com serves games by month. An import looks back over this many of the months you played in. */
-const MONTHS = 12;
+export const MONTHS = 12;
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -27,7 +27,8 @@ export async function fetchGames({ site, username }: Account, fetchFn: FetchLike
     if (error instanceof SyntaxError) throw new ImportError(`${SITES[site].name} sent something Torre can’t read. Try again later.`);
     throw error;
   });
-  return raw.map((game) => ({ ...game, id: `${site}-${game.id}`, site, username: name }));
+  // With your color, because both players of a game may import it.
+  return raw.map((game) => ({ ...game, id: `${site}-${game.id}-${game.you}`, site, username: name }));
 }
 
 async function get(site: string, name: string, url: string, fetchFn: FetchLike, accept: string): Promise<Response> {
@@ -68,13 +69,15 @@ function readLichess(data: unknown, name: string): Raw | null {
   const user = (side: string) => text(field(field(field(data.players, side), 'user'), 'name'));
   const you: Color | null = isMe(name, user('white')) ? 'w' : isMe(name, user('black')) ? 'b' : null;
   if (!speed || !id || !moves || !you || !isNum(data.lastMoveAt)) return null;
+  const them = you === 'w' ? 'black' : 'white';
+  const level = field(field(data.players, them), 'aiLevel');
   const initial = field(data.clock, 'initial');
   const winner = text(data.winner);
   return {
     id,
     url: `https://lichess.org/${id}${you === 'b' ? '/black' : ''}`,
     you,
-    opponent: user(you === 'w' ? 'black' : 'white') || 'Anonymous',
+    opponent: user(them) || (isNum(level) ? `Stockfish level ${level}` : 'Anonymous'),
     speed,
     clock: isNum(initial) ? clockText(initial, Number(field(data.clock, 'increment'))) : daysText(Number(data.daysPerTurn)),
     at: data.lastMoveAt,

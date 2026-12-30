@@ -43,10 +43,9 @@ export async function reviewGame(
   const blunders: Blunder[] = [];
   for (const [ply, move] of moves.entries()) {
     if (move.color !== game.you || chances[ply]! - chances[ply + 1]! < SUSPICIOUS) continue;
-    const blunder = await lookAgain(moves, ply, ply === moves.length - 1 ? draw : null, engine);
-    if (!blunder) continue;
-    blunders.push(blunder);
-    [chances[ply], chances[ply + 1]] = [blunder.from, blunder.to]; // what the text says, the ridge shows
+    const { from, to, blunder } = await lookAgain(moves, ply, ply === moves.length - 1 ? draw : null, engine);
+    [chances[ply], chances[ply + 1]] = [from, to]; // what the text says, the ridge shows
+    if (blunder) blunders.push(blunder);
   }
   return { chances, blunders };
 }
@@ -77,24 +76,35 @@ function drawReason(end: Chess): DrawReason | null {
 
 const EVEN: Score = { kind: 'cp', cp: 0 };
 
-/** A deep look at one of your moves. Null if it isn't a blunder after all. */
-async function lookAgain(moves: readonly LineMove[], ply: number, draw: DrawReason | null, engine: Searcher): Promise<Blunder | null> {
+/** A deep look at one of your moves: your winning chances before and after it, and the blunder if it was one. */
+async function lookAgain(
+  moves: readonly LineMove[],
+  ply: number,
+  draw: DrawReason | null,
+  engine: Searcher,
+): Promise<{ from: number; to: number; blunder?: Blunder }> {
   const move = moves[ply]!;
   const { fenBefore: fen, fenAfter } = move;
   const played = uciOf(move);
-  const best = await engine.search({ fen, depth: DEEP });
-  if (!best || best.moves[0] === played) return null;
+  const others = legalMoves(fen).filter((uci) => uci !== played);
+  // Stockfish can't see that a move repeats the position, so then it only looks at the rest.
+  const best = draw === 'repetition' && others.length === 0 ? null : await engine.search({ fen, depth: DEEP, ...(draw === 'repetition' && { only: others }) });
+  if (!best) return { from: winningChances(EVEN), to: winningChances(EVEN) };
+  const from = winningChances(best.score);
+  if (best.moves[0] === played) return { from, to: from };
 
   const after = draw ? null : await engine.search({ fen: fenAfter, depth: DEEP });
-  if (!draw && !after && replay(fenAfter, []).isCheckmate()) return null;
+  if (!draw && !after && replay(fenAfter, []).isCheckmate()) return { from: 100, to: 100 };
   const playedScore = after ? forOpponent(after.score) : EVEN;
-  const [from, to] = [winningChances(best.score), winningChances(playedScore)];
-  if (!isBlunder(from, to)) return null;
+  const to = winningChances(playedScore);
+  if (!isBlunder(from, to)) return { from, to };
 
-  const others = legalMoves(fen).filter((uci) => uci !== best.moves[0]);
-  const second = (await engine.search({ fen, depth: DEEP, only: others }))!; // your move is one of them
+  // Your own move is worth `to`, so the second-best is that or better.
+  const rest = others.filter((uci) => uci !== best.moves[0]);
+  const next = rest.length > 0 ? await engine.search({ fen, depth: DEEP, only: rest }) : null;
+  const second = Math.min(from, Math.max(to, next ? winningChances(next.score) : 0));
   const before = moves[ply - 1];
-  return {
+  const blunder: Blunder = {
     ply,
     fen,
     ...(before && { before: { fen: before.fenBefore, move: uciOf(before) } }),
@@ -106,8 +116,9 @@ async function lookAgain(moves: readonly LineMove[], ply: number, draw: DrawReas
     playedScore,
     from,
     to,
-    second: Math.min(from, winningChances(second.score)),
+    second,
   };
+  return { from, to, blunder };
 }
 
 const legalMoves = (fen: string): string[] => replay(fen, []).moves({ verbose: true }).map((m) => uciOf(toMoveInput(m)));

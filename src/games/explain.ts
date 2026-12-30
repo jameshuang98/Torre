@@ -28,14 +28,35 @@ const UNEVEN = 2;
 export function explain(blunder: Blunder): Explanation {
   const best = playLine(blunder.fen, blunder.best).played;
   const yours = playLine(blunder.fen, [blunder.played, ...blunder.reply]).played;
-  const [ifBest, ifYours] = [balance(best), balance(yours)];
-  return {
-    yours: label(yours[0]!),
-    why: whyBad(blunder, yours, ifYours, ifBest),
-    better: label(best[0]!),
-    betterWhy: whyBetter(blunder, best, ifBest),
+  const before = blunder.before && playLine(blunder.before.fen, [blunder.before.move]).played[0];
+  const view: View = {
+    blunder,
+    best,
+    yours,
+    ifBest: balance(best),
+    ifYours: balance(yours),
+    justLost: before?.captured && { piece: before.captured, square: before.to },
   };
+  return { yours: label(yours[0]!), why: whyBad(view), better: label(best[0]!), betterWhy: whyBetter(view) };
 }
+
+/** A blunder with its two lines played out. */
+interface View {
+  blunder: Blunder;
+  best: readonly Move[];
+  /** Your move and the reply to it. */
+  yours: readonly Move[];
+  ifBest: Balance;
+  ifYours: Balance;
+  /** What the opponent took on the move before yours. Winning that much only makes up for it. */
+  justLost: { piece: PieceSymbol; square: Square } | undefined;
+}
+
+/** Does the better move take back what was just lost, on the same square? */
+const takesBack = ({ best, justLost }: View): boolean => justLost !== undefined && best[0]!.to === justLost.square;
+
+/** Does the better move win material, beyond what was just lost? */
+const winsMaterial = ({ ifBest, justLost }: View): boolean => ifBest.net - (justLost ? VALUE[justLost.piece] : 0) >= UNEVEN;
 
 /** "22... Nf4" */
 function label(move: Move): string {
@@ -107,11 +128,13 @@ const swap = (gained: readonly PieceSymbol[], paid: readonly PieceSymbol[]) => `
 const DRAWS: Record<DrawReason, (them: string) => string> = {
   stalemate: (them) => `It is stalemate: ${them} has no legal move and isn’t in check, so the game is a draw.`,
   material: () => 'It leaves too few pieces to checkmate with, so the game is a draw.',
-  repetition: () => 'It repeats the position for the third time, so the game is a draw.',
-  fifty: () => 'It is the fiftieth move for each side without a capture or a pawn move, so the game is a draw.',
+  repetition: () => 'It repeats the position once too often, so the game is a draw.',
+  fifty: () => 'Each side has now made fifty moves without a capture or a pawn move, so the game is a draw.',
 };
 
-function whyBad({ draw, playedScore, bestScore }: Blunder, line: readonly Move[], ifYours: Balance, ifBest: Balance): string {
+function whyBad(view: View): string {
+  const { yours: line, ifYours, ifBest, justLost } = view;
+  const { draw, playedScore, bestScore } = view.blunder;
   const mine = line[0]!;
   const them = colorName(mine.color === 'w' ? 'b' : 'w');
   if (draw) return DRAWS[draw](them);
@@ -125,20 +148,24 @@ function whyBad({ draw, playedScore, bestScore }: Blunder, line: readonly Move[]
     return `It lets ${them} force checkmate in ${n}${mated ? `: ${lineText(replies)}` : `, starting with ${label(reply)}`}.`;
   }
 
-  // Counted only as far as the better move wouldn't have lost as much.
+  // Only a loss that the line doesn't win back, and that the better move would have avoided.
   const paid = mine.captured ? VALUE[mine.captured] : 0;
-  const taken = reply.captured && VALUE[reply.captured] - paid + ifBest.net >= UNEVEN ? captureText(reply, 'your', paid) : null;
+  const stays = ifYours === NOTHING || ifYours.net <= -UNEVEN;
+  const avoidable = reply.captured !== undefined && VALUE[reply.captured] - paid + ifBest.net >= UNEVEN;
+  const taken = stays && avoidable ? captureText(reply, 'your', paid) : null;
   if (taken) return taken;
   const loses = ifYours.net <= -UNEVEN && ifBest.net - ifYours.net >= UNEVEN;
   const fork = forkText(reply, replies[2], 'your');
   if (fork && ifBest.net > -UNEVEN) return fork;
   if (loses) return `After ${lineText(line.slice(1, ifYours.length))}, you have lost ${swap(ifYours.lost, ifYours.won)}.`;
   if (bestScore.kind === 'mate') return `It misses checkmate in ${bestScore.moves}.`;
-  if (ifBest.net >= UNEVEN && ifBest.net - ifYours.net >= UNEVEN) return `It misses a chance to win ${swap(ifBest.won, ifBest.lost)}.`;
+  if (justLost && takesBack(view)) return `It doesn’t take back on ${justLost.square}, where ${them} had just taken your ${NAMES[justLost.piece]}.`;
+  if (winsMaterial(view) && ifBest.net - ifYours.net >= UNEVEN) return `It misses a chance to win ${swap(ifBest.won, ifBest.lost)}.`;
   return `${them}’s best reply is ${label(reply)}${replies.length > 2 ? `, and Stockfish goes on ${lineText(replies.slice(1, 4))}` : ''}.`;
 }
 
-function whyBetter(blunder: Blunder, line: readonly Move[], ifBest: Balance): string {
+function whyBetter(view: View): string {
+  const { blunder, best: line, ifBest } = view;
   const move = line[0]!;
   const { bestScore, from } = blunder;
   if (bestScore.kind === 'mate') {
@@ -146,7 +173,8 @@ function whyBetter(blunder: Blunder, line: readonly Move[], ifBest: Balance): st
     const mates = line.length === 2 * bestScore.moves - 1 && new Chess(line.at(-1)!.after).isCheckmate();
     return `It forces checkmate in ${bestScore.moves}${mates ? `: ${lineText(line)}` : ''}.`;
   }
-  const wins = ifBest.net >= UNEVEN ? `It wins ${swap(ifBest.won, ifBest.lost)}${ifBest.length > 1 ? `: ${lineText(line.slice(0, ifBest.length))}` : ''}.` : null;
+  if (takesBack(view)) return `It takes back on ${move.to}. ${standing(from)}`;
+  const wins = winsMaterial(view) ? `It wins ${swap(ifBest.won, ifBest.lost)}${ifBest.length > 1 ? `: ${lineText(line.slice(0, ifBest.length))}` : ''}.` : null;
   const fact = captureText(move, 'the', 0) ?? forkText(move, line[2], 'the') ?? wins ?? rescueText(blunder, move) ?? pinText(move);
   return fact ? `${fact} ${standing(from)}` : standing(from);
 }
@@ -166,7 +194,7 @@ const legalCaptures = (fen: string, square: string): Move[] => new Chess(fen).mo
  * `paid` is the value of what the other side had just taken.
  */
 function captureText(move: Move, whose: 'your' | 'the', paid: number): string | null {
-  if (!move.captured || move.isEnPassant()) return null;
+  if (!move.captured) return null;
   const gain = VALUE[move.captured] - paid;
   const taken = whose === 'your' ? `your ${NAMES[move.captured]}` : `the ${NAMES[move.captured]} on ${move.to}`;
   const subject = whose === 'your' ? label(move) : 'It';
@@ -202,22 +230,28 @@ function forkText(move: Move, next: Move | undefined, whose: 'your' | 'the'): st
 /** The better move saves the piece your move left to be taken. */
 function rescueText({ fen, played, reply }: Blunder, move: Move): string | null {
   const taken = playLine(fen, [played, ...reply.slice(0, 1)]).played[1];
-  if (!taken?.captured || taken.to !== move.from) return null;
+  if (!taken?.captured || taken.to !== move.from || move.piece === 'p') return null;
   if (legalCaptures(move.after, move.to).length > 0) return null;
   return `It moves your ${NAMES[move.piece]} to safety.`;
 }
 
-/** "It pins the bishop on g5 to the king." */
+/** Would the piece on `from` attack the enemy king if the one on `square` weren't in the way? */
+function pins(fen: string, from: Square, square: Square): boolean {
+  const lifted = new Chess(fen);
+  const pinner = lifted.get(from)!;
+  const king = lifted.findPiece({ type: 'k', color: pinner.color === 'w' ? 'b' : 'w' })[0]!;
+  if (lifted.attackers(king, pinner.color).includes(from)) return false;
+  lifted.remove(square);
+  return lifted.attackers(king, pinner.color).includes(from);
+}
+
+/** "It pins the bishop on g5 to the king." Null if the same piece was pinning it already. */
 function pinText(move: Move): string | null {
   const chess = new Chess(move.after);
   if (chess.inCheck() || legalCaptures(move.after, move.to).length > 0) return null;
-  const them = chess.turn();
-  const king = chess.findPiece({ type: 'k', color: them })[0]!;
-  for (const piece of chess.board().flat()) {
-    if (piece?.color !== them || piece.type === 'k' || piece.type === 'p') continue;
-    const lifted = new Chess(move.after);
-    lifted.remove(piece.square);
-    if (lifted.attackers(king, move.color).includes(move.to)) return `It pins the ${NAMES[piece.type]} on ${piece.square} to the king.`;
-  }
-  return null;
+  const pinned = chess
+    .board()
+    .flat()
+    .find((p) => p && p.color !== move.color && p.type !== 'k' && p.type !== 'p' && pins(move.after, move.to, p.square) && !pins(move.before, move.from, p.square));
+  return pinned ? `It pins the ${NAMES[pinned.type]} on ${pinned.square} to the king.` : null;
 }

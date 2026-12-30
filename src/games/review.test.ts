@@ -92,6 +92,34 @@ describe('reviewGame', () => {
     expect(blunders[0]).toMatchObject({ draw: 'stalemate', to: 50, reply: [] });
   });
 
+  it('draws the ridge from the deep look, also when that clears the move', async () => {
+    const [position, after] = [opening, `${opening} Ba6`].map((sans) => {
+      const chess = new Chess();
+      for (const san of sans.split(' ')) chess.move(san);
+      return chess.fen();
+    });
+    // The quick look sees 53% fall to 25%. The deep one sees 53% fall to 45%.
+    const engine: Searcher = {
+      search: ({ fen, depth, only }) => {
+        const cp = fen === position ? 30 : fen === after ? (depth > 15 ? 50 : 300) : 0;
+        return Promise.resolve({ score: { kind: 'cp', cp }, moves: [only?.[0] ?? 'f1b5'] });
+      },
+    };
+    const { chances, blunders } = await reviewGame(game(`${opening} Ba6 bxa6`), engine);
+    expect(blunders).toEqual([]);
+    expect(chances.slice(4, 6)).toEqual([53, 45]);
+  });
+
+  it('sees a draw by repetition even where Stockfish likes the move that repeats', async () => {
+    const shuffle = 'Nf3 Nf6 Ng1 Ng8 Nf3 Nf6 Ng1';
+    const engine = scripted({ [shuffle]: { white: -900, best: 'Ng8' }, [`${shuffle} Ng8`]: { white: -900 } });
+    // Asked without the repeating move, the scripted engine gives 2 pawns less: still winning for Black.
+    const { blunders } = await reviewGame(game(`${shuffle} Ng8`, { you: 'b', result: 'drawn' }), engine);
+    expect(blunders[0]).toMatchObject({ draw: 'repetition', to: 50 });
+    expect(blunders[0]!.best[0]).not.toBe('f6g8');
+    expect(blunders[0]!.second).toBeGreaterThanOrEqual(50);
+  });
+
   it('counts a third repetition only if it ended the game', async () => {
     const shuffle = 'Nf3 Nf6 Ng1 Ng8 Nf3 Nf6 Ng1';
     const winning = { [shuffle]: { white: -900 }, [`${shuffle} Ng8`]: { white: -900 } };

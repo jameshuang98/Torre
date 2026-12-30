@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { dailyQuest, QUEST_PUZZLES } from '../ascent/quest';
-import { EMPTY_ASCENT } from '../ascent/store';
+import { collectNotices, EMPTY_ASCENT, getAscentProgress, resetAscentCache, STORAGE_KEY as ASCENT_KEY } from '../ascent/store';
 import { drillDay } from '../drills/today';
 import { EMPTY_PROGRESS, getPuzzleProgress, resetPuzzleProgressCache } from '../puzzles/store';
 import type { Blunder, Game, GameReview } from './model';
@@ -115,6 +115,28 @@ describe('puzzles from your blunders', () => {
     reload();
     recordBlunder(key, true, at(1));
     for (const day of [1, 2, 5, 30]) expect(dealt(at(day))).toEqual({ due: 0, fresh: 0 });
+  });
+
+  it('open again when you make the same blunder in a later game', () => {
+    const key = blunderPuzzles(withReview(review))[0]!.key;
+    recordBlunder(key, true, at(1));
+    const later = blunderPuzzles([{ ...game('new', at(10)), review }]);
+    const { cards } = getGamesProgress();
+    expect(blunderDay(later, cards, at(10)).due).toHaveLength(1);
+    const again = recordBlunder(key, true, at(10, 13));
+    expect(blunderDay(later, getGamesProgress().cards, at(10, 14)).due).toHaveLength(0);
+    expect(blunderDay(later, getGamesProgress().cards, at(10 + again.interval)).due).toHaveLength(1);
+  });
+
+  it('can finish the Daily Quest, and the System says so', () => {
+    localStorage.setItem(ASCENT_KEY, JSON.stringify({ cleared: [], lastRunEndedAt: Date.now() }));
+    resetAscentCache();
+    for (let i = 0; i < QUEST_PUZZLES; i++) {
+      expect(getAscentProgress().notices).toEqual([]);
+      recordBlunder(`k${i}`, true);
+      collectNotices(drillDay([], {}));
+    }
+    expect(getAscentProgress().notices).toMatchObject([{ kind: 'quest' }]);
   });
 
   it('count toward the Daily Quest once a day each, and leave your rating, rank and skills alone', () => {

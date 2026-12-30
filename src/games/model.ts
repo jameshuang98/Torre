@@ -19,7 +19,7 @@ export type GameResult = 'won' | 'lost' | 'drawn';
 
 /** One of your games, as imported. */
 export interface Game extends Account {
-  /** The site and its own id for the game. It names the game in the app's URLs too. */
+  /** The site, its own id for the game, and your color. It names the game in the app's URLs too. */
   id: string;
   /** Its page on the site. */
   url: string;

@@ -3,7 +3,7 @@ import { Chess } from 'chess.js';
 import type { Score } from '../engine/uci';
 import { winningChances } from './chances';
 import { explain } from './explain';
-import type { Blunder, DrawReason } from './model';
+import type { Blunder } from './model';
 
 const cp = (value: number): Score => ({ kind: 'cp', cp: value });
 const mate = (moves: number): Score => ({ kind: 'mate', moves });
@@ -15,10 +15,10 @@ function uci(fen: string, sans: string): string[] {
 }
 
 /** A blunder from a position, your move and the reply to it, and the better line. */
-function told(fen: string, yours: string, best: string, bestScore: Score, playedScore: Score, draw?: DrawReason) {
+function told(fen: string, yours: string, best: string, bestScore: Score, playedScore: Score, more: Partial<Blunder> = {}) {
   const [played, ...reply] = uci(fen, yours);
   const [from, to] = [winningChances(bestScore), winningChances(playedScore)];
-  const blunder: Blunder = { ply: 0, fen, played: played!, best: uci(fen, best), reply, bestScore, playedScore, from, to, second: to, ...(draw && { draw }) };
+  const blunder: Blunder = { ply: 0, fen, played: played!, best: uci(fen, best), reply, bestScore, playedScore, from, to, second: to, ...more };
   return explain(blunder);
 }
 
@@ -58,11 +58,26 @@ describe('why a move was a blunder', () => {
     expect(why).toBe('Black’s best reply is 1... Qxd5, and Stockfish goes on 2. g3 h6.');
   });
 
+  it('doesn’t call a piece lost if the line wins it back', () => {
+    // 35. Qxe5 takes the queen, but 35... Nd7+ forks king and queen. What Black really loses is the rook.
+    const { why } = told('r5k1/2Q2ppp/1K3n2/2p1N3/2P1q3/BP6/P5P1/8 b - - 6 34', 'Qxe5 Qxe5 Nd7+ Kc7 Nxe5 Bxc5 h6', 'Rxa3 Nf3 h6', cp(700), cp(150));
+    expect(why).not.toContain('takes your queen');
+  });
+
+  it('calls a missed recapture what it is, not a chance to win something', () => {
+    const fen = 'rnbqk2r/ppp1bppp/4pB2/3p4/2PP4/2N5/PP2PPPP/R2QKBNR b KQkq - 0 5';
+    const before = { fen: 'rnbqk2r/ppp1bppp/4pn2/3p2B1/2PP4/2N5/PP2PPPP/R2QKBNR w KQkq - 4 5', move: 'g5f6' };
+    const { why, betterWhy } = told(fen, 'O-O Bxe7 Qxe7 e3', 'Bxf6 e3 O-O Nf3', cp(-20), cp(-420), { before });
+    expect(`${why} ${betterWhy}`).not.toMatch(/chance to win|It wins/);
+    expect(betterWhy).toBe('It takes back on f6. The game would be about even.');
+    expect(told(fen, 'dxc4 e3 h6 Nf3', 'Bxf6 e3 O-O Nf3', cp(-20), cp(-420), { before }).why).toBe('It doesn’t take back on f6, where White had just taken your knight.');
+  });
+
   it('says which kind of draw it was', () => {
-    const stalemate = told('7k/8/6K1/8/8/8/5Q2/8 w - - 0 1', 'Qf7', 'Qf8#', mate(1), cp(0), 'stalemate');
+    const stalemate = told('7k/8/6K1/8/8/8/5Q2/8 w - - 0 1', 'Qf7', 'Qf8#', mate(1), cp(0), { draw: 'stalemate' });
     expect(stalemate).toEqual({ yours: '1. Qf7', why: 'It is stalemate: Black has no legal move and isn’t in check, so the game is a draw.', better: '1. Qf8#', betterWhy: 'It is checkmate.' });
-    const repeated = told('7k/8/6K1/8/8/8/5Q2/8 w - - 0 1', 'Qf3', 'Qf8#', mate(1), cp(0), 'repetition');
-    expect(repeated.why).toContain('third time');
+    const repeated = told('7k/8/6K1/8/8/8/5Q2/8 w - - 0 1', 'Qf3', 'Qf8#', mate(1), cp(0), { draw: 'repetition' });
+    expect(repeated.why).toBe('It repeats the position once too often, so the game is a draw.');
   });
 
   it('gives Stockfish’s reply when there’s no simple reason', () => {
@@ -93,5 +108,12 @@ describe('what the better move does', () => {
     expect(told('r2q1r2/p4pkp/4p3/3n2bQ/PpN5/3R4/1P3PPP/3R2K1 w - - 2 22', 'Ne5 Nf4', 'Rg3 h6 h4 Nf4', cp(-11), cp(-497)).betterWhy).toBe(
       'It pins the bishop on g5 to the king. The game would be about even.',
     );
+  });
+
+  it('doesn’t call a promotion safety, or a pin new when it was there already', () => {
+    const promotes = told('6k1/3P1r2/8/8/8/7P/8/2R3K1 w - - 0 1', 'h4 Rxd7', 'd8=Q+ Rf8 Qd5+', cp(1500), cp(20));
+    expect(promotes.betterWhy).toBe('You would be winning.');
+    const pinned = told('6k1/1bp1q1n1/np1p1rQ1/p2P3P/4P3/P1PN4/6B1/R3R1K1 w - - 0 1', 'Kh1 Rxg6', 'Qg4 Rf8 e5', cp(300), cp(-600));
+    expect(pinned.betterWhy).not.toContain('pins');
   });
 });

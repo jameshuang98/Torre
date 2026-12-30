@@ -74,7 +74,7 @@ describe('GamesPage', () => {
     saveImport(me, [game()]);
     show('/games', () => Promise.reject(new ImportError('Lichess has no player called Mee.')));
     importAs('Mee');
-    expect((await screen.findByText('Lichess has no player called Mee.')).getAttribute('role')).toBe('status');
+    expect((await screen.findByText('Lichess has no player called Mee.')).closest('[role=status]')).toBeTruthy();
     expect(screen.getByText('Them')).toBeTruthy();
     expect(getGamesProgress().account).toEqual(me);
   });
@@ -97,7 +97,8 @@ describe('GamePage', () => {
     const running = engine();
     vi.mocked(startEngine).mockReset().mockResolvedValue(running);
     const page = show('/games/lichess-a');
-    expect(await screen.findByText('You played 3. Qxe5+')).toBeTruthy();
+    const heading = await screen.findByText('You played 3. Qxe5+');
+    expect(document.activeElement).toBe(heading); // so the result is read out
     expect(screen.getByText('Your winning chances fell from 51% to 4%.')).toBeTruthy();
     expect(screen.getByText(/3\.\.\. Nxe5 takes your queen, and nothing can take back\./)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Blunder 1: 3. Qxe5+' })).toBeTruthy();
@@ -108,6 +109,7 @@ describe('GamePage', () => {
     vi.mocked(startEngine).mockClear();
     show('/games/lichess-a');
     expect(screen.getByText('You played 3. Qxe5+')).toBeTruthy();
+    expect(document.activeElement).toBe(document.body);
     expect(startEngine).not.toHaveBeenCalled();
   });
 

@@ -18,7 +18,7 @@ export interface BlunderPuzzle {
   blunder: Blunder;
 }
 
-/** The puzzles in your reviewed games, from your latest game to your oldest. */
+/** The puzzles in your reviewed games, from your latest game to your oldest. Each is from the latest game with that blunder. */
 export function blunderPuzzles(games: readonly SavedGame[]): readonly BlunderPuzzle[] {
   const byKey = new Map<string, BlunderPuzzle>();
   for (const game of games) {
@@ -32,12 +32,15 @@ export function blunderPuzzles(games: readonly SavedGame[]): readonly BlunderPuz
   return [...byKey.values()];
 }
 
-/** Solved the first time you saw it, so it never comes back. Only a miss puts a puzzle on the schedule. */
+/** Solved the first time you saw it, so it doesn't come back. Only a miss puts a puzzle on the schedule. */
 export const isSettled = (card: Review): boolean => card.right && card.at === card.firstAt;
 
-/** Today's puzzles from your blunders, on the same schedule as opening reviews. */
+/** Today's puzzles from your blunders, on the same schedule as opening reviews. Making the same mistake in a later game is a miss too. */
 export function blunderDay(puzzles: readonly BlunderPuzzle[], cards: Cards, now?: number): DrillDay<BlunderPuzzle> {
-  const open = puzzles.filter(({ key }) => !cards[key] || !isSettled(cards[key]));
+  const open = puzzles.filter(({ key, game }) => {
+    const card = cards[key];
+    return !card || !isSettled(card) || game.at > card.at;
+  });
   return drillDay(open, cards, now);
 }
 
