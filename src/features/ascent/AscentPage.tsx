@@ -5,6 +5,7 @@ import { dailyQuest, QUEST_PUZZLES } from '../../ascent/quest';
 import { skillLevel } from '../../ascent/skills';
 import { asIfLeft, currentFloor, isLocked, runState, useAscentProgress, type AscentProgress } from '../../ascent/store';
 import { useDrillDay } from '../../drills/useDrillDay';
+import { useGamesProgress } from '../../games/store';
 import { buildSquareStyles, MARK, noteArrows, noteMarks } from '../../chess/squareStyles';
 import { Board } from '../../components/Board';
 import { CheckIcon, CrownIcon, LockIcon } from '../../components/icons';
@@ -232,7 +233,7 @@ function RankCard({ progress }: { progress: PuzzleProgress }) {
 }
 
 function QuestCard({ puzzles, ascent }: { puzzles: PuzzleProgress; ascent: AscentProgress }) {
-  const quest = dailyQuest(puzzles, ascent, useDrillDay().day);
+  const quest = dailyQuest(puzzles, ascent, useDrillDay().day, useGamesProgress().cards);
   const { done, goal } = quest.reviews;
   return (
     <section className="card stat-card" aria-label="Daily Quest">

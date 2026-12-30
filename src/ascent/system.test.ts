@@ -36,23 +36,23 @@ const none = reviews(0);
 describe('the Daily Quest', () => {
   it('needs 15 puzzles, solved or missed, and one finished gate run', () => {
     const mixed = [...attempts(10), ...attempts(4, { solved: false })];
-    expect(dailyQuest(tried(mixed), floorAt(noon), none, noon)).toMatchObject({ puzzles: 14, floorTried: true, complete: false });
+    expect(dailyQuest(tried(mixed), floorAt(noon), none, {}, noon)).toMatchObject({ puzzles: 14, floorTried: true, complete: false });
     const enough = tried([...mixed, attempt({ solved: false })]);
-    expect(dailyQuest(enough, EMPTY_ASCENT, none, noon)).toMatchObject({ puzzles: 15, floorTried: false, complete: false });
-    expect(dailyQuest(enough, floorAt(noon), none, noon)).toMatchObject({ puzzles: 15, floorTried: true, complete: true });
+    expect(dailyQuest(enough, EMPTY_ASCENT, none, {}, noon)).toMatchObject({ puzzles: 15, floorTried: false, complete: false });
+    expect(dailyQuest(enough, floorAt(noon), none, {}, noon)).toMatchObject({ puzzles: 15, floorTried: true, complete: true });
   });
 
   it('starts over on a new local day', () => {
     const today = tried([...attempts(3, { at: lateYesterday }), ...attempts(15)]);
-    expect(dailyQuest(today, floorAt(noon), none, noon).complete).toBe(true);
-    expect(dailyQuest(today, floorAt(lateYesterday), none, noon)).toMatchObject({ puzzles: 15, floorTried: false });
-    expect(dailyQuest(today, floorAt(noon), none, earlyTomorrow)).toMatchObject({ puzzles: 0, floorTried: false, complete: false });
+    expect(dailyQuest(today, floorAt(noon), none, {}, noon).complete).toBe(true);
+    expect(dailyQuest(today, floorAt(lateYesterday), none, {}, noon)).toMatchObject({ puzzles: 15, floorTried: false });
+    expect(dailyQuest(today, floorAt(noon), none, {}, earlyTomorrow)).toMatchObject({ puzzles: 0, floorTried: false, complete: false });
   });
 });
 
 describe('the quest’s opening reviews', () => {
   const rest = [tried(attempts(15)), floorAt(noon)] as const;
-  const quest = (day: DrillDay) => dailyQuest(...rest, day, noon);
+  const quest = (day: DrillDay) => dailyQuest(...rest, day, {}, noon);
 
   it('are done when nothing is due', () => {
     expect(quest(none)).toMatchObject({ reviews: { done: 0, goal: 0 }, complete: true });
@@ -72,17 +72,17 @@ describe('the quest’s opening reviews', () => {
   });
 
   it('don’t replace the other parts', () => {
-    expect(dailyQuest(tried(attempts(14)), floorAt(noon), reviews(10), noon).complete).toBe(false);
-    expect(dailyQuest(rest[0], EMPTY_ASCENT, reviews(10), noon).complete).toBe(false);
+    expect(dailyQuest(tried(attempts(14)), floorAt(noon), reviews(10), {}, noon).complete).toBe(false);
+    expect(dailyQuest(rest[0], EMPTY_ASCENT, reviews(10), {}, noon).complete).toBe(false);
   });
 
   it('can’t undo a quest you’ve been told is complete', () => {
     const ascent = rest[1];
-    const [notice] = newNotices(rest[0], ascent, none, noon);
+    const [notice] = newNotices(rest[0], ascent, none, {}, noon);
     const told = { ...ascent, ...tell(ascent, notice!) };
-    expect(dailyQuest(rest[0], told, reviews(0, 0, 10), noon)).toMatchObject({ reviews: { done: 0, goal: 10 }, complete: true });
-    expect(newNotices(rest[0], told, reviews(0, 0, 10), noon)).toEqual([]);
-    expect(dailyQuest(rest[0], told, reviews(0, 0, 10), earlyTomorrow).complete).toBe(false);
+    expect(dailyQuest(rest[0], told, reviews(0, 0, 10), {}, noon)).toMatchObject({ reviews: { done: 0, goal: 10 }, complete: true });
+    expect(newNotices(rest[0], told, reviews(0, 0, 10), {}, noon)).toEqual([]);
+    expect(dailyQuest(rest[0], told, reviews(0, 0, 10), {}, earlyTomorrow).complete).toBe(false);
   });
 });
 
@@ -114,43 +114,43 @@ describe('skill levels', () => {
 describe('System pop-ups', () => {
   /** Everything due is told, and then dismissed. */
   const dismissAll = (puzzles: PuzzleProgress, ascent: AscentProgress, now = noon): AscentProgress => ({
-    ...newNotices(puzzles, ascent, none, now).reduce((a, n) => ({ ...a, ...tell(a, n) }), ascent),
+    ...newNotices(puzzles, ascent, none, {}, now).reduce((a, n) => ({ ...a, ...tell(a, n) }), ascent),
     notices: [],
   });
 
   it('announce the first rank once the rating settles, and not before', () => {
-    expect(newNotices(rated(1100, 111), EMPTY_ASCENT, none, noon)).toEqual([]);
-    expect(newNotices(rated(1100, 110), EMPTY_ASCENT, none, noon)).toEqual([{ kind: 'rank', rank: 'C', from: null }]);
-    expect(newNotices(rated(700), EMPTY_ASCENT, none, noon)).toEqual([{ kind: 'rank', rank: 'E', from: null }]);
+    expect(newNotices(rated(1100, 111), EMPTY_ASCENT, none, {}, noon)).toEqual([]);
+    expect(newNotices(rated(1100, 110), EMPTY_ASCENT, none, {}, noon)).toEqual([{ kind: 'rank', rank: 'C', from: null }]);
+    expect(newNotices(rated(700), EMPTY_ASCENT, none, {}, noon)).toEqual([{ kind: 'rank', rank: 'E', from: null }]);
   });
 
   it('announce a rank once, even when the rating wobbles around it', () => {
     const c = dismissAll(rated(1199), EMPTY_ASCENT);
-    expect(newNotices(rated(1199), c, none, noon)).toEqual([]);
-    expect(newNotices(rated(1200), c, none, noon)).toEqual([{ kind: 'rank', rank: 'B', from: 'C' }]);
+    expect(newNotices(rated(1199), c, none, {}, noon)).toEqual([]);
+    expect(newNotices(rated(1200), c, none, {}, noon)).toEqual([{ kind: 'rank', rank: 'B', from: 'C' }]);
     const b = dismissAll(rated(1200), c);
-    for (const rating of [1200, 1190, 990, 1201]) expect(newNotices(rated(rating), b, none, noon), `at ${rating}`).toEqual([]);
-    expect(newNotices(rated(1400), b, none, noon)).toEqual([{ kind: 'rank', rank: 'A', from: 'B' }]);
+    for (const rating of [1200, 1190, 990, 1201]) expect(newNotices(rated(rating), b, none, {}, noon), `at ${rating}`).toEqual([]);
+    expect(newNotices(rated(1400), b, none, {}, noon)).toEqual([{ kind: 'rank', rank: 'A', from: 'B' }]);
   });
 
   it('put two rank-ups you haven’t seen into one', () => {
     const c = dismissAll(rated(1100), EMPTY_ASCENT);
-    const b = { ...c, ...tell(c, newNotices(rated(1200), c, none, noon)[0]!) };
-    const a = { ...b, ...tell(b, newNotices(rated(1400), b, none, noon)[0]!) };
+    const b = { ...c, ...tell(c, newNotices(rated(1200), c, none, {}, noon)[0]!) };
+    const a = { ...b, ...tell(b, newNotices(rated(1400), b, none, {}, noon)[0]!) };
     expect(a.notices).toEqual([{ kind: 'rank', rank: 'A', from: 'C' }]);
-    expect(newNotices(rated(1400), a, none, noon)).toEqual([]);
+    expect(newNotices(rated(1400), a, none, {}, noon)).toEqual([]);
   });
 
   it('announce a finished quest once a day', () => {
     const done = { ...rated(1100, 200), history: attempts(15) };
-    const [notice, ...rest] = newNotices(done, floorAt(noon), none, noon);
+    const [notice, ...rest] = newNotices(done, floorAt(noon), none, {}, noon);
     expect(notice?.kind).toBe('quest');
     expect(rest).toEqual([]);
     const seen = dismissAll(done, floorAt(noon));
-    expect(newNotices(done, seen, none, noon)).toEqual([]);
+    expect(newNotices(done, seen, none, {}, noon)).toEqual([]);
 
     const nextDay = { ...done, history: [...done.history, ...attempts(15, { at: earlyTomorrow })] };
-    expect(newNotices(nextDay, seen, none, earlyTomorrow)).toEqual([]); // no floor yet that day
-    expect(newNotices(nextDay, { ...seen, lastRunEndedAt: earlyTomorrow }, none, earlyTomorrow)).toHaveLength(1);
+    expect(newNotices(nextDay, seen, none, {}, earlyTomorrow)).toEqual([]); // no floor yet that day
+    expect(newNotices(nextDay, { ...seen, lastRunEndedAt: earlyTomorrow }, none, {}, earlyTomorrow)).toHaveLength(1);
   });
 });

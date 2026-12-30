@@ -1,3 +1,4 @@
+import { positionKey } from '../chess/game';
 import type { LineMove, ParsedLine } from '../chess/pgn';
 import { isPracticable, type Opening } from '../openings/model';
 import { getOpening } from '../openings/registry';
@@ -12,15 +13,13 @@ export interface Answer {
 
 /** A position where it's your move, however many of your lines pass through it. */
 export interface Position {
-  /** The first four FEN fields. The move counters would tell two ways into the same position apart. */
+  /** See positionKey. */
   key: string;
   fen: string;
   /** The moves that led here in the first line that reaches it. The last one is the opponent's. */
   path: readonly LineMove[];
   answers: readonly [Answer, ...Answer[]];
 }
-
-const keyOf = (fen: string) => fen.split(' ').slice(0, 4).join(' ');
 
 /** Joins positions that are the same, in the order they first appear. */
 function merge(positions: Iterable<Position>): readonly Position[] {
@@ -58,7 +57,7 @@ export function positionsIn({ slug, name: opening, side, lines }: Opening): read
           move.color === you
             ? [
                 {
-                  key: keyOf(move.fenBefore),
+                  key: positionKey(move.fenBefore),
                   fen: move.fenBefore,
                   path: moves.slice(0, i),
                   answers: [{ move, lines: [{ slug, opening, id, name }] }],

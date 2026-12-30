@@ -1,5 +1,6 @@
 import type { DrillDay } from '../drills/today';
 import { isNum, isRecord, isStringArray, parseRecord } from '../lib/guards';
+import { getGamesProgress } from '../games/store';
 import { createLocalStore } from '../lib/localStore';
 import { isRank, type Rank } from '../puzzles/ranks';
 import { getPuzzleProgress, recordAttempt, type Attempt } from '../puzzles/store';
@@ -239,7 +240,7 @@ export function openNextLine(floor: number): OpenLine | null {
 /** Saves the pop-ups that have become due. Does nothing when there's no news, so call it after any change. */
 export function collectNotices(drills: DrillDay): void {
   const progress = store.get();
-  const news = newNotices(getPuzzleProgress(), progress, drills);
+  const news = newNotices(getPuzzleProgress(), progress, drills, getGamesProgress().cards);
   if (news.length > 0) store.set({ ...progress, ...news.reduce<SystemLog>(tell, progress) });
 }
 

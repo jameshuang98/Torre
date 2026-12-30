@@ -68,6 +68,9 @@ export function moveNumberOf(fen: string): number {
   return Number.isInteger(n) && n > 0 ? n : 1;
 }
 
+/** The position without its move counters, which would tell two ways into it apart. */
+export const positionKey = (fen: string): string => fen.split(' ').slice(0, 4).join(' ');
+
 export interface TargetSquare {
   square: Square;
   /** True for captures, including en passant (where the target square itself is empty). */

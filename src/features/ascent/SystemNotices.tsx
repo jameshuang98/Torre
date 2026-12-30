@@ -3,6 +3,7 @@ import type { Notice } from '../../ascent/notices';
 import { QUEST_PUZZLES } from '../../ascent/quest';
 import { collectNotices, dismissNotice, useAscentProgress } from '../../ascent/store';
 import { useDrillDay } from '../../drills/useDrillDay';
+import { useGamesProgress } from '../../games/store';
 import { usePuzzleProgress } from '../../puzzles/store';
 import { RankBadge } from '../puzzles/PuzzleStats';
 
@@ -11,7 +12,8 @@ export default function SystemNotices() {
   const puzzles = usePuzzleProgress();
   const ascent = useAscentProgress();
   const { day } = useDrillDay();
-  useEffect(() => collectNotices(day), [puzzles, ascent, day]);
+  const { cards } = useGamesProgress();
+  useEffect(() => collectNotices(day), [puzzles, ascent, day, cards]);
   return (
     // Always there, so screen readers announce what appears in it.
     <div className="system" role="status" aria-label="System">
