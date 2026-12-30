@@ -1175,6 +1175,7 @@ a {
    and the board scrolls into view clear of the sticky top bar. A floor's next line focuses its board. */
 .puzzle__title:focus,
 .review__title:focus,
+.game__move:focus,
 .line__board:focus,
 .lesson__title:focus,
 .gate-card__title:focus {
