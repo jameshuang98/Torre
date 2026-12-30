@@ -1,6 +1,6 @@
 ---
 name: verify-torre
-description: Drives the running Torre web app (board, library, practice mode, opening reviews, puzzle trainer, Ascent) in headless Chrome the way a user does, and saves screenshots and text as proof. Use to prove a UI or behavior change works, to reproduce a bug in the real app, or when asked to "verify in the app".
+description: Drives the running Torre web app (board, library, practice mode, opening reviews, puzzle trainer, game review, Ascent) in headless Chrome the way a user does, and saves screenshots and text as proof. Use to prove a UI or behavior change works, to reproduce a bug in the real app, or when asked to "verify in the app".
 ---
 
 # Verify Torre
@@ -86,4 +86,5 @@ If `drive.mjs` itself is killed, its browser can be left running. Find it by the
 - `drive.mjs`: the driver above. It needs Node 22+, and Chrome or Edge (set `TORRE_BROWSER` to use another path). It has no packages to install.
 - `journeys/*.mjs`: runnable recipes for the features in the map.
 - `opening-lines.mjs`: the right moves in an opening's lines, read from its file, for journeys that review them.
+- `sample-games.mjs`: two sample games in the form Lichess sends them, for journeys that import games.
 - `puzzle-board.mjs`: names the puzzle on the board and solves or misses it, for journeys that meet puzzles.

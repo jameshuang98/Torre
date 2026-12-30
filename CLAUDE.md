@@ -15,6 +15,7 @@ Torre is a personal chess trainer for an ~800–1200 rated player. It has two pa
 - The same goes for `src/openings/`: openings, your repertoire and `useLineSession`. The Library, lessons and drills compose them.
 - And for `src/drills/`: opening reviews. Cards, what's due and an opening's level are worked out from the repertoire and the results, never stored. Only `schedule.ts` uses `ts-fsrs`, and it must stay on 5.x (6 needs Node 24).
 - And for `src/engine/`: Stockfish. Pages call `startEngine()` when they need it and close it after. Only the `lite-single` build may end up in the app (ESLint checks it). `uci.ts` imports nothing, because the Node scripts share it.
+- And for `src/games/`: imports, reviews and the puzzles from your blunders. Those puzzles reuse the drills' schedule and the puzzle board, and never touch the rating. Every sentence `explain.ts` says must be checked on the board first.
 - The same goes for `src/puzzles/`. Pages compose `usePuzzleSession`, the loader and the store, and Ascent should reuse them rather than fork them.
 - And for `src/ascent/`: the tower's rules live there, and floors are data in `floors.ts`: puzzle floors, and opening floors drawn from the Library. A run's status is worked out from its results, never stored.
 - `public/puzzles/` is generated: never edit it by hand. Rebuild it, then run `npm run puzzles:verify` and `npm run check`. `npm test` replays only a sample.
@@ -24,6 +25,7 @@ Torre is a personal chess trainer for an ~800–1200 rated player. It has two pa
 - Chess explanations must be true. When writing annotations, double-check concrete claims (what a move attacks or defends), and run `npm run content:check` after changing a line or a lesson.
 
 ## Environment notes
+- Lichess and Chess.com turn away scripts and headless browsers. Test real imports in a normal browser, and use `.claude/skills/verify-torre/sample-games.mjs` for the rest.
 - The machine runs Node 26. `engines.node` is `^22.13.0 || ^24.0.0 || >=26.0.0`: Vitest 5 skips the odd releases 23 and 25, and typescript-eslint (via `eslint-visitor-keys`) needs 22.13+.
 - Tests run in Node by default. Files that need a DOM opt in with `// @vitest-environment happy-dom`. Node 25+ has its own `localStorage`, and Vitest 5 swaps in happy-dom's in those files. (Under Vitest 4, the storage tests failed on Node 26.)
 - TypeScript is pinned to 6.0 because TS 7 has no JS API, and typescript-eslint needs one.

@@ -5,9 +5,11 @@ A personal chess trainer for players around 800–1200. Two parts:
 - **Ascent**: climb a tower one floor at a time. Each floor is a short lesson, then a test you must pass to open the next one. The first 10 floors test you with puzzles on hanging pieces, forks, pins and basic mates, and floor 10 is a boss that allows no mistakes. Floors 11 to 15 are the Library's openings: you read the notes, then play the lines from memory. There's a Daily Quest, a skill level per tactic, and ranks from E to S.
 - **Library**: browse openings at your own pace. Every opening has an annotated main line, variations and traps, written plans for both sides, and a practice mode where the app plays your opponent's moves and you find yours. Add an opening to your repertoire, and Torre quizzes you on its moves just before you'd forget them.
 
+**Games** reviews the games you play elsewhere. Enter your Lichess or Chess.com username, and Stockfish finds the moves that cost you the most, says why, and turns them into puzzles that come back until you know them.
+
 There's also a **Puzzle trainer**, with about 28,000 Lichess puzzles rated 600–1799. It picks puzzles near your rating (easier, normal or harder, and optionally one theme such as forks or pins). Your puzzle rating sets your rank. And there's a free **Board** for playing out positions.
 
-Everything runs in the browser. There is no backend, and your repertoire, opening reviews, puzzle progress and tower progress are saved in the browser's local storage.
+Everything runs in the browser. There is no backend, and your repertoire, opening reviews, puzzle progress, tower progress and game reviews are saved in the browser's local storage. Your username goes only to the site you import from.
 
 ## Quick start
 
@@ -66,10 +68,19 @@ src/
     select.ts         Picks a puzzle by rating, difficulty and theme
     store.ts          Progress in local storage, synced across tabs
     usePuzzleSession.ts  Solving state machine (Ascent uses it too)
+  games/            Game review, independent of any page
+    model.ts          A game, its blunders and its review
+    sites.ts          Your latest games from Lichess or Chess.com
+    chances.ts        Winning chances, and what counts as a blunder or a puzzle
+    review.ts         Finds the blunders in a game with Stockfish
+    explain.ts        Says why a move was a blunder, checked on the board
+    puzzles.ts        The puzzles your blunders became, and today's
+    store.ts          Games, reviews and puzzle results in local storage
+    useReview.ts      Runs a review while its page is open
   ascent/           Tower rules, independent of any page
     floors.ts         The 15 floors: puzzles or an opening's lines, and the misses allowed
     store.ts          Cleared floors and the current run, in local storage
-    quest.ts          Daily Quest, worked out from your puzzles, reviews and floor attempts
+    quest.ts          Daily Quest, worked out from your puzzles (your games' too), reviews and floor attempts
     skills.ts         Skill level per tactic, from every puzzle you've solved
     notices.ts        Which System pop-ups are due
   components/       Board, MoveList, NavControls, PromotionPicker, ErrorBoundary
@@ -77,6 +88,7 @@ src/
     library/          Library catalog, opening page, line viewer + practice mode
     drills/           The review page, and its card in the Library
     puzzles/          Puzzle trainer page
+    games/            Your games, the review with its ridge, and the puzzles from your blunders
     board/            Free board
     ascent/           The tower, lesson and gate pages, and the System pop-ups
   theme/            Which theme is on, saved in local storage
@@ -151,6 +163,23 @@ Each opening has a level, the highest one that holds:
 Forgetting a move shortens its gap, so Mastered can drop back to Drilled.
 
 ts-fsrs stays on version 5: version 6 needs Node 24, and Torre supports Node 22.
+
+## Game review
+
+Torre asks for your latest 20 blitz, rapid and daily games (on Lichess, daily means correspondence). Bullet, classical and variants are left out. Chess.com serves games by month, so an import looks back over the last 12 months you played in.
+
+A game is analyzed the first time you open it. Stockfish takes a quick look at every position (depth 13), then a deeper one (depth 18) at each of your moves that seems to throw something away. On a fast computer that takes 3 to 10 seconds a game. The review is saved once it's whole, and never run again.
+
+- **Winning chances** are Stockfish's score on the curve Lichess uses: +1 is 59%, +3 is 75% and +9 is 96%. A forced mate is 0% or 100%.
+- **A blunder** costs you 20 points of winning chances or more. Losing a knight in an even game does (50% to 25%). Going from +9 to +6 doesn't (96% to 90%).
+- **A puzzle** is a blunder where every other move was at least 15 points worse than the best one.
+- **The reasons** are read off the board along Stockfish's lines. Nothing is called a fork, a pin or a free piece until `src/games/explain.ts` has checked that it is one. Material is only blamed if the better move doesn't lose it too.
+
+A puzzle you miss comes back on the opening reviews' schedule. One you solve first time doesn't. Each counts as a puzzle for the Daily Quest, but not for your rating, rank or skills.
+
+The three limits are at the top of `src/games/chances.ts`. Changing them doesn't change reviews you've already saved.
+
+Torre keeps your 500 latest games, at about 2 KB each.
 
 ## Editing a floor
 
