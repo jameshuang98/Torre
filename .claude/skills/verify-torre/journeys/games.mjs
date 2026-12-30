@@ -81,6 +81,7 @@ export default async function (t) {
   await t.expectText(`${total} / 15`, QUEST);
   const rated = await t.stored('torre:puzzles:v1');
   if (rated !== null && rated.history.length > 0) throw new Error('a puzzle from your games was rated');
+  await t.read((card) => document.querySelector(card).scrollIntoView({ block: 'end' }), QUEST);
   await t.snap('8-quest');
 
   await t.travel(1);
