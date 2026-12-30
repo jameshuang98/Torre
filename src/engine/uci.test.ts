@@ -43,9 +43,9 @@ describe('parseInfo', () => {
 describe('createEngine', () => {
   it('resolves to the last full score once the engine has decided', async () => {
     const { port, sent, say } = fakePort();
-    const found = createEngine(port).search({ fen: 'FEN', depth: 12, only: 'e2e4' });
+    const found = createEngine(port).search({ fen: 'FEN', depth: 12, only: ['e2e4', 'd2d4'] });
     await settle();
-    expect(sent).toEqual(['position fen FEN', expect.stringMatching(/^go depth 12 nodes \d+ searchmoves e2e4$/)]);
+    expect(sent).toEqual(['position fen FEN', expect.stringMatching(/^go depth 12 nodes \d+ searchmoves e2e4 d2d4$/)]);
     say('info depth 11 score cp 20 nodes 1 pv e2e4', 'info depth 12 score cp 34 nodes 2 pv e2e4 e7e5', 'info depth 12 score cp 60 lowerbound nodes 3 pv e2e4');
     say('bestmove e2e4 ponder e7e5');
     await expect(found).resolves.toEqual({ score: { kind: 'cp', cp: 34 }, moves: ['e2e4', 'e7e5'] });

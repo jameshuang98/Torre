@@ -86,7 +86,7 @@ export function encodePuzzle(p: Puzzle): PuzzleRow {
   return [p.id, p.fen, p.moves.join(' '), p.rating, p.popularity, p.plays, p.themes.join(' '), p.openingTags.join(' ')];
 }
 
-/** The puzzle's page on Lichess, for "view on Lichess" links. */
-export function lichessUrl(id: string): string {
-  return `https://lichess.org/training/${id}`;
+/** The puzzle's page on Lichess, as a link. */
+export function lichessPage(id: string): { href: string; text: string } {
+  return { href: `https://lichess.org/training/${id}`, text: 'View on Lichess' };
 }

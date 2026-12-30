@@ -94,7 +94,7 @@ async function judge(taught: TaughtMove, engine: Engine, depth: number): Promise
   const uci = `${from}${to}${promotion}`;
   engine.newGame(); // the same answer whichever moves this engine judged before
   const best = await engine.search({ fen, depth });
-  const played = best?.moves[0] === uci ? best : await engine.search({ fen, depth, only: uci });
+  const played = best?.moves[0] === uci ? best : await engine.search({ fen, depth, only: [uci] });
   if (!best || !played) throw new Error(`No score for ${moveLabel(taught.move)} in ${taught.places[0]}`);
   return {
     ...taught,

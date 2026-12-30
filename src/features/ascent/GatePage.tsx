@@ -17,8 +17,9 @@ import { nextPuzzle } from '../../puzzles/next';
 import { isProvisional } from '../../puzzles/rating';
 import { recentIds } from '../../puzzles/stats';
 import { getPuzzleProgress, usePuzzleProgress, type Attempt } from '../../puzzles/store';
+import { lichessPage } from '../../puzzles/types';
 import { PuzzlePlaceholder, type PlaceholderStatus } from '../puzzles/PuzzlePlaceholder';
-import { PuzzleTrainer } from '../puzzles/PuzzleTrainer';
+import { PuzzleTrainer, RatedOutcome } from '../puzzles/PuzzleTrainer';
 import { FloorHeader, FloorPage } from './FloorPage';
 import { GateCard, GateScore } from './GateCard';
 import { LinesGate } from './LinesGate';
@@ -144,7 +145,10 @@ function PuzzleGate({ floor, loader }: { floor: PuzzleFloor; loader: PuzzleLoade
           <PuzzleTrainer
             key={view.key}
             line={view.line}
-            attempt={view.attempt}
+            source={lichessPage(view.line.puzzle.id)}
+            outcome={
+              view.attempt ? <RatedOutcome puzzle={view.line.puzzle} attempt={view.attempt} provisional={isProvisional(rating)} /> : null
+            }
             onResult={(result) => {
               const attempt = settlePuzzle(view.line.puzzle.id, result);
               setView((v) => (v.kind === 'puzzle' ? { ...v, attempt } : v));
@@ -153,7 +157,6 @@ function PuzzleGate({ floor, loader }: { floor: PuzzleFloor; loader: PuzzleLoade
             nextLabel={run && runState(run).status !== 'running' ? 'See the result' : undefined}
             loadingNext={view.loadingNext}
             repeat={view.repeat}
-            provisional={isProvisional(rating)}
             autoFocus
           />
         </>

@@ -19,8 +19,8 @@ export interface SearchRequest {
   /** Must be a legal position: Stockfish quits on one where a king can be captured. */
   fen: string;
   depth: number;
-  /** Look only at this move, e.g. "e2e4" or "e7e8q". */
-  only?: string;
+  /** Look only at these moves, e.g. "e2e4" or "e7e8q". */
+  only?: readonly string[];
 }
 
 export interface SearchResult {
@@ -57,7 +57,7 @@ export function parseInfo(line: string): SearchResult | null {
 }
 
 interface Pending {
-  only: string | undefined;
+  only: readonly string[] | undefined;
   latest: SearchResult | null;
   resolve(result: SearchResult | null): void;
   reject(error: Error): void;
@@ -85,8 +85,8 @@ export function createEngine(port: UciPort): Engine {
       pending = null;
       if (line.startsWith('bestmove (none)')) resolve(null);
       else if (!latest) reject(new Error('The engine gave a move without a score'));
-      // Asked about a move that isn't legal, Stockfish looks at all the others instead.
-      else if (only && latest.moves[0] !== only) reject(new Error(`${only} is not a legal move here`));
+      // Asked only about moves that aren't legal, Stockfish looks at all the others instead.
+      else if (only && !only.includes(latest.moves[0]!)) reject(new Error(`Not legal here: ${only.join(' ')}`));
       else resolve(latest);
     } else {
       pending.latest = parseInfo(line) ?? pending.latest;
@@ -103,7 +103,7 @@ export function createEngine(port: UciPort): Engine {
             if (failure) return reject(failure);
             pending = { only, latest: null, resolve, reject };
             port.send(`position fen ${fen}`);
-            port.send(`go depth ${depth} nodes ${MOST_NODES}${only ? ` searchmoves ${only}` : ''}`);
+            port.send(`go depth ${depth} nodes ${MOST_NODES}${only ? ` searchmoves ${only.join(' ')}` : ''}`);
           }),
       );
       queue = result.catch(() => undefined);

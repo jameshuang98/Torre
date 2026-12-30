@@ -1,5 +1,6 @@
 import { createEmptyCard, fsrs, Rating, State } from 'ts-fsrs';
 import { DAY_MS, localDay } from '../lib/day';
+import { isNum, isRecord } from '../lib/guards';
 
 /** What your reviews of one position add up to. */
 export interface Review {
@@ -16,6 +17,9 @@ export interface Review {
   everRight: boolean;
   firstAt: number;
 }
+
+/** Results by key: a position in your repertoire, or a blunder of yours. One you've never reviewed isn't here. */
+export type Cards = Readonly<Record<string, Review>>;
 
 const scheduler = fsrs({ enable_short_term: false, enable_fuzz: false });
 
@@ -54,4 +58,30 @@ export function review(prev: Review | null, right: boolean, at: number): Review 
     everRight: right || (prev?.everRight ?? false),
     firstAt: prev?.firstAt ?? at,
   };
+}
+
+/**
+ * The cards after one more result. A card that isn't due keeps the result it has, so only the first one
+ * counts, even with the page open in two tabs.
+ */
+export function addResult(cards: Cards, key: string, right: boolean, at: number): Cards {
+  const prev = cards[key] ?? null;
+  return prev && !isDue(prev, at) ? cards : { ...cards, [key]: review(prev, right, at) };
+}
+
+function parseReview(value: unknown): Review | null {
+  if (!isRecord(value)) return null;
+  const { stability, difficulty, at, interval, right, everRight, firstAt } = value;
+  if (!isNum(stability) || stability <= 0 || !isNum(difficulty) || difficulty < 1 || difficulty > 10) return null;
+  if (!isNum(at) || !isNum(firstAt) || !isNum(interval) || !Number.isInteger(interval) || interval < 1) return null;
+  if (typeof right !== 'boolean' || typeof everRight !== 'boolean') return null;
+  return { stability, difficulty, at, interval, right, everRight, firstAt };
+}
+
+/** Reads saved cards, keeping every one that is still valid. */
+export function parseCards(value: unknown): Cards {
+  const cards = Object.entries(isRecord(value) ? value : {})
+    .map(([key, card]) => [key, parseReview(card)] as const)
+    .filter((entry): entry is [string, Review] => entry[1] !== null);
+  return Object.fromEntries(cards);
 }

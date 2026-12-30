@@ -11,7 +11,7 @@ const DEPTHS = { quick: 1, deep: 2 };
 /** Answers from a table: the score of the best move, and of the taught move when that is another one. */
 function scriptedEngine(best: { move: string; score: Score }, taught: Score): Engine {
   return {
-    search: ({ only }) => Promise.resolve(only ? { score: taught, moves: [only] } : { score: best.score, moves: [best.move] }),
+    search: ({ only }) => Promise.resolve(only ? { score: taught, moves: [...only] } : { score: best.score, moves: [best.move] }),
     newGame: () => {},
     close: () => {},
   };
@@ -65,7 +65,7 @@ describe('the content check', () => {
       newGame: () => void asked.push('new game'),
       search: ({ fen, only }) => {
         if (!only) asked.push(fen.split(' ')[0]!);
-        return Promise.resolve({ score: cp(only === 'e2e4' ? -200 : only ? -500 : 0), moves: [only ?? 'd2d4'] });
+        return Promise.resolve({ score: cp(only?.[0] === 'e2e4' ? -200 : only ? -500 : 0), moves: [only?.[0] ?? 'd2d4'] });
       },
       close: () => {},
     };
@@ -78,7 +78,7 @@ describe('the content check', () => {
   it('looks deeper at a move that seems half a pawn worse, and believes the deep look', async () => {
     const lossAt = (losses: Record<number, number>): Engine => ({
       ...scriptedEngine({ move: 'd2d4', score: cp(0) }, cp(0)),
-      search: ({ depth, only }) => Promise.resolve({ score: cp(only ? -losses[depth]! : 0), moves: [only ?? 'd2d4'] }),
+      search: ({ depth, only }) => Promise.resolve({ score: cp(only ? -losses[depth]! : 0), moves: [only?.[0] ?? 'd2d4'] }),
     });
     const judged = async (losses: Record<number, number>) => (await judgeAll([firstMove('1. e4 *')], [lossAt(losses)], DEPTHS))[0]!.loss;
     expect(await judged({ 1: 50, 2: 120 })).toBe(1.2);

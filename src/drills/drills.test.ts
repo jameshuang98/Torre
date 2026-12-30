@@ -126,7 +126,7 @@ function reviewed(...results: [Position, boolean, number][]): DrillProgress {
   return { ...EMPTY_DRILLS, cards };
 }
 const day = (positions: readonly Position[], progress: DrillProgress, now: number) => {
-  const { due, fresh, ...rest } = drillDay(positions, progress, now);
+  const { due, fresh, ...rest } = drillDay(positions, progress.cards, now);
   const index = (p: Position) => positions.indexOf(p);
   return { ...rest, done: rest.done.map((r) => r.right), due: due.map(index), fresh: fresh.map(index) };
 };

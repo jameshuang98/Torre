@@ -9,10 +9,10 @@ import { checkedKingSquare, colorName } from '../../chess/game';
 import { buildSquareStyles, MARK, type SquareMark } from '../../chess/squareStyles';
 import { useMoveInput } from '../../chess/useMoveInput';
 import { useArrivalFocus } from '../../lib/useArrivalFocus';
-import type { PuzzleLine, PuzzlePly } from '../../puzzles/line';
+import type { PuzzlePly, SolvableLine } from '../../puzzles/line';
 import { formatRatingChange } from '../../puzzles/rating';
 import type { Attempt } from '../../puzzles/store';
-import { lichessUrl } from '../../puzzles/types';
+import type { Puzzle } from '../../puzzles/types';
 import { usePuzzleSession, type PuzzleResult, type PuzzleSession } from '../../puzzles/usePuzzleSession';
 import { RatingValue } from './PuzzleStats';
 import { themeName } from './themes';
@@ -25,17 +25,19 @@ function plyLabel(ply: PuzzlePly): string {
 }
 
 interface PuzzleTrainerProps {
-  line: PuzzleLine;
-  /** The saved attempt, once the rated result is in. */
-  attempt: Attempt | null;
+  line: SolvableLine;
+  /** False for a puzzle from one of your games: a miss brings it back, but your rating stays out of it. */
+  rated?: boolean;
+  /** Where the puzzle comes from, to open once it's over. */
+  source: { href: string; text: string };
+  /** What the result means, shown once it's in. */
+  outcome: ReactNode;
   onResult: (result: PuzzleResult) => void;
   onNext: () => void;
   /** True while the next puzzle is loading. The board takes no moves meanwhile, so a puzzle you've started is never swapped out. */
   loadingNext: boolean;
   /** You've tried every puzzle near your rating (with this theme) recently, so this one is a repeat. */
   repeat?: boolean;
-  /** Your rating is still provisional (shown with a "?"). */
-  provisional?: boolean;
   /** Move focus here when the puzzle appears (after "Next puzzle"), bringing the board into view. */
   autoFocus?: boolean;
   /** The button that goes on after the result. "Next puzzle" unless something else follows. */
@@ -46,7 +48,7 @@ interface PuzzleTrainerProps {
 
 /** One puzzle on the board, with its status and actions. Give it a `key` per puzzle. */
 export function PuzzleTrainer(props: PuzzleTrainerProps) {
-  const { line, attempt, onResult, onNext, loadingNext, repeat = false, provisional = false } = props;
+  const { line, rated = true, source, outcome, onResult, onNext, loadingNext, repeat = false } = props;
   const session = usePuzzleSession(line, { onResult });
   const boardRef = useRef<HTMLElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -68,8 +70,7 @@ export function PuzzleTrainer(props: PuzzleTrainerProps) {
   const next = session.solutionNext;
   const arrows: Arrow[] = next ? [{ startSquare: next.move.from, endSquare: next.move.to, color: SOLUTION_ARROW }] : [];
 
-  // The result (rating change, puzzle rating, themes) shows once the rated attempt is over,
-  // since the themes would give hints. After a hint, that's when you finish or move on.
+  // The outcome shows once the rated attempt is over, since the themes would give hints. After a hint, that's when you finish or move on.
   const over = session.outcome !== null && (session.ended || mode !== 'rated');
 
   return (
@@ -95,15 +96,15 @@ export function PuzzleTrainer(props: PuzzleTrainerProps) {
       </section>
 
       <aside className="study__panel panel">
-        <PuzzleStatus session={session} headingRef={headingRef} />
+        <PuzzleStatus session={session} rated={rated} headingRef={headingRef} />
         {repeat && !over ? (
           <p className="hint puzzle__repeat">
             You’ve tried every puzzle that fits here recently, so this one comes round again.
           </p>
         ) : null}
         {/* The actions come before the result details, so on a phone they're right under the board. */}
-        <PuzzleActions session={session} onNext={onNext} nextLabel={props.nextLabel ?? 'Next puzzle'} loadingNext={loadingNext} />
-        {over && attempt ? <PuzzleOutcomeDetails session={session} attempt={attempt} provisional={provisional} /> : null}
+        <PuzzleActions session={session} onNext={onNext} nextLabel={props.nextLabel ?? 'Next puzzle'} loadingNext={loadingNext} source={source} />
+        {over ? outcome : null}
         {solution ? (
           <MoveList
             moves={line.plies.map((p): MoveListItem => ({ san: p.san, color: p.color, moveNumber: p.moveNumber }))}
@@ -117,7 +118,13 @@ export function PuzzleTrainer(props: PuzzleTrainerProps) {
   );
 }
 
-function PuzzleStatus({ session, headingRef }: { session: PuzzleSession; headingRef: RefObject<HTMLHeadingElement | null> }) {
+interface PuzzleStatusProps {
+  session: PuzzleSession;
+  rated: boolean;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+}
+
+function PuzzleStatus({ session, rated, headingRef }: PuzzleStatusProps) {
   const { you, mode, feedback, lastPly, outcome } = session;
   const them = you === 'w' ? 'b' : 'w';
   const find = `Find the best move for ${colorName(you)}`;
@@ -136,7 +143,7 @@ function PuzzleStatus({ session, headingRef }: { session: PuzzleSession; heading
   } else if (session.ended) {
     if (mode === 'practice') {
       title = 'Solved';
-      detail = 'Practice run, so your rating is unchanged.';
+      detail = rated ? 'Practice run, so your rating is unchanged.' : 'Practice run, so the first result stands.';
       tone = 'good';
     } else if (outcome?.solved) {
       title = 'Solved!';
@@ -147,7 +154,7 @@ function PuzzleStatus({ session, headingRef }: { session: PuzzleSession; heading
       tone = 'good';
     } else {
       title = 'Solved, with a hint';
-      detail = 'A hint counts as a miss, so this one is rated as failed.';
+      detail = rated ? 'A hint counts as a miss, so this one is rated as failed.' : 'A hint counts as a miss.';
     }
   } else if (feedback?.kind === 'correct') {
     title = 'Correct!';
@@ -164,7 +171,8 @@ function PuzzleStatus({ session, headingRef }: { session: PuzzleSession; heading
     detail = `${colorName(them)} played ${plyLabel(lastPly)}.`;
   }
 
-  const eyebrow = mode === 'rated' ? 'Rated puzzle' : mode === 'practice' ? 'Practice (unrated)' : 'Solution';
+  const attempt = rated ? 'Rated puzzle' : 'From your games';
+  const eyebrow = mode === 'rated' ? attempt : mode === 'practice' ? (rated ? 'Practice (unrated)' : 'Practice') : 'Solution';
   return (
     <div className="panel__header" role="status">
       <p className="eyebrow">{eyebrow}</p>
@@ -176,10 +184,18 @@ function PuzzleStatus({ session, headingRef }: { session: PuzzleSession; heading
   );
 }
 
-function PuzzleOutcomeDetails({ session, attempt, provisional }: { session: PuzzleSession; attempt: Attempt; provisional: boolean }) {
+interface RatedOutcomeProps {
+  puzzle: Puzzle;
+  /** The saved attempt. */
+  attempt: Attempt;
+  /** Your rating is still provisional (shown with a "?"). */
+  provisional: boolean;
+}
+
+/** How a rated puzzle changed your rating, with the puzzle's own rating and themes. */
+export function RatedOutcome({ puzzle, attempt, provisional }: RatedOutcomeProps) {
   const change = formatRatingChange(attempt.ratingBefore, attempt.ratingAfter);
   const direction = change.startsWith('+') ? 'up' : change.startsWith('±') ? 'same' : 'down';
-  const { puzzle } = session.line;
   return (
     <div className="puzzle-outcome">
       <dl className="puzzle-outcome__numbers">
@@ -213,9 +229,10 @@ interface PuzzleActionsProps {
   onNext: () => void;
   nextLabel: string;
   loadingNext: boolean;
+  source: { href: string; text: string };
 }
 
-function PuzzleActions({ session, onNext, nextLabel, loadingNext }: PuzzleActionsProps) {
+function PuzzleActions({ session, onNext, nextLabel, loadingNext, source }: PuzzleActionsProps) {
   const { mode, ended, outcome } = session;
   const settled = outcome !== null;
   const running = !ended && mode !== 'solution';
@@ -251,8 +268,8 @@ function PuzzleActions({ session, onNext, nextLabel, loadingNext }: PuzzleAction
           </button>
         ) : null}
         {settled && !running ? (
-          <a className="btn btn--ghost" href={lichessUrl(session.line.puzzle.id)} target="_blank" rel="noreferrer">
-            View on Lichess ↗
+          <a className="btn btn--ghost" href={source.href} target="_blank" rel="noreferrer">
+            {source.text} ↗
           </a>
         ) : null}
       </div>

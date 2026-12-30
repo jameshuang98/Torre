@@ -11,13 +11,13 @@ describe('the real Stockfish build', () => {
   });
 
   it('scores the one move you ask about', async () => {
-    const found = await engine.search({ fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', depth: 8, only: 'a1a7' });
+    const found = await engine.search({ fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', depth: 8, only: ['a1a7'] });
     expect(found?.moves[0]).toBe('a1a7');
     expect(found?.score.kind).toBe('cp');
   });
 
   it('refuses to score an illegal move, instead of scoring another one', async () => {
-    await expect(engine.search({ fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', depth: 8, only: 'a1b7' })).rejects.toThrow('a1b7 is not a legal move');
+    await expect(engine.search({ fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', depth: 8, only: ['a1b7'] })).rejects.toThrow('Not legal here: a1b7');
   });
 
   it('has nothing to say once the game is over', async () => {

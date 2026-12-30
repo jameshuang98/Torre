@@ -388,7 +388,7 @@ describe('parseAscent', () => {
     startRun(3);
     play('+-');
     deal();
-    collectNotices(drillDay([], EMPTY_DRILLS)); // 18 puzzles and two finished runs: today's quest is done
+    collectNotices(drillDay([], EMPTY_DRILLS.cards)); // 18 puzzles and two finished runs: today's quest is done
     const saved = getAscentProgress();
     expect(saved.notices).toMatchObject([{ kind: 'quest' }]);
     expect(saved.run!.open).not.toBeNull();
