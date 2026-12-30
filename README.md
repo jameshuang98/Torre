@@ -28,10 +28,11 @@ Then open http://localhost:5173.
 | `npm test` | Run the tests once (`npm run test:watch` to keep watching) |
 | `npm run lint` | ESLint, including the React hooks rules |
 | `npm run check` | Type-check, lint and test: run this before committing |
+| `npm run content:check` | Check the moves Torre teaches with Stockfish (see [Checking the moves](#checking-the-moves)) |
 | `npm run puzzles:build -- --source-date YYYY-MM-DD` | Rebuild `public/puzzles/` from the Lichess puzzle dump (see [Puzzle data](#puzzle-data)) |
 | `npm run puzzles:verify` | Replay every committed puzzle and name the first bad one |
 
-The two puzzle scripts run TypeScript directly in Node, so they need Node 22.18+, 24 or 26+. Everything else works on 22.13+.
+The content check and the two puzzle scripts run TypeScript directly in Node, so they need Node 22.18+, 24 or 26+. Everything else works on 22.13+.
 
 ## Project layout
 
@@ -43,6 +44,9 @@ src/
     annotations.ts    Lichess [%cal] arrows and [%csl] highlights
     useChessGame.ts   Analysis-board game state (moves + cursor)
     useMoveInput.ts   Click-to-move, drag and drop, promotion picker
+  engine/           Stockfish, independent of any page
+    uci.ts            Asks the engine about a position, one at a time
+    browser.ts        Starts it in a Web Worker, when a page asks for it
   openings/         Opening logic, independent of any page
     model.ts          An opening and its lines, read from its .pgn and .ts files
     registry.ts       Every opening in src/content/openings
@@ -79,7 +83,8 @@ src/
   styles/           global.css (the Classic theme), and themes/ (Wayfarer and its artwork)
   content/openings/ One .pgn + one .ts file per opening
   content/lessons/  One .pgn per puzzle floor
-scripts/            Node scripts that build and verify the puzzle data (helpers in lib/)
+  content/check.ts  The content check, which only its script loads
+scripts/            Node scripts: the content check, and building and verifying the puzzle data (helpers in lib/)
 public/puzzles/     Generated puzzle data: a manifest (index.json) plus one file per rating band
 data/raw/           The Lichess puzzle dump (git ignores it)
 ```
@@ -112,6 +117,17 @@ data/raw/           The Lichess puzzle dump (git ignores it)
    - Keep the explanations true: the tests check that every move is legal, but not whether the reasoning is right.
 2. Create `src/content/openings/<slug>.ts` with the metadata (name, ECO, side, role, style, plans, structure). Copy an existing one as a template.
 3. Run `npm test`. Every move is replayed, so a typo or illegal move fails with the opening and line named.
+4. Run `npm run content:check` to see if Stockfish finds a bad move in it.
+
+## Checking the moves
+
+`npm run content:check` asks Stockfish about every move in the Library's lines, for both sides, and every move the lessons on floors 1 to 10 ask you to find. It lists each one that is more than 1 pawn worse than the best move, with both moves, their scores and what follows. Missing a mate or allowing one counts as more than 1 pawn.
+
+A move that its line marks as a mistake (`?`, `??` or `?!`) is listed apart. The command changes nothing. If it lists a move you want to keep, such as one a trap needs, mark that move in the PGN.
+
+Every move gets a quick look first. One that seems at least half a pawn worse gets a deeper look, and that one decides. It takes about half a minute, using half of your processor.
+
+Scores near the 1-pawn limit can shift with the search depth, so read a move that is only just over it as a hint. `--quick` and `--deep` set the two depths (default 16 and 22): `npm run content:check -- --deep 24`.
 
 ## Opening reviews
 
@@ -160,7 +176,7 @@ A puzzle floor's lesson is `src/content/lessons/floor-NN.pgn`. Each game in the 
 
 `Claims0` states facts about the starting position, and `Claims3` about the position after three moves. `npm test` proves every claim on the board, along with every arrow, so a wrong count of defenders or a fork that isn't one makes it fail. The top of `src/features/ascent/lessons.test.ts` lists the claims you can use. When the text says something new about a position, add a claim for it.
 
-The tests don't check that your move is the best one. Check that yourself, for example on the Lichess analysis board, because the lesson turns every other move down.
+The tests don't check that your move is the best one. Run `npm run content:check` for that, because the lesson turns every other move down.
 
 ## Themes
 
@@ -205,4 +221,4 @@ The app is a static site.
 - [chess.js](https://github.com/jhlywa/chess.js) (BSD-2) for rules and [react-chessboard](https://github.com/Clariity/react-chessboard) (MIT) for the board.
 - [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) (MIT) schedules the opening reviews.
 - Puzzles from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0).
-- Planned: Stockfish (GPL-3). Its license matters only if Torre is ever distributed as closed source.
+- [Stockfish.js](https://github.com/nmrugg/stockfish.js) (GPL-3) is the engine, unmodified. The `stockfish` package holds five builds, and the app ships only the lite single-threaded one (about 1.9 MB). If you host Torre, you distribute Stockfish too, so keep its license notice and the link to its source.
