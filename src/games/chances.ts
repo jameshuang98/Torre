@@ -3,7 +3,7 @@ import type { Blunder } from './model';
 
 /** A move that costs you this many points of winning chances is a blunder: about a piece in an even game. */
 export const BLUNDER = 20;
-/** A blunder is a puzzle if every other move is at least this much worse than the best one. */
+/** A blunder is a puzzle if every other move is at least this much worse than the best one, or if only the best one forces mate. */
 export const CLEARLY_BEST = 15;
 
 /**
@@ -24,4 +24,7 @@ export function forOpponent(score: Score): Score {
 export const isBlunder = (from: number, to: number): boolean => from - to >= BLUNDER;
 
 /** Is one move clearly best? Then finding it is a fair puzzle. */
-export const isPuzzle = ({ before, from, second }: Blunder): boolean => before !== undefined && from - second >= CLEARLY_BEST;
+export function isPuzzle({ before, from, second }: Blunder): boolean {
+  const onlyMate = from === 100 && second < 100;
+  return before !== undefined && (onlyMate || from - second >= CLEARLY_BEST);
+}

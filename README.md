@@ -172,7 +172,7 @@ A game is analyzed the first time you open it. Stockfish takes a quick look at e
 
 - **Winning chances** are Stockfish's score on the curve Lichess uses: +1 is 59%, +3 is 75% and +9 is 96%. A forced mate is 0% or 100%.
 - **A blunder** costs you 20 points of winning chances or more. Losing a knight in an even game does (50% to 25%). Going from +9 to +6 doesn't (96% to 90%).
-- **A puzzle** is a blunder where every other move was at least 15 points worse than the best one.
+- **A puzzle** is a blunder where every other move was at least 15 points worse than the best one, or where only one move forced mate.
 - **The reasons** are read off the board along Stockfish's lines. Nothing is called a fork, a pin or a free piece until `src/games/explain.ts` has checked that it is one. Material is only blamed if the better move doesn't lose it too.
 
 A puzzle you miss comes back on the opening reviews' schedule. One you solve first time doesn't. Each counts as a puzzle for the Daily Quest, but not for your rating, rank or skills.

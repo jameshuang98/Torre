@@ -84,6 +84,7 @@ export default async function (t) {
   await t.expectText('Floor cleared', '.gate-card');
   await t.snap('6-cleared');
   await t.click('link', 'Go to floor 2');
+  await t.expectText('Step 1 of 3'); // the card you came from names floor 2 too, so wait for its lesson
   await t.expectText('Count the defenders');
   await t.click('link', '← The tower');
   await t.expectText('Floor 2 of 15', '.floor-card');

@@ -80,6 +80,9 @@ describe('reviewGame', () => {
     expect(isPuzzle(clear)).toBe(true);
     expect(isPuzzle({ ...clear, second: 39 })).toBe(false);
     expect(isPuzzle({ ...clear, before: undefined })).toBe(false);
+    // A forced mate is clearly best, unless another move forces one too.
+    expect(isPuzzle({ ...clear, from: 100, second: 97 })).toBe(true);
+    expect(isPuzzle({ ...clear, from: 100, second: 100 })).toBe(false);
   });
 
   it('counts a stalemate as the draw it is', async () => {
