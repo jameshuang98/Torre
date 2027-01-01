@@ -17,6 +17,6 @@
 
 { Your queen guards the seventh rank, so the king is stuck in the corner. Qc7 looks strong, but it takes the king's last square without giving check. That's stalemate, a draw. Leave your queen where she is and bring your king. Start with a diagonal step toward the corner. [%cal Rd7c7] }
 1. Kc4 { Black's king can only go back and forth between a8 and b8. Now walk straight up the c-file. } Kb8
-2. Kc5 { There's no hurry. Black has a move every time, so it isn't stalemate. } Ka8
+2. Kc5 { There's no hurry. Black has a move every time, so it isn't stalemate. Go on up to c6. } Ka8
 3. Kc6 { Your king guards b7 now, so the queen will be safe there. [%csl Gb7] } Kb8
 4. Qb7# { Mate. Black's king can't take the queen, because yours protects her. [%cal Gc6b7] } *

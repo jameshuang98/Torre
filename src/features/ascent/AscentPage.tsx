@@ -52,8 +52,8 @@ export default function AscentPage() {
 }
 
 function topic(floor: Floor): string {
+  if (floor.kind === 'puzzles' && floor.skill) return SKILLS[floor.skill].name;
   if (isBoss(floor)) return 'Boss';
-  if (floor.kind === 'puzzles') return SKILLS[floor.skill!].name;
   return floor.kind === 'opening' ? 'Opening' : 'Endgame';
 }
 

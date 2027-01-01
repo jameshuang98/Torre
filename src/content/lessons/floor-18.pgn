@@ -12,7 +12,7 @@
 [Claims3 "check; retreats 7; won"]
 
 { Your rook guards the fifth rank. You'd like Black's king to step in front of yours, so that you can check from the side again. It isn't there yet, so make a waiting move: slide the rook one square along the fifth rank. [%cal Yh5a5] }
-1. Rg5 { Black's king still can't cross the fifth rank, and it has to move. [%cal Yg5a5] } Kd6
+1. Rg5 { Black's king still can't cross the fifth rank, and it has to move. When it steps in front of yours, check from the side. [%cal Yg5a5] } Kd6
 2. Rg6+ { Face to face, with you to move. The check from the side pushes the king back one more rank. [%cal Gg6d6] } *
 
 [Step "Keep the rook safe"]

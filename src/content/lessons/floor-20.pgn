@@ -11,7 +11,7 @@
 [Claims0 "draws Qg6+ Qh4+"]
 [Claims1 "mate; defenders g5 w 1"]
 
-{ Second: can Black take my last piece? You have several checks. Some of them lose the queen, and a king can't give mate alone. Find the one that wins. [%csl Yh5] }
+{ Second: can Black take my last piece? You have several checks. Two of them lose the queen, and a king can't give mate alone. Find the one that's mate. [%csl Yh5] }
 1. Qg5# { Your king protects the queen, and Black's has nowhere to go. [%cal Gf4g5] } *
 
 [Step "And with a pawn"]

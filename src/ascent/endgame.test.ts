@@ -52,6 +52,11 @@ describe('endingOf', () => {
     expect(ending('8/k1P5/2K5/8/8/8/8/8', 'c8=B')?.text).toMatch(/^A king and a bishop can’t checkmate a king\./);
   });
 
+  it('doesn’t name a move that would have been a draw by the 50-move rule', () => {
+    expect(ending('8/3k4/8/8/4K3/2P5/8/8', 'c4', 97)?.text).toMatch(/ Only Kd5 still won\.$/);
+    expect(ending('8/3k4/8/8/4K3/2P5/8/8', 'c4', 99)?.text).toMatch(/so with the best defense it’s a draw\.$/);
+  });
+
   it('counts a third repetition and 50 quiet moves as draws, but not a mate on the 50th', () => {
     const back = 'Ra2 Kd5 Ra1 Ke5';
     expect(ending('8/8/8/4k3/8/8/8/R3K2R', back)).toBeNull();

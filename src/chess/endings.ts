@@ -45,7 +45,10 @@ export function pawnWins(king: number, lone: number, pawn: number): boolean {
   return table[key(king, lone, pawn)] === 1;
 }
 
-/** Every win with White to move. It starts from safe promotions and adds positions that lead to a known win, until there are no more. */
+/**
+ * Every win with White to move. It starts from safe promotions and adds positions that lead to a known win, until
+ * there are no more. A pawn only moves up, so each square can be finished before the one below it.
+ */
 function solvePawnEnding(): Uint8Array {
   const white = new Uint8Array(1 << 18);
   const black = new Uint8Array(1 << 18);
@@ -65,13 +68,18 @@ function solvePawnEnding(): Uint8Array {
     return around[king]!.some((to) => to !== pawn && !touching(to, lone) && black[key(to, lone, pawn)]);
   };
   const blackLoses = (king: number, lone: number, pawn: number) => {
-    const replies = around[lone]!.filter((to) => !touching(to, king) && !guards(pawn, to));
-    return replies.length > 0 && replies.every((to) => to !== pawn && white[key(king, to, pawn)]);
+    let replies = 0;
+    for (const to of around[lone]!) {
+      if (touching(to, king) || guards(pawn, to)) continue;
+      if (to === pawn || !white[key(king, to, pawn)]) return false;
+      replies++;
+    }
+    return replies > 0;
   };
 
-  for (let found = true; found; ) {
-    found = false;
-    for (let pawn = 8; pawn < 56; pawn++) {
+  for (let pawn = 55; pawn >= 8; pawn--) {
+    for (let found = true; found; ) {
+      found = false;
       for (let king = 0; king < 64; king++) {
         if (king === pawn) continue;
         for (let lone = 0; lone < 64; lone++) {

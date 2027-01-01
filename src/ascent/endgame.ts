@@ -46,7 +46,7 @@ function betterMoves(chess: Chess): string {
   if (!played) return '';
   const better = chess.moves().filter((san) => {
     chess.move(san);
-    const won = canForceMate(chess);
+    const won = canForceMate(chess) && !chess.isDraw(); // a repetition, or the 50th move
     chess.undo();
     return won;
   });
