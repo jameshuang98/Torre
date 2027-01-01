@@ -15,7 +15,7 @@ async function dealt(t) {
 export default async function (t) {
   await t.goto('/');
   await t.click('link', 'Ascent');
-  await t.expectText('Floor 1 of 15', '.floor-card');
+  await t.expectText('Floor 1 of 20', '.floor-card');
   await t.snap('1-tower');
   await t.click('button', 'Floor 2, Count the defenders, locked');
   await t.expectText('Clear floor 1, Loose pieces, to open it.', '.floor-card');
@@ -87,7 +87,7 @@ export default async function (t) {
   await t.expectText('Step 1 of 3'); // the card you came from names floor 2 too, so wait for its lesson
   await t.expectText('Count the defenders');
   await t.click('link', '← The tower');
-  await t.expectText('Floor 2 of 15', '.floor-card');
+  await t.expectText('Floor 2 of 20', '.floor-card');
   await t.expectText('11 / 15', 'section[aria-label="Daily Quest"]');
   await t.expectText('1 / 1', 'section[aria-label="Daily Quest"]');
   await t.snap('7-floor-2-open');
