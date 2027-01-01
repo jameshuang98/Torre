@@ -28,7 +28,7 @@ Read-only. It checks for a browser, a server that answers, that the server is To
 
 ```
 node .claude/skills/verify-torre/drive.mjs board        # one journey, live output
-node .claude/skills/verify-torre/drive.mjs all          # all of them at once, about 3 minutes because of the full climb
+node .claude/skills/verify-torre/drive.mjs all          # all of them at once, about 6 minutes because of the full climb
 node .claude/skills/verify-torre/drive.mjs path/to/my-check.mjs
 ```
 
@@ -86,5 +86,6 @@ If `drive.mjs` itself is killed, its browser can be left running. Find it by the
 - `drive.mjs`: the driver above. It needs Node 22+, and Chrome or Edge (set `TORRE_BROWSER` to use another path). It has no packages to install.
 - `journeys/*.mjs`: runnable recipes for the features in the map.
 - `opening-lines.mjs`: the right moves in an opening's lines, read from its file, for journeys that review them.
+- `endgame-board.mjs`: wins the endgame on the board, or spoils it with a stalemate, for journeys that play the engine.
 - `sample-games.mjs`: two sample games in the form Lichess sends them, for journeys that import games.
 - `puzzle-board.mjs`: names the puzzle on the board and solves or misses it, for journeys that meet puzzles.

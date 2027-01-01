@@ -34,4 +34,4 @@ Each file has an H1, one paragraph, then four H2s in this order: `Sub-features`,
 - [Opening reviews](./review.md): being quizzed on the repertoire, coming back on later days, mastery and the quest's reviews. Journeys: `review` and `quest`.
 - [Puzzle trainer](./puzzles.md): rated puzzles, rating, solutions and filters. Journey: `puzzles`.
 - [Your games](./games.md): importing games, the review with its ridge, and puzzles from your blunders. Journey: `games`.
-- [Ascent](./ascent.md): the tower, lessons, gates, opening floors, the Daily Quest and the System pop-ups. Journeys: `ascent`, and `tower` for the whole climb.
+- [Ascent](./ascent.md): the tower, lessons, gates, opening and endgame floors, the Daily Quest and the System pop-ups. Journeys: `ascent`, and `tower` for the whole climb.

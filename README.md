@@ -2,7 +2,7 @@
 
 A personal chess trainer for players around 800–1200. Two parts:
 
-- **Ascent**: climb a tower one floor at a time. Each floor is a short lesson, then a test you must pass to open the next one. The first 10 floors test you with puzzles on hanging pieces, forks, pins and basic mates, and floor 10 is a boss that allows no mistakes. Floors 11 to 15 are the Library's openings: you read the notes, then play the lines from memory. There's a Daily Quest, a skill level per tactic, and ranks from E to S.
+- **Ascent**: climb a tower one floor at a time. Each floor is a short lesson, then a test you must pass to open the next one. The first 10 floors test you with puzzles on hanging pieces, forks, pins and basic mates, and floor 10 is a boss that allows no mistakes. Floors 11 to 15 are the Library's openings: you read the notes, then play the lines from memory. On floors 16 to 20 you win basic endgames by checkmating Stockfish, and floor 20 is the last boss. There's a Daily Quest, a skill level per tactic, and ranks from E to S.
 - **Library**: browse openings at your own pace. Every opening has an annotated main line, variations and traps, written plans for both sides, and a practice mode where the app plays your opponent's moves and you find yours. Add an opening to your repertoire, and Torre quizzes you on its moves just before you'd forget them.
 
 **Games** reviews the games you play elsewhere. Enter your Lichess or Chess.com username, and Stockfish finds the moves that cost you the most, says why, and turns them into puzzles that come back until you know them.
@@ -42,6 +42,8 @@ The content check and the two puzzle scripts run TypeScript directly in Node, so
 src/
   chess/            Rules and board logic, independent of any page
     game.ts           Pure helpers: legal moves, promotion, game status
+    endings.ts        Exact answers on whether White can still win a basic endgame
+    endingTables.ts   Solves those endgames from scratch, to prove endings.ts (tests only)
     pgn.ts            PGN reader for study content (comments, glyphs, NAGs)
     annotations.ts    Lichess [%cal] arrows and [%csl] highlights
     useChessGame.ts   Analysis-board game state (moves + cursor)
@@ -49,6 +51,7 @@ src/
   engine/           Stockfish, independent of any page
     uci.ts            Asks the engine about a position, one at a time
     browser.ts        Starts it in a Web Worker, when a page asks for it
+    useEngine.ts      Keeps one running while a page is open
   openings/         Opening logic, independent of any page
     model.ts          An opening and its lines, read from its .pgn and .ts files
     registry.ts       Every opening in src/content/openings
@@ -78,8 +81,10 @@ src/
     store.ts          Games, reviews and puzzle results in local storage
     useReview.ts      Runs a review while its page is open
   ascent/           Tower rules, independent of any page
-    floors.ts         The 15 floors: puzzles or an opening's lines, and the misses allowed
+    floors.ts         The 20 floors: puzzles, an opening's lines or endgames, and the misses allowed
     store.ts          Cleared floors and the current run, in local storage
+    endgame.ts        When an endgame is over, and why
+    useEndgame.ts     Playing one against the engine
     quest.ts          Daily Quest, worked out from your puzzles (your games' too), reviews and floor attempts
     skills.ts         Skill level per tactic, from every puzzle you've solved
     notices.ts        Which System pop-ups are due
@@ -94,7 +99,7 @@ src/
   theme/            Which theme is on, saved in local storage
   styles/           global.css (the Classic theme), and themes/ (Wayfarer and its artwork)
   content/openings/ One .pgn + one .ts file per opening
-  content/lessons/  One .pgn per puzzle floor
+  content/lessons/  One .pgn per puzzle or endgame floor
   content/check.ts  The content check, which only its script loads
 scripts/            Node scripts: the content check, and building and verifying the puzzle data (helpers in lib/)
 public/puzzles/     Generated puzzle data: a manifest (index.json) plus one file per rating band
@@ -133,7 +138,7 @@ data/raw/           The Lichess puzzle dump (git ignores it)
 
 ## Checking the moves
 
-`npm run content:check` asks Stockfish about every move in the Library's lines, for both sides, and every move the lessons on floors 1 to 10 ask you to find. It lists each one that is more than 1 pawn worse than the best move, with both moves, their scores and what follows. Missing a mate or allowing one counts as more than 1 pawn.
+`npm run content:check` asks Stockfish about every move in the Library's lines, for both sides, and every move the tower's lessons ask you to find. It lists each one that is more than 1 pawn worse than the best move, with both moves, their scores and what follows. Missing a mate or allowing one counts as more than 1 pawn.
 
 A move that its line marks as a mistake (`?`, `??` or `?!`) is listed apart. The command changes nothing. If it lists a move you want to keep, such as one a trap needs, mark that move in the PGN.
 
@@ -183,15 +188,21 @@ Torre keeps your 500 latest games, at about 2 KB each.
 
 ## Editing a floor
 
-There are two kinds of floor, both in `src/ascent/floors.ts`. Floors 1 to 10 have a lesson and puzzles.
+There are three kinds of floor, all in `src/ascent/floors.ts`. Floors 1 to 10 have a lesson and puzzles.
 
 Floors 11 to 15 are openings. Each is one row, `opening(number, slug, teaser)`. Its lesson is the opening's page in the Library, and its test is every line you can practice, so there's nothing else to write. A new opening in the Library doesn't get a floor by itself: add a row, and a place on the map (see below).
 
 On an opening floor, a miss is a move you don't find first time. Leaving partway through a line is a miss too, and that line starts over, so a floor can't be passed by leaving.
 
-A puzzle floor's puzzles are one row in the same file: the theme of each puzzle, the misses allowed and the puzzle rating to aim for. `npm test` checks that the data has enough puzzles for it. The Wayfarer theme draws the floors on a map, so a new floor also needs a place there: add a `.tower__floor:nth-child(n)` rule in `src/styles/themes/wayfarer.css`, and draw the route to it in `art/map.svg`.
+Floors 16 to 20 are endgames. Each is one row, `endgame(number, name, teaser, maxMisses, positions)`, and has a lesson file. You play White, who moves first, against a lone king. White can have a queen, a rook, two rooks or a pawn. `npm test` checks that every starting position is a proven win, using the rules in `src/chess/endings.ts`. Those are proven too, against every position of these endgames. For other pieces, you'd have to extend both.
 
-A puzzle floor's lesson is `src/content/lessons/floor-NN.pgn`. Each game in the file is one step, where you play first and the last move is yours:
+On an endgame floor, anything but checkmate is a miss: a draw, leaving, or a position you can no longer win. That last one ends the game at once, and the page says why. A missed position is behind you, like a missed puzzle.
+
+A puzzle floor's puzzles are one row in the same file: the theme of each puzzle, the misses allowed and the puzzle rating to aim for. `npm test` checks that the data has enough puzzles for it.
+
+The Wayfarer theme draws the floors on a map, so a new floor also needs a place there: add a `.tower__floor:nth-child(n)` rule in `src/styles/themes/wayfarer.css`, and draw the route to it in `art/map.svg`.
+
+The lesson of a puzzle or endgame floor is `src/content/lessons/floor-NN.pgn`. Each game in the file is one step, where you play first and the last move is yours:
 
 ```pgn
 [Step "Two against one"]
