@@ -1,0 +1,28 @@
+[Step "The king goes first"]
+[FEN "8/8/3k4/8/8/4K3/2P5/8 w - - 0 1"]
+[Claims0 "only Kd4"]
+[Claims2 "only Kc4"]
+[Claims3 "won"]
+
+{ Don't rush the pawn: push it now and it's only a draw. Just one move wins here. Put your king face to face with Black's, with one square between them. }
+1. Kd4 { Now Black has to move, so its king must give way. Wherever it can, your king stays face to face with it. } Kc6
+2. Kc4 { Face to face again, and again it's the only move that wins. Your king clears the way, and the pawn follows behind. } *
+
+[Step "A move to spare"]
+[FEN "8/4k3/8/4K3/8/4P3/8/8 w - - 0 1"]
+[Claims1 "won"]
+[Claims3 "won; attackers e5 w 1; attackers e6 w 1; attackers e7 w 1"]
+
+{ The kings are face to face, but this time it's your move, and your king doesn't want to give way. Your pawn has a move to spare. }
+1. e4 { Now Black has to give way. When its king steps to one side, go forward on the other. } Kd7
+2. Kf6 { Your king guards e5, e6 and e7, every square the pawn still has to cross before the last one. [%csl Ge5,Ge6,Ge7] } *
+
+[Step "Look before you promote"]
+[FEN "8/k1P5/2K5/8/8/8/8/8 w - - 0 1"]
+[Claims0 "stalemates c8=Q"]
+[Claims1 "replies 1; attackers a6 w 0; won"]
+[Claims3 "mate"]
+
+{ Your pawn can promote. A queen is almost always right, but look what she would do here: Black's king wouldn't be in check and couldn't move. That's stalemate. Which piece wins instead? [%cal Yc7c8] }
+1. c8=R { A rook doesn't guard a6, so Black still has a move. [%csl Ya6] } Ka6
+2. Ra8# { Mate. Before you promote, check that it's mate or that Black still has a move. [%cal Ga8a6] } *

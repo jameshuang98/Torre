@@ -1,0 +1,32 @@
+[Step "Face to face"]
+[FEN "8/8/8/4k3/8/4K3/8/R7 w - - 0 1"]
+[Claims0 "attackers d4 w 1; attackers e4 w 1; attackers f4 w 1"]
+[Claims1 "check; retreats 6; won"]
+
+{ A rook can't give mate alone, so your king has to help. Here the kings face each other with one square between them, and yours guards the three squares in front of Black's. That's the moment to check from the side. [%csl Yd4,Ye4,Yf4] }
+1. Ra5+ { Your king guards the fourth rank here and the rook guards the fifth, so Black's king has to step back. [%cal Ga5e5] } *
+
+[Step "Wait for it"]
+[FEN "8/8/2k5/7R/3K4/8/8/8 w - - 0 1"]
+[Claims1 "attackers g5 b 0; won"]
+[Claims3 "check; retreats 7; won"]
+
+{ Your rook guards the fifth rank. You'd like Black's king to step in front of yours, so that you can check from the side again. It isn't there yet, so make a waiting move: slide the rook one square along the fifth rank. [%cal Yh5a5] }
+1. Rg5 { Black's king still can't cross the fifth rank, and it has to move. When it steps in front of yours, check from the side. [%cal Yg5a5] } Kd6
+2. Rg6+ { Face to face, with you to move. The check from the side pushes the king back one more rank. [%cal Gg6d6] } *
+
+[Step "Keep the rook safe"]
+[FEN "8/8/2k5/1R6/4K3/8/8/8 w - - 0 1"]
+[Claims0 "attackers b5 b 1; defenders b5 w 0"]
+[Claims1 "attackers h5 b 0; won"]
+
+{ Black's king attacks your rook. Lose it and the game is a draw, because a king can't give mate alone. Stay on the fifth rank, and go as far from Black's king as you can. [%csl Rb5] }
+1. Rh5 { Safe, and the fifth rank is still guarded. Now there's time to bring your king closer. [%cal Yh5a5] } *
+
+[Step "Mate at the edge"]
+[FEN "4k3/8/4K3/8/8/8/8/R7 w - - 0 1"]
+[Claims0 "attackers d7 w 1; attackers e7 w 1; attackers f7 w 1"]
+[Claims1 "mate"]
+
+{ Black's king is on the last rank, face to face with yours. You know what to do. [%csl Yd7,Ye7,Yf7] }
+1. Ra8# { That's the whole plan. Wait until the kings face each other, check from the side, and repeat until Black's king runs out of board. [%cal Ga8e8] } *

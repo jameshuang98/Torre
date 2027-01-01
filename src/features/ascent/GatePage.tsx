@@ -11,31 +11,37 @@ import {
   useAscentProgress,
   type GateRun,
 } from '../../ascent/store';
+import type { Engine } from '../../engine/uci';
 import type { PuzzleLine } from '../../puzzles/line';
 import { puzzleLoader, type PuzzleLoader } from '../../puzzles/loader';
 import { nextPuzzle } from '../../puzzles/next';
 import { isProvisional } from '../../puzzles/rating';
 import { recentIds } from '../../puzzles/stats';
 import { getPuzzleProgress, usePuzzleProgress, type Attempt } from '../../puzzles/store';
+import { lichessPage } from '../../puzzles/types';
 import { PuzzlePlaceholder, type PlaceholderStatus } from '../puzzles/PuzzlePlaceholder';
-import { PuzzleTrainer } from '../puzzles/PuzzleTrainer';
+import { PuzzleTrainer, RatedOutcome } from '../puzzles/PuzzleTrainer';
+import { EndgameGate } from './EndgameGate';
 import { FloorHeader, FloorPage } from './FloorPage';
 import { GateCard, GateScore } from './GateCard';
 import { LinesGate } from './LinesGate';
 import { useLeaving } from './useLeaving';
 import { leftText } from './words';
 
-/** A floor's gate: its puzzles or its lines, one after another, with only a few misses allowed. */
-export default function GatePage({ loader = puzzleLoader }: { loader?: PuzzleLoader }) {
+interface GatePageProps {
+  loader?: PuzzleLoader;
+  startEngine?: () => Promise<Engine>;
+}
+
+/** A floor's gate: its puzzles, lines or endgames, one after another, with only a few misses allowed. */
+export default function GatePage({ loader = puzzleLoader, startEngine }: GatePageProps) {
   return (
     <FloorPage>
-      {(floor) =>
-        floor.kind === 'opening' ? (
-          <LinesGate key={floor.number} floor={floor} />
-        ) : (
-          <PuzzleGate key={floor.number} floor={floor} loader={loader} />
-        )
-      }
+      {(floor) => {
+        if (floor.kind === 'opening') return <LinesGate key={floor.number} floor={floor} />;
+        if (floor.kind === 'endgame') return <EndgameGate key={floor.number} floor={floor} startEngine={startEngine} />;
+        return <PuzzleGate key={floor.number} floor={floor} loader={loader} />;
+      }}
     </FloorPage>
   );
 }
@@ -144,7 +150,10 @@ function PuzzleGate({ floor, loader }: { floor: PuzzleFloor; loader: PuzzleLoade
           <PuzzleTrainer
             key={view.key}
             line={view.line}
-            attempt={view.attempt}
+            source={lichessPage(view.line.puzzle.id)}
+            outcome={
+              view.attempt ? <RatedOutcome puzzle={view.line.puzzle} attempt={view.attempt} provisional={isProvisional(rating)} /> : null
+            }
             onResult={(result) => {
               const attempt = settlePuzzle(view.line.puzzle.id, result);
               setView((v) => (v.kind === 'puzzle' ? { ...v, attempt } : v));
@@ -153,7 +162,6 @@ function PuzzleGate({ floor, loader }: { floor: PuzzleFloor; loader: PuzzleLoade
             nextLabel={run && runState(run).status !== 'running' ? 'See the result' : undefined}
             loadingNext={view.loadingNext}
             repeat={view.repeat}
-            provisional={isProvisional(rating)}
             autoFocus
           />
         </>

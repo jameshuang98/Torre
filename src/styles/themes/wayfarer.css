@@ -109,6 +109,7 @@
   :is(.main, .page:not(.page--narrow)) > .muted,
   .opening > .backlink,
   .gate__note,
+  .games__status,
   .puzzles__credit {
     width: fit-content;
     padding: 0.3rem 0.8rem;
@@ -867,7 +868,7 @@
   .tower {
     position: relative;
     display: block;
-    aspect-ratio: 780 / 802;
+    aspect-ratio: 780 / 1112;
     margin: 13px 8px;
     background:
       radial-gradient(ellipse at center, transparent 60%, rgba(150, 96, 36, 0.3)),
@@ -898,21 +899,26 @@
   }
 
   /* Where the route in map.svg has each floor's stop. */
-  .tower__floor:nth-child(1) { left: 11.79%; top: 91.27%; }
-  .tower__floor:nth-child(2) { left: 25.13%; top: 82.04%; }
-  .tower__floor:nth-child(3) { left: 16.92%; top: 70.07%; }
-  .tower__floor:nth-child(4) { left: 32.05%; top: 62.09%; }
-  .tower__floor:nth-child(5) { left: 46.92%; top: 72.32%; }
-  .tower__floor:nth-child(6) { left: 60.26%; top: 85.04%; }
-  .tower__floor:nth-child(7) { left: 76.41%; top: 81.55%; }
-  .tower__floor:nth-child(8) { left: 71.79%; top: 66.33%; }
-  .tower__floor:nth-child(9) { left: 85.64%; top: 56.11%; }
-  .tower__floor:nth-child(10) { left: 77.44%; top: 43.14%; }
-  .tower__floor:nth-child(11) { left: 62.31%; top: 31.67%; }
-  .tower__floor:nth-child(12) { left: 43.33%; top: 24.94%; }
-  .tower__floor:nth-child(13) { left: 22.82%; top: 28.43%; }
-  .tower__floor:nth-child(14) { left: 15.38%; top: 11.97%; }
-  .tower__floor:nth-child(15) { left: 38.46%; top: 7.23%; }
+  .tower__floor:nth-child(1) { left: 11.79%; top: 93.71%; }
+  .tower__floor:nth-child(2) { left: 25.13%; top: 87.05%; }
+  .tower__floor:nth-child(3) { left: 16.92%; top: 78.42%; }
+  .tower__floor:nth-child(4) { left: 32.05%; top: 72.66%; }
+  .tower__floor:nth-child(5) { left: 46.92%; top: 80.04%; }
+  .tower__floor:nth-child(6) { left: 60.26%; top: 89.21%; }
+  .tower__floor:nth-child(7) { left: 76.41%; top: 86.69%; }
+  .tower__floor:nth-child(8) { left: 71.8%; top: 75.72%; }
+  .tower__floor:nth-child(9) { left: 85.64%; top: 68.35%; }
+  .tower__floor:nth-child(10) { left: 77.44%; top: 58.99%; }
+  .tower__floor:nth-child(11) { left: 62.31%; top: 50.72%; }
+  .tower__floor:nth-child(12) { left: 43.33%; top: 45.86%; }
+  .tower__floor:nth-child(13) { left: 22.82%; top: 48.38%; }
+  .tower__floor:nth-child(14) { left: 15.38%; top: 36.51%; }
+  .tower__floor:nth-child(15) { left: 38.46%; top: 33.09%; }
+  .tower__floor:nth-child(16) { left: 77.69%; top: 30.58%; }
+  .tower__floor:nth-child(17) { left: 86.67%; top: 18.53%; }
+  .tower__floor:nth-child(18) { left: 65.13%; top: 12.59%; }
+  .tower__floor:nth-child(19) { left: 36.67%; top: 18.17%; }
+  .tower__floor:nth-child(20) { left: 22.05%; top: 12.23%; }
 
   /* A painted medallion in a gold ring. */
   .rung {
@@ -1476,20 +1482,16 @@
     }
   }
 
-  @media (max-width: 540px) {
+  @media (max-width: 620px) {
     .topbar {
       gap: 0.35rem;
       padding-inline: 0.5rem;
     }
 
-    .wordmark span {
-      display: none;
-    }
-
     /* Metamorphous is too fine to read at the size that would fit here. */
     .topnav__link {
-      padding-inline: 0.4rem;
-      font: 700 1rem/1.4 var(--font);
+      padding-inline: clamp(0.12rem, 1.2vw, 0.5rem);
+      font: 700 clamp(0.86rem, 4.1vw, 1rem) / 1.4 var(--font);
     }
 
     .theme-toggle {

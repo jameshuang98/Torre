@@ -249,7 +249,7 @@ export function moveLabel(move: LineMove): string {
 }
 
 /** "1. e4 e5 2. Nf3", optionally with glyphs. Handles lines that start with Black to move. */
-export function formatMoves(moves: readonly LineMove[], { glyphs = false } = {}): string {
+export function formatMoves(moves: readonly Pick<LineMove, 'moveNumber' | 'color' | 'san' | 'glyph'>[], { glyphs = false } = {}): string {
   return moves
     .map((m, i) => {
       const san = glyphs && m.glyph ? m.san + m.glyph : m.san;

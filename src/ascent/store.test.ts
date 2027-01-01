@@ -12,12 +12,14 @@ import {
   getAscentProgress,
   isLocked,
   openNextLine,
+  openNextPosition,
   openPuzzle,
   parseAscent,
   resetAscentCache,
   runState,
   settleLeft,
   settleLine,
+  settlePosition,
   settlePuzzle,
   startRun,
   STORAGE_KEY,
@@ -112,7 +114,7 @@ describe('a gate run', () => {
   });
 
   it('can’t start on a locked floor, or one that doesn’t exist', () => {
-    for (const floor of [2, 3, 10, 11, 0, 16, 1.5]) expect(startRun(floor), `floor ${floor}`).toBe(false);
+    for (const floor of [2, 3, 10, 11, 0, 16, 21, 1.5]) expect(startRun(floor), `floor ${floor}`).toBe(false);
     expect(getAscentProgress().run).toBeNull();
     expect(startRun(1)).toBe(true);
   });
@@ -364,6 +366,98 @@ describe('an opening floor', () => {
   });
 });
 
+describe('an endgame floor', () => {
+  const run = () => getAscentProgress().run!;
+  const deck = (floor: number) => FLOORS[floor - 1]!.gate.deck;
+  const start = (floor: number) => {
+    if (getAscentProgress().cleared.length < floor - 1) save({ cleared: Array<number>(floor - 1).fill(2) });
+    expect(startRun(floor)).toBe(true);
+  };
+  /** Plays the next positions: "+" wins one, "-" doesn't. Returns the last one. */
+  function positions(results: string) {
+    let position = '';
+    for (const r of results) {
+      const open = openNextPosition(run().floor)!;
+      expect(settlePosition(open.at, r === '+')).toBe(true);
+      position = open.position;
+    }
+    return position;
+  }
+
+  it('opens when you beat floor 15, and not before', () => {
+    save({ cleared: [...Array<number>(9).fill(8), 5, 2, 2, 2, 2] });
+    expect(startRun(16)).toBe(false);
+    startRun(15);
+    for (const line of deck(15)) {
+      const open = openNextLine(15)!;
+      expect(open.line).toBe(line);
+      settleLine(open.at, 'finished');
+    }
+    expect(currentFloor(getAscentProgress())).toBe(16);
+    expect(startRun(16)).toBe(true);
+    expect(isLocked(getAscentProgress(), 17)).toBe(true);
+  });
+
+  it('is waiting for you if floor 15 was the top when you beat it', () => {
+    save({ cleared: [8, 7, 8, 6, 8, 8, 7, 8, 8, 5, 2, 1, 0, 2, 2], run: null, lastRunEndedAt: 5, notices: [], announced: { rank: 'C', questDay: null } });
+    expect(currentFloor(getAscentProgress())).toBe(16);
+    expect(getAscentProgress().cleared).toEqual([8, 7, 8, 6, 8, 8, 7, 8, 8, 5, 2, 1, 0, 2, 2]);
+  });
+
+  it('deals each position once, in order, and passes with one miss', () => {
+    start(16);
+    expect([positions('+'), positions('-')]).toEqual(deck(16).slice(0, 2));
+    expect(runState(run())).toMatchObject({ status: 'running', done: 2, solved: 1, missesLeft: 0 });
+    expect(positions('+')).toBe(deck(16)[2]);
+    expect(status()).toBe('passed');
+    expect(getAscentProgress().cleared[15]).toBe(2);
+    expect(getPuzzleProgress().history).toHaveLength(0); // no rating, rank or skills
+    refresh();
+    expect(currentFloor(getAscentProgress())).toBe(17);
+  });
+
+  it('fails on the second miss', () => {
+    start(16);
+    positions('--');
+    expect(status()).toBe('failed');
+    expect(openNextPosition(16)).toBeNull();
+    expect(currentFloor(getAscentProgress())).toBe(16);
+  });
+
+  it('allows the boss no miss, and passes it with none', () => {
+    start(20);
+    positions('+++-');
+    expect(status()).toBe('failed');
+    start(20);
+    positions('++++');
+    expect(status()).toBe('passed');
+    expect(getAscentProgress().cleared).toHaveLength(20);
+  });
+
+  it('counts a position you left as one miss, and it doesn’t come back', () => {
+    start(16);
+    const { at } = openNextPosition(16)!;
+    refresh();
+    expect(run().open).toEqual({ position: deck(16)[0], at });
+    expect(runState(asIfLeft(getAscentProgress()).run!)).toMatchObject({ done: 1, misses: 1 });
+    settleLeft();
+    settleLeft();
+    expect(run()).toEqual({ floor: 16, results: [false], open: null });
+    expect(settlePosition(at, true)).toBe(false);
+    expect(openNextPosition(16)!.position).toBe(deck(16)[1]);
+  });
+
+  it('only takes a result for what’s on the board', () => {
+    start(16);
+    expect(openNextLine(16)).toBeNull();
+    const { at } = openNextPosition(16)!;
+    expect(openNextPosition(16)).toBeNull();
+    expect(settlePosition(at + 1, true)).toBe(false);
+    expect(settleLine(at, 'finished')).toBe(false);
+    expect(run().results).toEqual([]);
+  });
+});
+
 describe('a run left yesterday', () => {
   it('counts for the day it was left, not the day it is found', () => {
     vi.useFakeTimers({ now: 1000 });
@@ -388,7 +482,7 @@ describe('parseAscent', () => {
     startRun(3);
     play('+-');
     deal();
-    collectNotices(drillDay([], EMPTY_DRILLS)); // 18 puzzles and two finished runs: today's quest is done
+    collectNotices(drillDay([], EMPTY_DRILLS.cards)); // 18 puzzles and two finished runs: today's quest is done
     const saved = getAscentProgress();
     expect(saved.notices).toMatchObject([{ kind: 'quest' }]);
     expect(saved.run!.open).not.toBeNull();

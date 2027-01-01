@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { tryMove, type MoveInput } from '../chess/game';
-import { plyFrom, sameMove, type PuzzleLine, type PuzzlePly } from './line';
+import { plyFrom, sameMove, type PuzzlePly, type SolvableLine } from './line';
 
 /** The opponent's setup move plays itself after this long. */
 export const FIRST_MOVE_DELAY_MS = 500;
@@ -9,7 +9,7 @@ export const FIRST_MOVE_DELAY_MS = 500;
 export const REPLY_DELAY_MS = 400;
 
 /**
- * rated: your one attempt, which changes your rating.
+ * rated: your one attempt, which counts. It changes your rating, unless the puzzle is from one of your games.
  * practice: a retry; wrong moves just snap back, and nothing is rated.
  * solution: stepping through the solution.
  */
@@ -78,7 +78,7 @@ const START: RunState = {
  * it isn't the stored move. Afterwards you can retry for practice or step
  * through the solution. The rating is settled once (`onResult`), never by a retry.
  */
-export function usePuzzleSession(line: PuzzleLine, options: PuzzleSessionOptions = {}) {
+export function usePuzzleSession(line: SolvableLine, options: PuzzleSessionOptions = {}) {
   const { onResult, firstMoveDelayMs = FIRST_MOVE_DELAY_MS, replyDelayMs = REPLY_DELAY_MS } = options;
   const { plies, you } = line;
   const [state, setState] = useState<RunState>(START);
@@ -186,7 +186,6 @@ export function usePuzzleSession(line: PuzzleLine, options: PuzzleSessionOptions
   const found = plies.slice(0, cursor).filter((p) => p.byPlayer).length + (alternative ? 1 : 0);
 
   return {
-    line,
     you,
     mode,
     fen,

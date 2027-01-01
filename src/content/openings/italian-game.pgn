@@ -74,7 +74,8 @@
 5. Nxf7?? { Forks the queen and rook, but it is a blunder. 5. Bxf7+ was necessary. }
 5... Qxg2 { Now the h1 rook is attacked. [%cal Rg2h1] }
 6. Rf1 Qxe4+ { Check, with the d4 knight ready to finish. }
-7. Be2 Nf3# { Checkmate. Every escape square is blocked by White's own pieces, and the e2 bishop can't take because it is pinned. [%csl Re1] }
+7. Be2?? { Allows mate at once. 7. Qe2 avoids it, but Black's d4 knight takes the queen. }
+7... Nf3# { Checkmate. Every escape square is blocked by White's own pieces, and the e2 bishop can't take because it is pinned. [%csl Re1] }
 *
 
 [Line "Avoiding the Blackburne Shilling trap"]

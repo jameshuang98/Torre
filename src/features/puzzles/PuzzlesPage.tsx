@@ -12,12 +12,12 @@ import {
   type Attempt,
   type PuzzlePrefs,
 } from '../../puzzles/store';
-import type { PuzzleManifest } from '../../puzzles/types';
+import { lichessPage, type PuzzleManifest } from '../../puzzles/types';
 import type { PuzzleResult } from '../../puzzles/usePuzzleSession';
 import { PuzzleControls } from './PuzzleControls';
 import { PuzzlePlaceholder, type PlaceholderStatus } from './PuzzlePlaceholder';
 import { PuzzleStats } from './PuzzleStats';
-import { PuzzleTrainer } from './PuzzleTrainer';
+import { PuzzleTrainer, RatedOutcome } from './PuzzleTrainer';
 
 interface Current {
   key: number;
@@ -128,18 +128,21 @@ export default function PuzzlesPage({ loader = puzzleLoader }: { loader?: Puzzle
   const savedTheme = progress.prefs.theme;
   const themeInUse = savedTheme && (manifest?.themes[savedTheme] ?? 0) > 0 ? savedTheme : null;
 
+  const attempt = saved?.key === current?.key ? saved?.attempt : undefined;
   let body;
   if (status.kind === 'ready' && current) {
     body = (
       <PuzzleTrainer
         key={current.key}
         line={current.line}
-        attempt={saved?.key === current.key ? saved.attempt : null}
+        source={lichessPage(current.line.puzzle.id)}
+        outcome={
+          attempt ? <RatedOutcome puzzle={current.line.puzzle} attempt={attempt} provisional={isProvisional(progress.rating)} /> : null
+        }
         onResult={onResult(current.key, current.line)}
         onNext={() => next(true)}
         loadingNext={loadingNext}
         repeat={current.repeat}
-        provisional={isProvisional(progress.rating)}
         autoFocus={current.focus}
         renderControls={controls}
       />

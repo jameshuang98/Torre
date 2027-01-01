@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Chess } from 'chess.js';
 import { Link } from 'react-router';
-import type { OpeningFloor, PuzzleFloor } from '../../ascent/floors';
+import type { EndgameFloor, OpeningFloor, PuzzleFloor } from '../../ascent/floors';
 import { checkedKingSquare, colorName } from '../../chess/game';
 import { buildSquareStyles, MARK, noteArrows, noteMarks, type SquareMark } from '../../chess/squareStyles';
 import { moveLabel } from '../../chess/pgn';
@@ -14,6 +14,7 @@ import { useLineSession, type LineSession } from '../../openings/useLineSession'
 import { OpeningStudy } from '../library/OpeningStudy';
 import { FloorHeader, FloorPage } from './FloorPage';
 import { lessonFor, type LessonStep } from './lessons';
+import { WORDS } from './words';
 
 /** A floor's lesson: a few positions, one at a time, each with a move to find. */
 export default function LessonPage() {
@@ -40,7 +41,8 @@ function OpeningLesson({ floor }: { floor: OpeningFloor }) {
   );
 }
 
-function Lesson({ floor }: { floor: PuzzleFloor }) {
+function Lesson({ floor }: { floor: PuzzleFloor | EndgameFloor }) {
+  const words = WORDS[floor.kind];
   const steps = lessonFor(floor.number);
   const [index, setIndex] = useState(0);
   const step = steps[index];
@@ -58,13 +60,13 @@ function Lesson({ floor }: { floor: PuzzleFloor }) {
           autoFocus={index > 0}
           skip={
             <Link to={gate} className="btn btn--ghost">
-              Skip to the puzzles
+              {words.skip}
             </Link>
           }
           onward={
             isLast ? (
               <Link to={gate} className="btn btn--primary">
-                Go to the puzzles
+                Go to the {words.unit}s
               </Link>
             ) : (
               <button type="button" className="btn btn--primary" onClick={() => setIndex(index + 1)}>
@@ -77,7 +79,7 @@ function Lesson({ floor }: { floor: PuzzleFloor }) {
         <>
           <p className="muted">This floor has no lesson yet.</p>
           <Link to={gate} className="btn btn--primary">
-            Go to the puzzles
+            Go to the {words.unit}s
           </Link>
         </>
       )}

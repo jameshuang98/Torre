@@ -1,0 +1,23 @@
+[Step "Can Black still move?"]
+[FEN "7k/8/5K2/8/8/8/6Q1/8 w - - 0 1"]
+[Claims0 "stalemates Qg6"]
+[Claims1 "mate; defenders g7 w 1"]
+
+{ This floor mixes the last four, and one miss ends your attempt. So ask two questions before every move. First: can Black still move? Here Qg6 would be stalemate. There's something better. [%cal Rg2g6] }
+1. Qg7# { Mate, and your king protects the queen. Every time you take squares away from Black's king, look for check, or leave it a move. [%cal Gf6g7] } *
+
+[Step "Can Black take it?"]
+[FEN "8/8/8/7k/5K2/6Q1/8/8 w - - 0 1"]
+[Claims0 "draws Qg6+ Qh4+"]
+[Claims1 "mate; defenders g5 w 1"]
+
+{ Second: can Black take my last piece? You have several checks. Two of them lose the queen, and a king can't give mate alone. Find the one that's mate. [%csl Yh5] }
+1. Qg5# { Your king protects the queen, and Black's has nowhere to go. [%cal Gf4g5] } *
+
+[Step "And with a pawn"]
+[FEN "8/2k5/8/3K4/8/2P5/8/8 w - - 0 1"]
+[Claims0 "only Kc5"]
+[Claims1 "won"]
+
+{ With a pawn there's a third question: does my king go first? Only one move wins here. }
+1. Kc5 { Face to face, with Black to move. Its king has to give way, and yours goes on. } *

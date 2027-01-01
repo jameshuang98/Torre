@@ -1145,36 +1145,15 @@ a {
   }
 }
 
-/* Four nav links don't fit beside the full wordmark on a phone: keep just the tower icon. */
-@media (max-width: 420px) {
+/* Five nav links don't fit beside the full wordmark on a phone: keep just the tower icon, and shrink with the screen. */
+@media (max-width: 620px) {
   .topbar {
-    gap: 0.75rem;
+    gap: 0.35rem;
+    padding: 0.6rem 0.5rem;
   }
 
   .wordmark span {
     display: none;
-  }
-
-  .topnav__link {
-    padding: 0.4rem 0.45rem;
-  }
-}
-
-/* Just above and well below that width, the theme toggle fits only with tighter gaps. */
-@media (min-width: 421px) and (max-width: 460px) {
-  .topbar {
-    gap: 0.5rem;
-  }
-
-  .topnav__link {
-    padding: 0.4rem 0.35rem;
-  }
-}
-
-@media (max-width: 374px) {
-  .topbar {
-    gap: 0.35rem;
-    padding: 0.6rem 0.5rem;
   }
 
   .topnav {
@@ -1182,7 +1161,8 @@ a {
   }
 
   .topnav__link {
-    padding: 0.4rem 0.3rem;
+    padding: 0.4rem clamp(0.12rem, 1.2vw, 0.5rem);
+    font-size: clamp(0.86rem, 4.1vw, 1rem);
   }
 }
 
@@ -1195,6 +1175,7 @@ a {
    and the board scrolls into view clear of the sticky top bar. A floor's next line focuses its board. */
 .puzzle__title:focus,
 .review__title:focus,
+.game__move:focus,
 .line__board:focus,
 .lesson__title:focus,
 .gate-card__title:focus {
@@ -1880,5 +1861,289 @@ a {
 
   .gate-card {
     padding: 1.25rem;
+  }
+}
+
+/* ---------- Your games ---------- */
+
+.games__header {
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.games__header :is(h1, p) {
+  margin: 0;
+}
+
+.library__filters .games__name {
+  width: 11rem;
+}
+
+.games__status {
+  margin: 0 0 1rem;
+}
+
+.games__status--failed {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.games .review-card {
+  margin-bottom: 1rem;
+}
+
+.games__empty p {
+  max-width: 62ch;
+  margin: 0;
+}
+
+.games__list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.games__row {
+  display: grid;
+  grid-template-columns: 4rem 15rem minmax(0, 1fr) 9rem 7rem;
+  align-items: center;
+  gap: 0.5rem 1.1rem;
+  padding: 0.6rem 1.1rem;
+}
+
+.games__row > .tag {
+  text-align: center;
+}
+
+.games__row > .btn {
+  justify-self: end;
+}
+
+.games__who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.games__who strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.games__count {
+  text-align: right;
+  font-weight: 600;
+}
+
+.games__count.muted {
+  font-weight: 400;
+}
+
+.ridge-line {
+  display: block;
+  width: 100%;
+  height: 40px;
+}
+
+.trail {
+  margin-bottom: 1rem;
+  padding: 0.55rem 1.1rem 0.25rem;
+}
+
+.trail__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+}
+
+.trail__title {
+  font-size: 1.35rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.trail__head p {
+  margin: 0;
+}
+
+/* A flag that stands on 100% reaches up beside the caption. */
+.ridge {
+  display: grid;
+  grid-template: auto 80px 1.4rem / 2.9rem minmax(0, 1fr);
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ridge__caption {
+  grid-column: 1 / -1;
+  margin: 0 0 0.7rem;
+  font-size: 0.9rem;
+}
+
+.ridge__scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin: -0.65em 0.5rem -0.65em 0;
+  text-align: right;
+}
+
+.ridge__plot {
+  position: relative;
+  margin-right: 1.6rem;
+}
+
+.ridge__plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ridge__area {
+  fill: color-mix(in srgb, var(--good) 34%, transparent);
+}
+
+.ridge__line {
+  fill: none;
+  stroke: var(--good);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.ridge__even {
+  stroke: var(--border);
+  stroke-dasharray: 5 5;
+}
+
+.ridge__pointer {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--text);
+  pointer-events: none;
+}
+
+.ridge__moves {
+  grid-column: 2;
+  position: relative;
+  margin-right: 1.6rem;
+}
+
+.ridge__moves span {
+  position: absolute;
+  top: 0.15rem;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* The pole stands on the ridge, and the whole flag is the button. */
+.flag {
+  position: absolute;
+  width: 34px;
+  height: 32px;
+  margin: -32px 0 0 -2px;
+  padding: 0;
+  font: 700 0.85rem/1 var(--font);
+  color: #fff;
+  background: linear-gradient(var(--text), var(--text)) 1px 0 / 2px 100% no-repeat;
+  border: 0;
+  cursor: pointer;
+}
+
+.flag::after {
+  content: '';
+  position: absolute;
+  left: -3px;
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.flag__cloth {
+  position: absolute;
+  inset: 6px auto auto 3px;
+  width: 22px;
+  height: 15px;
+  display: grid;
+  place-items: center;
+  padding-right: 4px;
+  background: #a3352c;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 50%, 100% 100%, 0 100%);
+}
+
+.flag:hover .flag__cloth,
+.flag[aria-pressed='true'] .flag__cloth {
+  background: #c9271c;
+}
+
+.flag[aria-pressed='true'] {
+  z-index: 1;
+}
+
+.flag[aria-pressed='true'] .flag__cloth {
+  inset: 0 auto auto 3px;
+  width: 29px;
+  height: 20px;
+}
+
+.reasons {
+  display: grid;
+  gap: 0.7rem;
+  min-height: 0;
+}
+
+.reasons__better {
+  color: var(--good);
+}
+
+.game__board,
+.game__move {
+  scroll-margin-top: 5rem;
+}
+
+@media (max-width: 900px) {
+  .games__row {
+    grid-template-columns: 4rem minmax(0, 1fr) auto;
+  }
+
+  .games__ridge {
+    order: 1;
+    grid-column: 1 / -1;
+  }
+
+  .games__ridge:empty {
+    display: none;
+  }
+
+  .games__count {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .games__row {
+    padding: 0.6rem 0.8rem;
+  }
+
+  .trail {
+    padding: 0.5rem 0.8rem 0.2rem;
+    margin-bottom: 0.7rem;
+  }
+
+  .ridge {
+    grid-template-rows: auto 72px 1.4rem;
   }
 }

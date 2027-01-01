@@ -39,13 +39,16 @@ Each phase ends with something usable. After each phase, a code review pass chec
 - Floors 11 to 15 in Ascent, one per Library opening, after the floor 10 boss. The lesson is the opening's Library notes, and you pass by playing its lines from memory with at most 2 misses. The Wayfarer map grew north of the castle to fit them.
 - Every move you're asked for has a note, and `npm test` checks that.
 
-## Next
+### Phase 5: Stockfish ✅
+- Stockfish 19 runs in a Web Worker: the "lite single-threaded" build, since GitHub Pages can't set the headers multi-threading needs. It's about 1.9 MB, and loads only on a page that uses it.
+- `npm run content:check` has it look at every move in the Library's lines and the tower's lessons, and lists those more than 1 pawn worse than the best one.
+- Games: enter your Lichess or Chess.com username to import your latest 20 blitz, rapid and daily games. A review shows each blunder on the board, with the better move and why. A finished review is saved, so no game is analyzed twice.
+- A blunder with one clearly best answer becomes a puzzle. Missed ones come back on the same schedule as opening reviews. They count toward the Daily Quest, but not toward your rating, rank or skills.
+- Floors 16 to 20 in Ascent: two rooks, queen, rook and pawn endgames, and a boss that mixes them. You pass by checkmating the engine. A draw, a position you can no longer win, or leaving is a miss.
+- Whether an endgame can still be won is exact, not the engine's opinion, and the tests prove it for every position of those endgames.
+- The Wayfarer map grew north again, over the sea to five islands.
 
-### Phase 5: Stockfish
-- Stockfish WASM in a Web Worker (single-threaded build, since GitHub Pages can't set the headers multi-threading needs).
-- Boss floors: convert endgames such as K+Q vs K and K+R vs K against the engine.
-- Game review: import your games from Lichess or Chess.com, flag blunders, and turn them into personal puzzles.
-- Check every Library main line with the engine for blunders.
+## Next
 
 ### Phase 6: Phone and hosting
 - Installable PWA with offline support, hosted on Vercel or GitHub Pages.
@@ -64,4 +67,4 @@ Each phase ends with something usable. After each phase, a code review pass chec
 ## Content backlog
 - More Library openings: 1...e5 for Black (Ruy Lopez and Scotch from Black's side), Scandinavian, French, King's Indian, Torre Attack.
 - "What you'll actually face": the most common replies at 1000–1600 from the Lichess opening explorer, cached.
-- More floors and lessons for Ascent: blunder-check habit, skewers and discovered attacks, opening principles, key endgames.
+- More floors and lessons for Ascent: blunder-check habit, skewers and discovered attacks, opening principles, harder endgames.

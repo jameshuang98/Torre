@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Chess } from 'chess.js';
 import sample from './fixtures/sample-puzzles.json';
-import { decodePuzzle, encodePuzzle, lichessUrl, PUZZLE_DATA_VERSION, type PuzzleBandFile } from './types';
+import { decodePuzzle, encodePuzzle, lichessPage, PUZZLE_DATA_VERSION, type PuzzleBandFile } from './types';
 
 const fixture = sample as PuzzleBandFile;
 
@@ -15,7 +15,7 @@ describe('puzzle contract', () => {
     expect(p.moves).toEqual(['e1d1', 'a2b2']);
     expect(p.themes).toEqual(['endgame', 'short']);
     expect(p.openingTags).toEqual([]);
-    expect(lichessUrl(p.id)).toBe('https://lichess.org/training/abc');
+    expect(lichessPage(p.id).href).toBe('https://lichess.org/training/abc');
   });
 });
 

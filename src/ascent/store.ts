@@ -1,5 +1,6 @@
 import type { DrillDay } from '../drills/today';
 import { isNum, isRecord, isStringArray, parseRecord } from '../lib/guards';
+import { getGamesProgress } from '../games/store';
 import { createLocalStore } from '../lib/localStore';
 import { isRank, type Rank } from '../puzzles/ranks';
 import { getPuzzleProgress, recordAttempt, type Attempt } from '../puzzles/store';
@@ -24,17 +25,23 @@ export interface OpenLine {
   at: number;
 }
 
+/** An endgame on the board, by its starting position. */
+export interface OpenPosition {
+  position: string;
+  at: number;
+}
+
 export interface GateRun {
   floor: number;
-  /** In the order they came: true for a puzzle solved or a line played to its end, false for a miss. */
+  /** In the order they came: true for a puzzle solved, a line played to its end or an endgame won, false for a miss. */
   results: readonly boolean[];
-  /** A puzzle or a line, whichever the floor has. */
-  open: OpenPuzzle | OpenLine | null;
+  /** A puzzle, a line or an endgame, whichever the floor has. */
+  open: OpenPuzzle | OpenLine | OpenPosition | null;
 }
 
 export interface AscentProgress {
   /**
-   * Best score on each cleared floor, floor 1 first: the puzzles you solved, or the misses you had left on an
+   * Best score on each cleared floor, floor 1 first: what you solved or won, or the misses you had left on an
    * opening floor. Its length is how high you've climbed, so gaps can't exist.
    */
   cleared: readonly number[];
@@ -62,7 +69,7 @@ export interface RunState {
   misses: number;
   /** Below zero once the run has failed. */
   missesLeft: number;
-  /** Puzzles or lines behind you, out of `total`. */
+  /** Puzzles, lines or endgames behind you, out of `total`. */
   done: number;
   total: number;
 }
@@ -72,8 +79,8 @@ export function runState({ floor, results }: GateRun): RunState {
   const { kind, gate } = floorAt(floor)!;
   const solved = results.filter(Boolean).length;
   const misses = results.length - solved;
-  // A missed puzzle is behind you. A line goes on after a miss, and only counts once you've played it to its end.
-  const done = kind === 'puzzles' ? results.length : solved;
+  // A missed puzzle or endgame is behind you. A line goes on after a miss, and only counts once you've played it to its end.
+  const done = kind === 'opening' ? solved : results.length;
   const total = gate.deck.length;
   const status = misses > gate.maxMisses ? 'failed' : done === total ? 'passed' : 'running';
   return { status, solved, misses, missesLeft: gate.maxMisses - misses, done, total };
@@ -94,21 +101,22 @@ function settleOpen(progress: AscentProgress, result: boolean, at: number): Asce
   const run: GateRun = { ...progress.run, results: [...progress.run.results, result], open: null };
   const { status, solved, missesLeft } = runState(run);
   if (status === 'running') return { ...progress, run };
-  const score = floorAt(run.floor)!.kind === 'puzzles' ? solved : missesLeft;
+  const score = floorAt(run.floor)!.kind === 'opening' ? missesLeft : solved;
   const cleared = [...progress.cleared];
   if (status === 'passed') cleared[run.floor - 1] = Math.max(cleared[run.floor - 1] ?? 0, score);
   return { ...progress, run, cleared, lastRunEndedAt: at };
 }
 
-/** How things stand if the open puzzle or line was abandoned, which counts as a miss. For pages that only look. */
+/** How things stand if what's open was abandoned, which counts as a miss. For pages that only look. */
 export function asIfLeft(progress: AscentProgress): AscentProgress {
   return progress.run?.open ? settleOpen(progress, false, progress.run.open.at) : progress;
 }
 
 function parseOpen(value: unknown, floor: Floor): GateRun['open'] {
   if (!isRecord(value) || !isNum(value.at)) return null;
-  const { id, puzzleRating, themes, line, at } = value;
+  const { id, puzzleRating, themes, line, position, at } = value;
   if (floor.kind === 'opening') return typeof line === 'string' ? { line, at } : null;
+  if (floor.kind === 'endgame') return typeof position === 'string' ? { position, at } : null;
   if (typeof id !== 'string' || !isNum(puzzleRating)) return null;
   return { id, puzzleRating, at, themes: isStringArray(themes) ? themes : [] };
 }
@@ -185,19 +193,29 @@ export function settlePuzzle(id: string, result: { solved: boolean; ms: number; 
 export function settleLine(at: number, event: 'missed' | 'finished' | 'left', now: number = Date.now()): boolean {
   const progress = store.get();
   const open = progress.run?.open;
-  if (!open || 'id' in open || open.at !== at) return false;
+  if (!open || !('line' in open) || open.at !== at) return false;
   const next = settleOpen(progress, event === 'finished', now);
   const playOn = event === 'missed' && runState(next.run!).status === 'running';
   store.set(playOn ? { ...next, run: { ...next.run!, open } } : next);
   return true;
 }
 
-/** Settles a puzzle or line you left on the board, if there is one, as a miss. It counts for the day you left it, not today. */
+/** The endgame opened at `at` was won, or it wasn't, which is a miss. Does nothing (false) unless that one is open. */
+export function settlePosition(at: number, won: boolean, now: number = Date.now()): boolean {
+  const progress = store.get();
+  const open = progress.run?.open;
+  if (!open || !('position' in open) || open.at !== at) return false;
+  store.set(settleOpen(progress, won, now));
+  return true;
+}
+
+/** Settles what you left on the board, if there is anything, as a miss. It counts for the day you left it, not today. */
 export function settleLeft(): void {
   const open = store.get().run?.open;
   if (!open) return;
   if ('id' in open) settlePuzzle(open.id, { solved: false, ms: 0, at: open.at }); // how long you spent isn't known
-  else settleLine(open.at, 'left', open.at);
+  else if ('line' in open) settleLine(open.at, 'left', open.at);
+  else settlePosition(open.at, false, open.at);
 }
 
 /** Starts a floor's gate from the beginning. Returns false if the floor is locked. */
@@ -222,24 +240,32 @@ export function openPuzzle(floor: number, index: number, puzzle: Omit<OpenPuzzle
 }
 
 /**
- * Puts the next line of an opening floor's run on the board, and says which one it is. A line you left comes round
- * again. Null if the run isn't waiting for one, e.g. because another tab went on with it.
+ * Puts the next card of a floor's deck on the board, and says which one it is. Null if the run isn't waiting for one,
+ * e.g. because another tab went on with it.
  */
-export function openNextLine(floor: number): OpenLine | null {
+function openNext<T extends OpenLine | OpenPosition>(floor: number, kind: Floor['kind'], open: (card: string, at: number) => T): T | null {
   const progress = store.get();
   const { run } = progress;
-  if (!run || run.floor !== floor || run.open || floorAt(floor)?.kind !== 'opening') return null;
+  const { kind: dealt, gate } = floorAt(floor) ?? {};
+  if (!run || run.floor !== floor || run.open || dealt !== kind) return null;
   const { status, done } = runState(run);
   if (status !== 'running') return null;
-  const open: OpenLine = { line: floorAt(floor)!.gate.deck[done]!, at: Date.now() };
-  store.set({ ...progress, run: { ...run, open } });
-  return open;
+  const opened = open(gate!.deck[done]!, Date.now());
+  store.set({ ...progress, run: { ...run, open: opened } });
+  return opened;
 }
+
+/** The next line of an opening floor. A line you left comes round again. */
+export const openNextLine = (floor: number): OpenLine | null => openNext(floor, 'opening', (line, at) => ({ line, at }));
+
+/** The next position of an endgame floor. One you left is behind you. */
+export const openNextPosition = (floor: number): OpenPosition | null =>
+  openNext(floor, 'endgame', (position, at) => ({ position, at }));
 
 /** Saves the pop-ups that have become due. Does nothing when there's no news, so call it after any change. */
 export function collectNotices(drills: DrillDay): void {
   const progress = store.get();
-  const news = newNotices(getPuzzleProgress(), progress, drills);
+  const news = newNotices(getPuzzleProgress(), progress, drills, getGamesProgress().cards);
   if (news.length > 0) store.set({ ...progress, ...news.reduce<SystemLog>(tell, progress) });
 }
 

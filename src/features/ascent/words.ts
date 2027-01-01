@@ -5,6 +5,8 @@ import { countOf } from '../../lib/countOf';
 interface FloorWords {
   /** What the gate has several of. */
   unit: string;
+  /** "3 of them": what follows the number on the tower's page. */
+  deck: string;
   read: string;
   review: string;
   skip: string;
@@ -20,25 +22,41 @@ interface FloorWords {
   best: (score: number, floor: Floor) => string;
 }
 
+const puzzles: FloorWords = {
+  unit: 'puzzle',
+  deck: 'puzzles after a short lesson',
+  read: 'Start the lesson',
+  review: 'Review the lesson',
+  skip: 'Skip to the puzzles',
+  start: 'Start the puzzles',
+  rules: 'A hint counts as a miss, and so does leaving with a puzzle on the board.',
+  soFar: ({ done, total, misses }) => `${done} of ${total} done, ${misses} missed`,
+  left: () => 'You left a puzzle on the board, so it counts as a miss.',
+  passed: ({ solved, total }) => `You solved ${solved} of ${total}.`,
+  failed: ({ solved, misses }) => `You solved ${solved} and missed ${misses}.`,
+  best: (score, { gate }) => `Best score: ${score} of ${gate.deck.length}`,
+};
+
 const misses = (n: number) => (n === 0 ? 'no misses' : countOf(n, 'miss', 'misses'));
 
 /** How each kind of floor talks about its lesson and its gate. */
 export const WORDS: Readonly<Record<Floor['kind'], FloorWords>> = {
-  puzzles: {
-    unit: 'puzzle',
-    read: 'Start the lesson',
-    review: 'Review the lesson',
-    skip: 'Skip to the puzzles',
-    start: 'Start the puzzles',
-    rules: 'A hint counts as a miss, and so does leaving with a puzzle on the board.',
-    soFar: ({ done, total, misses }) => `${done} of ${total} done, ${misses} missed`,
-    left: () => 'You left a puzzle on the board, so it counts as a miss.',
-    passed: ({ solved, total }) => `You solved ${solved} of ${total}.`,
-    failed: ({ solved, misses }) => `You solved ${solved} and missed ${misses}.`,
-    best: (score, { gate }) => `Best score: ${score} of ${gate.deck.length}`,
+  puzzles,
+  endgame: {
+    ...puzzles,
+    unit: 'position',
+    deck: 'positions to win against the engine',
+    skip: 'Skip to the positions',
+    start: 'Play the engine',
+    rules:
+      'You have to give checkmate. A draw, a position you can no longer win, or leaving midway is a miss. It’s a draw after stalemate, the same position three times, or 50 moves without a capture or a pawn move.',
+    left: () => 'You left a position on the board, so it counts as a miss.',
+    passed: ({ solved, total }) => `You won ${solved} of ${total}.`,
+    failed: ({ solved, misses }) => `You won ${solved} and missed ${misses}.`,
   },
   opening: {
     unit: 'line',
+    deck: 'lines to play from memory',
     read: 'Read the notes',
     review: 'Review the notes',
     skip: 'Play the lines',

@@ -15,11 +15,15 @@ export interface PuzzlePly {
   byPlayer: boolean;
 }
 
-export interface PuzzleLine {
-  puzzle: Puzzle;
+/** What it takes to solve a puzzle on a board, whether it's from the Lichess data or one of your own games. */
+export interface SolvableLine {
   /** The side the player plays: the side that moves after moves[0]. */
   you: Color;
   plies: PuzzlePly[];
+}
+
+export interface PuzzleLine extends SolvableLine {
+  puzzle: Puzzle;
 }
 
 /** "e7e8q" to { from: 'e7', to: 'e8', promotion: 'q' }, or null if it isn't UCI. */
@@ -56,7 +60,7 @@ export function plyFrom(fen: string, move: MoveInput, index: number): PuzzlePly 
  * Replays a puzzle's moves into a line. Returns null for a puzzle that can't be
  * played: a bad FEN, an illegal move, or a line that doesn't end on the player's move.
  */
-export function preparePuzzle(puzzle: Puzzle): PuzzleLine | null {
+export function preparePuzzle<P extends Pick<Puzzle, 'fen' | 'moves'>>(puzzle: P): (SolvableLine & { puzzle: P }) | null {
   if (puzzle.moves.length < 2 || puzzle.moves.length % 2 !== 0) return null;
   let fen: string;
   try {
