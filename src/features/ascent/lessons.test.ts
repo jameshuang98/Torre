@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
+import { FLOORS } from '../../ascent/floors';
+import { canForceMate } from '../../chess/endings';
 import { lessonFor, type LessonStep } from './lessons';
 
 /*
@@ -17,6 +19,15 @@ import { lessonFor, type LessonStep } from './lessons';
  *   blunder Rxd5 Re1#   if you play Rxd5 here, Re1# is legal and mates you
  *   check, mate, no-mate
  *   gained 3            you are 3 points up on the start of the step, and nothing takes back at once
+ *
+ * And for the endgames, where White plays against a lone king:
+ *
+ *   won                 White can force mate, whatever Black does
+ *   only Kd4            Kd4 is the one move that still does
+ *   draws Qg6+ Qh4+     these moves give up the win
+ *   stalemates Qc7      Qc7 is stalemate
+ *   retreats 6          every legal move takes the king to the sixth rank
+ *   room e6 16          the king on e6 can walk over 16 squares, its own included, while White's pieces stay put
  */
 
 const VALUE: Record<PieceSymbol, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
@@ -49,6 +60,29 @@ function defenders(chess: Chess, square: Square, side: Color): number {
   const legal = counts.filter((n): n is number => n !== null);
   if (legal.length > 0) return Math.max(...legal);
   return chess.attackers(square, side).length;
+}
+
+/** The position after `san`, for a question about it. */
+function after(chess: Chess, san: string): Chess {
+  const next = new Chess(chess.fen());
+  next.move(san);
+  return next;
+}
+
+/** How many squares the king on `from` can walk to, one step at a time, while the other side's pieces stay where they are. */
+function room(chess: Chess, from: Square): number {
+  const king = chess.get(from);
+  if (king?.type !== 'k') return 0;
+  const without = new Chess(chess.fen(), { skipValidation: true });
+  without.remove(from); // it can't hide behind itself
+  const reached = new Set([from]);
+  for (const square of reached) {
+    for (const [df, dr] of [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]] as const) {
+      const next = `${String.fromCharCode(square.charCodeAt(0) + df)}${Number(square[1]) + dr}`;
+      if (/^[a-h][1-8]$/.test(next) && !without.isAttacked(next as Square, other(king.color))) reached.add(next as Square);
+    }
+  }
+  return reached.size;
 }
 
 /** Returns what is wrong with a claim, or null when it holds. */
@@ -118,6 +152,20 @@ function disprove(claim: string, chess: Chess, start: Chess, you: Color): string
       const back = last && chess.moves({ verbose: true }).find((m) => m.captured && m.to === last.to);
       return back ? `"${claim}": ${back.san} takes back` : null;
     }
+    case 'won':
+      return is(canForceMate(chess), true);
+    case 'only':
+      return is(chess.moves().filter((san) => canForceMate(after(chess, san))).join(' '), args[0]);
+    case 'draws':
+      return is(args.length > 0 && canForceMate(chess) && args.every((san) => !canForceMate(after(chess, san))), true);
+    case 'stalemates':
+      return is(after(chess, args[0]!).isStalemate(), true);
+    case 'retreats': {
+      const moves = chess.moves({ verbose: true });
+      return is(moves.length > 0 && moves.every((m) => m.piece === 'k' && m.to[1] === args[0]), true);
+    }
+    case 'room':
+      return is(room(chess, square), Number(args[1]));
     default:
       return `unknown claim "${claim}"`;
   }
@@ -135,10 +183,8 @@ function claims(step: LessonStep): { claim: string; chess: Chess }[] {
   });
 }
 
-const FLOORS = Array.from({ length: 10 }, (_, i) => i + 1);
-
-describe.each(FLOORS)('the lesson on floor %i', (floor) => {
-  const steps = lessonFor(floor);
+describe.each(FLOORS.filter((f) => f.kind !== 'opening'))('the lesson on floor $number', ({ number }) => {
+  const steps = lessonFor(number);
 
   it('is short, and every step is titled, explained and yours to solve', () => {
     expect(steps.length).toBeGreaterThanOrEqual(2);
@@ -157,7 +203,7 @@ describe.each(FLOORS)('the lesson on floor %i', (floor) => {
     for (const step of steps) {
       const start = new Chess(step.line.startFen);
       const found = claims(step);
-      expect(found.some(({ claim }) => /^(gained|mate)/.test(claim)), `${step.title}: says what you won`).toBe(true);
+      expect(found.some(({ claim }) => /^(gained|mate|won)/.test(claim)), `${step.title}: says what you won`).toBe(true);
       const problems = found.map(({ claim, chess }) => disprove(claim, chess, start, step.you)).filter((p) => p !== null);
       expect(problems, step.title).toEqual([]);
     }

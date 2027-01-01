@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { FLOORS, floorAt, type Floor } from '../../ascent/floors';
 import { runState, type AscentProgress, type GateRun, type RunState } from '../../ascent/store';
@@ -11,15 +11,16 @@ function missesText({ missesLeft }: RunState): string {
   return missesLeft === 1 ? '1 miss left' : `${missesLeft} misses left`;
 }
 
-/** A pip per puzzle or line, and the misses left. */
+/** A pip per puzzle, line or position, and the misses left. */
 export function GateScore({ run, onBoard }: { run: GateRun; onBoard: boolean }) {
   const state = runState(run);
-  const lines = floorAt(run.floor)!.kind === 'opening';
+  const { kind } = floorAt(run.floor)!;
+  const lines = kind === 'opening';
   // A miss doesn't use up a line, so it has no pip of its own.
   const results = lines ? run.results.filter(Boolean) : run.results;
   const label = lines
     ? WORDS.opening.soFar(state)
-    : `${state.done} of ${state.total} done: ${state.solved} solved, ${state.misses} missed`;
+    : `${state.done} of ${state.total} done: ${state.solved} ${kind === 'endgame' ? 'won' : 'solved'}, ${state.misses} missed`;
   return (
     <div className="gate-score">
       <Pips results={results} total={state.total} current={onBoard} label={label} />
@@ -35,12 +36,14 @@ interface GateCardProps {
   run: GateRun | null;
   note: string | null;
   autoFocus: boolean;
+  /** Why the gate can't start yet, if it can't. */
+  waiting?: ReactNode;
   onStart: () => void;
   onResume: () => void;
 }
 
 /** The gate with nothing on the board: before a run, partway through one, or after it. Only its buttons start anything. */
-export function GateCard({ floor, progress, run, note, autoFocus, onStart, onResume }: GateCardProps) {
+export function GateCard({ floor, progress, run, note, autoFocus, waiting = null, onStart, onResume }: GateCardProps) {
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   useEffect(() => {
     if (autoFocus) headingRef.current?.focus();
@@ -62,10 +65,10 @@ export function GateCard({ floor, progress, run, note, autoFocus, onStart, onRes
   let actions;
   if (!state) {
     title = countOf(gate.deck.length, words.unit);
-    text = `${gate.maxMisses === 0 ? 'No misses allowed.' : `You can miss up to ${gate.maxMisses}.`} ${words.rules}`;
+    text = `${gate.maxMisses === 0 ? 'No misses allowed.' : `You can miss ${gate.maxMisses === 1 ? 'one' : `up to ${gate.maxMisses}`}.`} ${words.rules}`;
     actions = (
       <>
-        <button type="button" className="btn btn--primary" onClick={onStart}>
+        <button type="button" className="btn btn--primary" onClick={onStart} disabled={waiting !== null}>
           {words.start}
         </button>
         {review}
@@ -76,7 +79,7 @@ export function GateCard({ floor, progress, run, note, autoFocus, onStart, onRes
     text = `${missesText(state)}.`;
     actions = (
       <>
-        <button type="button" className="btn btn--primary" onClick={onResume}>
+        <button type="button" className="btn btn--primary" onClick={onResume} disabled={waiting !== null}>
           Continue
         </button>
         {review}
@@ -96,7 +99,7 @@ export function GateCard({ floor, progress, run, note, autoFocus, onStart, onRes
             Back to the tower
           </Link>
         )}
-        <button type="button" className="btn" onClick={onStart}>
+        <button type="button" className="btn" onClick={onStart} disabled={waiting !== null}>
           Play it again
         </button>
       </>
@@ -107,7 +110,7 @@ export function GateCard({ floor, progress, run, note, autoFocus, onStart, onRes
     text = `${words.failed(state)} ${stays}`;
     actions = (
       <>
-        <button type="button" className="btn btn--primary" onClick={onStart}>
+        <button type="button" className="btn btn--primary" onClick={onStart} disabled={waiting !== null}>
           Try again
         </button>
         {review}
@@ -128,6 +131,7 @@ export function GateCard({ floor, progress, run, note, autoFocus, onStart, onRes
         </p>
       ) : null}
       <div className="panel__actions">{actions}</div>
+      {waiting ? <div className="gate-card__waiting" role="status">{waiting}</div> : null}
     </section>
   );
 }

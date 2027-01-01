@@ -11,6 +11,7 @@ import {
   useAscentProgress,
   type GateRun,
 } from '../../ascent/store';
+import type { Engine } from '../../engine/uci';
 import type { PuzzleLine } from '../../puzzles/line';
 import { puzzleLoader, type PuzzleLoader } from '../../puzzles/loader';
 import { nextPuzzle } from '../../puzzles/next';
@@ -20,23 +21,27 @@ import { getPuzzleProgress, usePuzzleProgress, type Attempt } from '../../puzzle
 import { lichessPage } from '../../puzzles/types';
 import { PuzzlePlaceholder, type PlaceholderStatus } from '../puzzles/PuzzlePlaceholder';
 import { PuzzleTrainer, RatedOutcome } from '../puzzles/PuzzleTrainer';
+import { EndgameGate } from './EndgameGate';
 import { FloorHeader, FloorPage } from './FloorPage';
 import { GateCard, GateScore } from './GateCard';
 import { LinesGate } from './LinesGate';
 import { useLeaving } from './useLeaving';
 import { leftText } from './words';
 
-/** A floor's gate: its puzzles or its lines, one after another, with only a few misses allowed. */
-export default function GatePage({ loader = puzzleLoader }: { loader?: PuzzleLoader }) {
+interface GatePageProps {
+  loader?: PuzzleLoader;
+  startEngine?: () => Promise<Engine>;
+}
+
+/** A floor's gate: its puzzles, lines or endgames, one after another, with only a few misses allowed. */
+export default function GatePage({ loader = puzzleLoader, startEngine }: GatePageProps) {
   return (
     <FloorPage>
-      {(floor) =>
-        floor.kind === 'opening' ? (
-          <LinesGate key={floor.number} floor={floor} />
-        ) : (
-          <PuzzleGate key={floor.number} floor={floor} loader={loader} />
-        )
-      }
+      {(floor) => {
+        if (floor.kind === 'opening') return <LinesGate key={floor.number} floor={floor} />;
+        if (floor.kind === 'endgame') return <EndgameGate key={floor.number} floor={floor} startEngine={startEngine} />;
+        return <PuzzleGate key={floor.number} floor={floor} loader={loader} />;
+      }}
     </FloorPage>
   );
 }

@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js';
 import { formatMoves, moveLabel, type LineMove } from '../chess/pgn';
 import { tryMove } from '../chess/game';
+import { FLOORS } from '../ascent/floors';
 import type { Engine, Score } from '../engine/uci';
 import { lessonFor } from '../features/ascent/lessons';
 import { buildOpening, displayLineName } from '../openings/model';
@@ -45,7 +46,7 @@ export interface Depths {
   deep: number;
 }
 
-/** Every move of the Library's lines, for both sides, and the moves the lessons on floors 1-10 ask you to find. */
+/** Every move of the Library's lines, for both sides, and the moves the tower's lessons ask you to find. */
 export function taughtMoves(): { moves: TaughtMove[]; lines: number; steps: number } {
   const byMove = new Map<string, TaughtMove>();
   const add = (place: string, move: LineMove) => {
@@ -61,7 +62,7 @@ export function taughtMoves(): { moves: TaughtMove[]; lines: number; steps: numb
   });
   for (const { place, moves } of lines) for (const move of moves) add(place, move);
 
-  const steps = Array.from({ length: 10 }, (_, i) => i + 1).flatMap((floor) => lessonFor(floor).map((step) => ({ floor, step })));
+  const steps = FLOORS.flatMap(({ number: floor }) => lessonFor(floor).map((step) => ({ floor, step })));
   for (const { floor, step } of steps) {
     for (const move of step.line.moves) if (move.color === step.you) add(`Floor ${floor} lesson: ${step.title}`, move);
   }

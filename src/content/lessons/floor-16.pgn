@@ -1,0 +1,23 @@
+[Step "One row at a time"]
+[FEN "8/8/8/3k4/7R/8/8/R5K1 w - - 0 1"]
+[Claims0 "attackers c4 w 1; attackers d4 w 1; attackers e4 w 1"]
+[Claims1 "check; retreats 6"]
+[Claims3 "check; retreats 7"]
+[Claims5 "check; retreats 8"]
+[Claims7 "mate"]
+
+{ Two rooks can give mate without your king's help. The one on h4 guards the fourth rank, so Black's king can't cross it. Check the king with the other rook. [%cal Yh4a4] }
+1. Ra5+ { The king has to step back to the sixth rank. Now this rook guards the fifth, so the other one is free to give the next check. [%cal Ga5d5] } Kd6
+2. Rh6+ { One rank further. The rooks take turns: one gives check while the other guards the rank behind it. [%cal Gh6d6,Ya5h5] } Kd7
+3. Ra7+ { Now the king has to go to the last rank. One more check ends it. [%cal Ga7d7,Yh6a6] } Kd8
+4. Rh8# { Mate. One rook attacks the last rank, and the other guards the seventh. [%cal Gh8d8,Ya7g7] } *
+
+[Step "When the king comes close"]
+[FEN "8/8/1k6/R7/7R/8/8/6K1 w - - 0 1"]
+[Claims0 "attackers a5 b 1; defenders a5 w 0"]
+[Claims1 "attackers g5 b 0; attackers h4 b 0; won"]
+[Claims3 "check; retreats 7; won"]
+
+{ Black's king attacks your rook on a5. Keep guarding the fifth rank, but slide that rook to the other side, far from the king. Go as far as you can without standing on your other rook's file. [%csl Ra5] }
+1. Rg5 { Both rooks are out of the king's reach, and it still can't cross the fifth rank. Leave this one where it is, and give the next check with the other. [%cal Yg5a5] } Kc6
+2. Rh6+ { And the king goes back again. Whenever it comes close to a rook, slide the rook to the far side and carry on. [%cal Gh6c6] } *

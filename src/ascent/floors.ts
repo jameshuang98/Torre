@@ -27,7 +27,7 @@ interface FloorInfo {
 /** A short lesson, then puzzles. */
 export interface PuzzleFloor extends FloorInfo {
   kind: 'puzzles';
-  /** Null on a boss floor, which tests every tactic. */
+  /** Null on the floor 10 boss, which tests every tactic. */
   skill: SkillId | null;
   /** The deck is one Lichess theme per puzzle, and `rating` is the puzzle rating to aim for. */
   gate: Gate & { rating: number };
@@ -41,7 +41,17 @@ export interface OpeningFloor extends FloorInfo {
   gate: Gate;
 }
 
-export type Floor = PuzzleFloor | OpeningFloor;
+/** A short lesson, then endgames you win against the engine. */
+export interface EndgameFloor extends FloorInfo {
+  kind: 'endgame';
+  /** The deck is starting positions, as FENs. You play White, who moves first and can force checkmate. */
+  gate: Gate;
+}
+
+export type Floor = PuzzleFloor | OpeningFloor | EndgameFloor;
+
+/** A boss allows no misses. */
+export const isBoss = ({ gate }: Floor): boolean => gate.maxMisses === 0;
 
 const eight = (theme: string, rating: number): PuzzleFloor['gate'] => ({ deck: Array<string>(8).fill(theme), maxMisses: 2, rating });
 
@@ -49,6 +59,11 @@ function opening(number: number, slug: string, teaser: string): OpeningFloor {
   const { name, side, lineInfo } = OPENINGS.find((o) => o.slug === slug)!;
   const deck = lineInfo.filter((line) => isPracticable(line, side)).map((line) => line.id);
   return { kind: 'opening', number, name, teaser, slug, gate: { deck, maxMisses: 2 } };
+}
+
+/** `positions` are only the pieces, as in a FEN. It's always White to move. */
+function endgame(number: number, name: string, teaser: string, maxMisses: number, positions: readonly string[]): EndgameFloor {
+  return { kind: 'endgame', number, name, teaser, gate: { deck: positions.map((pieces) => `${pieces} w - - 0 1`), maxMisses } };
 }
 
 /** The tower, floor 1 first. */
@@ -103,6 +118,32 @@ export const FLOORS: readonly Floor[] = [
   opening(13, 'queens-gambit-declined', 'Hold d5, then break free. You play Black.'),
   opening(14, 'caro-kann', 'Take space against 1... c6. You play White.'),
   opening(15, 'sicilian-alapin', 'Meet 1... c5 with 2. c3. You play White.'),
+  endgame(16, 'Two rooks', 'Push the king back, one row at a time.', 1, [
+    '8/8/8/4k3/8/8/8/R3K2R',
+    '8/8/2k5/1R6/8/8/6R1/6K1',
+    '8/8/8/8/8/2k5/1R6/R6K',
+  ]),
+  endgame(17, 'King and queen', 'Shrink the king’s box, and mind the stalemate.', 1, [
+    '8/8/8/4k3/8/8/8/3QK3',
+    '8/8/3k4/8/8/8/6K1/Q7',
+    '8/8/8/3k4/8/8/1Q6/K7',
+  ]),
+  endgame(18, 'King and rook', 'The rook can’t do it alone, so your king has to help.', 1, [
+    '8/8/4k3/8/4K3/8/8/R7',
+    '8/8/8/3k4/8/8/8/R3K3',
+    '8/8/8/8/3k4/8/6R1/6K1',
+  ]),
+  endgame(19, 'King and pawn', 'Lead with the king, then queen the pawn.', 1, [
+    '4k3/8/4K3/4P3/8/8/8/8',
+    '8/3k4/8/8/4K3/2P5/8/8',
+    '4k3/8/8/8/8/8/4P3/4K3',
+  ]),
+  endgame(20, 'The Lone King', 'Every ending so far. No mistakes allowed.', 0, [
+    '8/8/8/3k4/4R3/8/8/R6K',
+    '8/8/8/8/3k4/8/8/K6Q',
+    '8/8/8/4k3/8/8/1K6/7R',
+    '8/8/3k4/8/8/5K2/3P4/8',
+  ]),
 ];
 
 export function floorAt(number: number): Floor | undefined {

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { FLOORS, floorAt, SKILLS, type Floor, type SkillId } from '../../ascent/floors';
+import { FLOORS, floorAt, isBoss, SKILLS, type Floor, type SkillId } from '../../ascent/floors';
 import { dailyQuest, QUEST_PUZZLES } from '../../ascent/quest';
 import { skillLevel } from '../../ascent/skills';
 import { asIfLeft, currentFloor, isLocked, runState, useAscentProgress, type AscentProgress } from '../../ascent/store';
@@ -51,11 +51,10 @@ export default function AscentPage() {
   );
 }
 
-const isBoss = (floor: Floor) => floor.kind === 'puzzles' && floor.skill === null;
-
 function topic(floor: Floor): string {
-  if (floor.kind === 'opening') return 'Opening';
-  return floor.skill ? SKILLS[floor.skill].name : 'Boss';
+  if (isBoss(floor)) return 'Boss';
+  if (floor.kind === 'puzzles') return SKILLS[floor.skill!].name;
+  return floor.kind === 'opening' ? 'Opening' : 'Endgame';
 }
 
 interface TowerProps {
@@ -117,7 +116,7 @@ function FloorCard({ floor, progress, left }: FloorCardProps) {
         <p className="muted">{teaser}</p>
         <ul className="floor-card__rules">
           <li>
-            <strong>{gate.deck.length}</strong> {floor.kind === 'opening' ? 'lines to play from memory' : 'puzzles after a short lesson'}
+            <strong>{gate.deck.length}</strong> {words.deck}
           </li>
           <li>
             <strong>{gate.maxMisses === 0 ? 'No' : gate.maxMisses}</strong> {gate.maxMisses === 1 ? 'miss' : 'misses'} allowed

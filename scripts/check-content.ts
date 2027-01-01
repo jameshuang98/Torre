@@ -6,9 +6,9 @@
  * --quick  Stockfish's search depth for the first look at every move, default 16
  * --deep   its depth for a second look, at moves that seem at least half a pawn worse, default 22
  *
- * It lists every move of the Library's lines, and every move the lessons on
- * floors 1-10 ask you to find, that is more than 1 pawn worse than the best
- * one, unless the line marks it as a mistake. It changes nothing, and exits 1
+ * It lists every move of the Library's lines, and every move the tower's
+ * lessons ask you to find, that is more than 1 pawn worse than the best one,
+ * unless the line marks it as a mistake. It changes nothing, and exits 1
  * only if the check itself breaks: what to do with the list is up to you.
  *
  * The check is src/content/check.ts. It reads the content through the app's

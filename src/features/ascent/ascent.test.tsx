@@ -539,7 +539,7 @@ describe('a locked floor', () => {
   });
 
   it('that doesn’t exist says so', () => {
-    for (const floor of ['0', '16', 'x', '1.0']) {
+    for (const floor of ['0', '21', 'x', '1.0']) {
       open(`/ascent/${floor}`);
       expect(screen.getByText('No such floor'), floor).toBeTruthy();
       cleanup();
@@ -552,7 +552,7 @@ describe('the tower', () => {
     clear(1);
     open('/ascent');
     const floors = within(screen.getByRole('list', { name: 'Floors' })).getAllByRole('button');
-    expect(floors).toHaveLength(15);
+    expect(floors).toHaveLength(20);
     expect(button('Floor 1, Loose pieces, cleared')).toBeTruthy();
     expect(button('Floor 2, Count the defenders, open').getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('heading', { name: 'Count the defenders' })).toBeTruthy();
